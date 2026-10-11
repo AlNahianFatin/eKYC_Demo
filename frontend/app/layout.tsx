@@ -1,42 +1,32 @@
 import type { Metadata } from "next";
-import { Inter, Raleway } from "next/font/google";
-import { Toaster } from "sonner";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import "./globals.css";
-import { cn } from "@/lib/utils";
-
-const ralewayHeading = Raleway({
-  subsets: ["latin"],
-  variable: "--font-heading",
-});
 
 export const metadata: Metadata = {
-  title: "Basic Bank PLC | eKYC",
-  description:
-    "eKYC (Electronic Know Your Customer) customer onboarding platform to verify user account creation",
+  title: "eKYC Demo | BASIC BANK LIMITED",
+  description: "Electronic Know Your Customer demo application.",
+  icons: {
+    icon: "/basic_bank_limited_logo.svg",
+  },
 };
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
-
-export default async function RootLayout({
+export default function RootLayout({
   children,
-}: Readonly<{ children: React.ReactNode }>) {
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
-    <html
-      lang="en"
-      className={cn(
-        "h-full",
-        "antialiased",
-        "font-sans",
-        inter.variable,
-        ralewayHeading.variable,
-      )}
-    >
-      <body className="min-h-full flex flex-col">
-        {/* Navbar */}
-        <Toaster position="top-right" richColors />
-        {children}
+    <html lang="en" className="h-full">
+      <body className="flex min-h-screen flex-col">
+        <Navbar />
+
+        <main className=" mt-20 flex-1 pt-20">
+          {children}
+        </main>
+
+        <Footer />
       </body>
-      {/* Footer */}
     </html>
   );
 }

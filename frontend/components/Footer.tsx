@@ -1,0 +1,19 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+export default function Footer() {
+  const [year, setYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
+
+  return (
+    <footer className="w-full p-5 bg-gray-100">
+      <p className="text-center text-sm">
+        &copy; {year ?? ""} BASIC BANK LIMITED
+      </p>
+    </footer>
+  );
+}

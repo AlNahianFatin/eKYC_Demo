@@ -6,8 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "biome check",
-    "format": "biome format --write"
+    "format:check": "npx @biomejs/biome format ./app",
+    "format:fix": "npx @biomejs/biome format --write ./app",
+    "lint:check": "npx @biomejs/biome lint ./app",
+    "lint:fix": "npx @biomejs/biome lint --write ./app"
   },
   "dependencies": {
     "clsx": "^2.1.1",
