@@ -3,12 +3,15 @@
 import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { FaRegIdCard, FaUpload } from "react-icons/fa";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import CameraCapture from "@/components/CameraCapture";
 import { toast } from "sonner";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const UploadNidPage = () => {
+    const router = useRouter();
+
     const [cameraSide, setCameraSide] = useState<"front" | "back" | null>(
         null,
     );
@@ -131,6 +134,10 @@ const UploadNidPage = () => {
             toast.success("NID images have been uploaded successfully.");
 
             setSuccess("Your NID images have been uploaded successfully.");
+
+            // Unlocks the liveness step (see app/liveness/page.tsx).
+            sessionStorage.setItem("ekyc:nid-uploaded", "1");
+            router.push("/liveness");
         } catch (err) {
             setError(
                 err instanceof Error
@@ -148,7 +155,7 @@ const UploadNidPage = () => {
         file: File | null,
         preview: string,
     ) => (
-        <div className="flex w-full min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg sm:p-4 md:p-25">
+        <div className="flex w-full min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg sm:p-4 md:p-5">
             <h2 className="mb-4 text-base font-semibold text-gray-800">
                 {title}
             </h2>
@@ -230,7 +237,7 @@ const UploadNidPage = () => {
 
     return (
         <div className="flex w-full justify-center">
-            <div className="mb-6 w-full max-w-7xl max-h-7xl min-h-10xl rounded-2xl bg-white shadow-2xl text-center sm:px-8 sm:py-4">
+            <div className="my-4 w-full max-w-7xl max-h-7xl min-h-10xl rounded-2xl bg-white shadow-2xl text-center sm:px-8 sm:py-4">
                 <div className="mb-8 text-center">
                     {/* <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-green-800">
                         <FaRegIdCard size={30} />

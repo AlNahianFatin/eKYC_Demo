@@ -9,10 +9,13 @@
     "format:check": "npx @biomejs/biome format ./app",
     "format:fix": "npx @biomejs/biome format --write ./app",
     "lint:check": "npx @biomejs/biome lint ./app",
-    "lint:fix": "npx @biomejs/biome lint --write ./app"
+    "lint:fix": "npx @biomejs/biome lint --write ./app",
+    "postinstall": "node scripts/setup-liveness-assets.mjs",
+    "setup:liveness": "node scripts/setup-liveness-assets.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@mediapipe/tasks-vision": "^1.1.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cn": "^0.4.0",
@@ -21,6 +24,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-icons": "^5.7.0",
+    "server-only": "^0.0.1",
     "shadcn": "^4.21.4",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
