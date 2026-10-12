@@ -3,13 +3,15 @@
 import React, { ChangeEvent, useState } from 'react'
 import { Button } from './Button';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 
 const OTPForm = () => {
     const router = useRouter();
 
     const [otp, setOtp] = useState("");
-    const [otpLength, setOtpLength] = useState(0);
     const [otpError, setOtpError] = useState("");
+
+    const isOtpValid = /^\d{6}$/.test(otp);
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
@@ -19,8 +21,10 @@ const OTPForm = () => {
         }
 
         setOtp(value);
-        setOtpLength(value.length);
         setOtpError("");
+
+        // if (otp.length === 6)
+        //     setIsOtpValid(true);
     };
 
 
@@ -32,18 +36,20 @@ const OTPForm = () => {
             return;
         }
 
-        if (otpLength !== 6) {
+        if (otp.length !== 6) {
             setOtpError("Please enter the valid 6 digit OTP");
             return;
         }
 
         setOtpError("");
 
+        toast.success("OTP verified");
+
         router.push(`./upload-nid`);
     };
 
     return (
-        <div className="flex flex-col items-start">
+        <div className="flex flex-col items-center justify-center m-23">
             <form
                 className="w-fit flex flex-col"
                 onSubmit={handleSubmit}
@@ -67,7 +73,7 @@ const OTPForm = () => {
                         />
                     </div>
                     <p className="text-end mt-5 text-gray-500">
-                        {otpLength}/6
+                        {otp.length}/6
                     </p>
                 </div>
                 {
@@ -79,7 +85,7 @@ const OTPForm = () => {
                 }
 
                 <div className="flex justify-center">
-                    <Button text="Proceed" />
+                    <Button text="Proceed" disabled={!isOtpValid} />
                 </div>
             </form>
         </div>

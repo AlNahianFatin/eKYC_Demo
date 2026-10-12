@@ -1,8 +1,10 @@
-import React from 'react'
+import { SpinnerEmpty } from '@/components/SpinnerEmpty'
 
 const loading = () => {
   return (
-    <div>Loading...</div>
+    <div className="flex min-h-[calc(100vh-10rem)] w-full items-center justify-center">
+      <SpinnerEmpty />
+    </div>
   )
 }
 

@@ -4,6 +4,7 @@ import { ChangeEvent, FormEvent, useEffect, useState } from "react";
 import { FaRegIdCard, FaUpload } from "react-icons/fa";
 import Image from "next/image";
 import CameraCapture from "@/components/CameraCapture";
+import { toast } from "sonner";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -76,10 +77,9 @@ const UploadNidPage = () => {
     ) => {
         const file = e.target.files?.[0];
 
-        // Allow selecting the same file again later.
         e.target.value = "";
 
-        if (!file) 
+        if (!file)
             return;
 
         setError("");
@@ -115,8 +115,6 @@ const UploadNidPage = () => {
         setSuccess("");
 
         try {
-            setLoading(true);
-
             const formData = new FormData();
             formData.append("frontImage", frontImage);
             formData.append("backImage", backImage);
@@ -129,6 +127,8 @@ const UploadNidPage = () => {
             // if (!response.ok) {
             //     throw new Error("Failed to upload NID images.");
             // }
+
+            toast.success("NID images have been uploaded successfully.");
 
             setSuccess("Your NID images have been uploaded successfully.");
         } catch (err) {
@@ -148,12 +148,12 @@ const UploadNidPage = () => {
         file: File | null,
         preview: string,
     ) => (
-        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="flex w-full min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg sm:p-4 md:p-25">
             <h2 className="mb-4 text-base font-semibold text-gray-800">
                 {title}
             </h2>
 
-            <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 p-4">
+            <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-400 bg-gray-100 p-4 sm:w-fill sm:px-2 md:min-w-xs">
                 {
                     preview ? (
                         <div className="w-full">
@@ -181,7 +181,7 @@ const UploadNidPage = () => {
                                     setError("");
                                     setSuccess("");
                                 }}
-                                className="mt-3 w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                                className="mt-3 w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 cursor-pointer text-center"
                             >
                                 Remove image
                             </button>
@@ -229,18 +229,18 @@ const UploadNidPage = () => {
     );
 
     return (
-        <main className="min-h-[calc(100vh-5rem)] px-4 pb-5 sm:px-6">
-            <div className="mx-auto max-w-3xl">
+        <div className="flex w-full justify-center">
+            <div className="mb-6 w-full max-w-7xl max-h-7xl min-h-10xl rounded-2xl bg-white shadow-2xl text-center sm:px-8 sm:py-4">
                 <div className="mb-8 text-center">
-                    <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-green-800">
+                    {/* <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-green-800">
                         <FaRegIdCard size={30} />
-                    </div>
+                    </div> */}
 
-                    <h1 className="text-2xl font-bold tracking-tight text-black sm:text-3xl">
+                    <h1 className="text-xl font-bold tracking-tight text-black sm:text-2xl">
                         Upload your NID
                     </h1>
 
-                    <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-gray-600 sm:text-base">
+                    <p className="text-sm text-gray-500 sm:text-base">
                         Please upload clear pictures of both sides of your
                         National Identity Card to continue your account
                         verification.
@@ -311,7 +311,7 @@ const UploadNidPage = () => {
                     />
                 )
             }
-        </main>
+        </div>
     );
 };
 

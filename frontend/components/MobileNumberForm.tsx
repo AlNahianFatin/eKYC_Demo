@@ -4,13 +4,15 @@ import { FaMobileAlt } from "react-icons/fa";
 import { ChangeEvent, useState } from "react";
 import { Button } from "./Button";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 const MobileNumberForm = () => {
     const router = useRouter();
 
     const [number, setNumber] = useState("");
-    const [numberLength, setNumberLength] = useState(0);
     const [numberError, setNumberError] = useState("");
+
+    const isNumberValid = /^01\d{9}$/.test(number);
 
     const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
@@ -20,13 +22,13 @@ const MobileNumberForm = () => {
         }
 
         setNumber(value);
-        setNumberLength(value.length);
         setNumberError("");
 
-        if (value.length > 0 && !value.startsWith("01"))
+        if (value.length > 0 && !value.startsWith("01")) {
             setNumberError("Mobile number must start with 01");
+            return;
+        }
     };
-
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -36,7 +38,7 @@ const MobileNumberForm = () => {
             return;
         }
 
-        if (!/^01\d{9}$/.test(number)) {
+        if (!isNumberValid) {
             setNumberError(
                 number.startsWith("01")
                     ? "Please enter a valid 11 digit mobile number"
@@ -47,11 +49,13 @@ const MobileNumberForm = () => {
 
         setNumberError("");
 
+        toast.success("OTP sent");
+        
         router.push(`/verify-account?number=${encodeURIComponent(number)}`);
     };
 
     return (
-        <div className="flex flex-col items-start">
+        <div className="flex flex-col items-center m-35">
             <form
                 className="w-fit flex flex-col"
                 onSubmit={handleSubmit}
@@ -75,7 +79,7 @@ const MobileNumberForm = () => {
                         />
                     </div>
                     <p className="text-end mt-5 text-gray-500">
-                        {numberLength}/11
+                        {number.length}/11
                     </p>
                 </div>
                 {
@@ -87,7 +91,7 @@ const MobileNumberForm = () => {
                 }
 
                 <div className="flex justify-center">
-                    <Button text="Proceed" />
+                    <Button text="Proceed" disabled={!isNumberValid} />
                 </div>
             </form>
         </div>
