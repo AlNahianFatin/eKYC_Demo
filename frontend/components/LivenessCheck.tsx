@@ -332,7 +332,7 @@ export default function LivenessCheck({
                 {/* Face oval; the box-shadow darkens everything outside it. */}
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <div
-                        className={`aspect-[4/5] h-[82%] max-w-[90%] rounded-[50%] border-4 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] transition-colors ${ringColor}`}
+                        className={`aspect-4/5 h-[82%] max-w-[90%] rounded-[50%] border-4 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] transition-colors ${ringColor}`}
                     />
                 </div>
 
