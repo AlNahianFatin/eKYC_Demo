@@ -131,13 +131,13 @@ const UploadNidPage = () => {
             //     throw new Error("Failed to upload NID images.");
             // }
 
-            toast.success("NID images have been uploaded successfully.");
+            toast.success("NID images uploaded");
 
             setSuccess("Your NID images have been uploaded successfully.");
 
             // Unlocks the liveness step (see app/liveness/page.tsx).
             sessionStorage.setItem("ekyc:nid-uploaded", "1");
-            router.push("/liveness");
+            router.push("/liveliness");
         } catch (err) {
             setError(
                 err instanceof Error

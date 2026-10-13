@@ -1,16 +1,3 @@
-/**
- * Liveness detection core (framework-free, unit-testable).
- *
- * The AI part (MediaPipe Face Landmarker) turns each video frame into
- * landmarks + blendshape scores. This module turns those into FrameSignals and
- * drives an active challenge-response check:
- *
- *   align -> (challenge -> neutral) x N -> done
- *
- * All thresholds live in LIVENESS_CONFIG so they can be tuned against real
- * devices without touching the logic.
- */
-
 export type ChallengeType =
     | "blink"
     | "turn_left"
@@ -38,30 +25,18 @@ export const LIVENESS_CONFIG = {
     challengeCount: 3,
     maxAttempts: 3,
     challengeTimeoutMs: 8000,
-    /** Hold a neutral, well-framed face this long before the first challenge. */
     alignHoldMs: 800,
-    /** Return to neutral for this long between challenges. */
     neutralHoldMs: 300,
-    /** Face missing this long => restart the whole session (stops subject swaps). */
     faceLostResetMs: 2000,
-    /** More than one face for this long => fail. */
     multiFaceFailMs: 1000,
-    /** Face size relative to the shorter side of the frame. */
     faceSize: { min: 0.35, max: 0.85 },
-    /** Allowed offset of the face centre from the frame centre (0..1). */
     centerTolerance: { x: 0.14, y: 0.16 },
-    /** Mean luma (0..255) below which the frame is considered too dark. */
     minBrightness: 50,
     blink: { closed: 0.55, open: 0.25 },
     smile: { on: 0.55, off: 0.3, holdMs: 300 },
     jawOpen: { on: 0.5, off: 0.2, holdMs: 300 },
-    /** yaw = noseRatio - 0.5. |yaw| above `on` counts as a turn. */
     turn: { on: 0.16, neutral: 0.07, holdMs: 250 },
 } as const;
-
-/* ------------------------------------------------------------------ */
-/* Challenge generation                                                */
-/* ------------------------------------------------------------------ */
 
 function randomInt(max: number): number {
     const buf = new Uint32Array(1);
@@ -69,7 +44,6 @@ function randomInt(max: number): number {
     return buf[0] % max;
 }
 
-/** Random challenge list: no immediate repeats, never turn-only. */
 export function generateChallenges(
     count: number = LIVENESS_CONFIG.challengeCount,
 ): ChallengeType[] {
@@ -95,10 +69,6 @@ export function isChallengeList(value: unknown): value is ChallengeType[] {
     );
 }
 
-/* ------------------------------------------------------------------ */
-/* Per-frame signals                                                   */
-/* ------------------------------------------------------------------ */
-
 export interface Point {
     x: number;
     y: number;
@@ -111,15 +81,9 @@ export interface BlendshapeCategory {
 
 export interface FrameSignals {
     faceCount: number;
-    /** Face centre, normalised 0..1 in the raw (un-mirrored) frame. */
     cx: number;
     cy: number;
-    /** Face size relative to the shorter frame side. */
     size: number;
-    /**
-     * Horizontal head rotation proxy, noseRatio - 0.5.
-     * Positive = nose moved toward the LEFT of the mirrored preview.
-     */
     yaw: number;
     blink: number;
     smile: number;
@@ -139,7 +103,6 @@ export const EMPTY_SIGNALS: FrameSignals = {
     brightness: 255,
 };
 
-// MediaPipe Face Mesh landmark indices.
 const NOSE_TIP = 1;
 const FACE_EDGE_A = 234;
 const FACE_EDGE_B = 454;
@@ -199,10 +162,6 @@ export function extractSignals(
     };
 }
 
-/* ------------------------------------------------------------------ */
-/* Session state machine                                               */
-/* ------------------------------------------------------------------ */
-
 export type Phase = "align" | "challenge" | "neutral" | "done" | "failed";
 
 export type FailReason = "timeout" | "multiple_faces";
@@ -213,7 +172,6 @@ export type SessionEvent =
           type: "challenge_passed";
           challenge: ChallengeType;
           index: number;
-          /** ms since the session started (first aligned frame). */
           atMs: number;
       }
     | { type: "restart" }
@@ -222,14 +180,10 @@ export type SessionEvent =
 
 export interface Snapshot {
     phase: Phase;
-    /** Index of the active (or next) challenge. */
     index: number;
     challenge: ChallengeType | null;
-    /** Main instruction shown to the user. */
     message: string;
-    /** Something wrong with the frame (dark, no face, ...). */
     warning: string | null;
-    /** 0..1 progress of the current hold. */
     progress: number;
     failReason: FailReason | null;
     events: SessionEvent[];
@@ -258,7 +212,6 @@ export class LivenessSession {
             return this.snap(events, null, 1);
         }
 
-        // Wall-clock timeout for challenge / neutral phases.
         if (
             (this.phase === "challenge" || this.phase === "neutral") &&
             now - this.phaseStart > this.cfg.challengeTimeoutMs
@@ -266,7 +219,6 @@ export class LivenessSession {
             return this.fail("timeout", events);
         }
 
-        // Exactly one face, throughout.
         if (s.faceCount > 1) {
             this.multiSince ??= now;
             if (now - this.multiSince > this.cfg.multiFaceFailMs) {
@@ -297,8 +249,6 @@ export class LivenessSession {
                 return this.updateChallenge(s, now, events);
         }
     }
-
-    /* ----- phases ------------------------------------------------- */
 
     private updateAlign(
         s: FrameSignals,
@@ -374,8 +324,6 @@ export class LivenessSession {
         return this.snap(events, null, 0);
     }
 
-    /* ----- challenge detectors ------------------------------------ */
-
     private evaluate(
         challenge: ChallengeType,
         s: FrameSignals,
@@ -414,8 +362,6 @@ export class LivenessSession {
         return { done: progress >= 1, progress };
     }
 
-    /* ----- gates --------------------------------------------------- */
-
     private framingHint(s: FrameSignals): string | null {
         const { cfg } = this;
         if (s.brightness < cfg.minBrightness) {
@@ -441,8 +387,6 @@ export class LivenessSession {
         }
         return null;
     }
-
-    /* ----- helpers ------------------------------------------------- */
 
     private startChallenge(index: number, now: number) {
         this.phase = "challenge";

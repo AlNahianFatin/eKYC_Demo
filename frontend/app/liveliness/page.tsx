@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { FaCheckCircle } from "react-icons/fa";
-import LivenessCheck, {
-    type LivenessEvidence,
-} from "@/components/LivenessCheck";
+import LivelinessCheck, {
+    type LivelinessEvidence,
+} from "@/components/LivelinessCheck";
 import { Spinner } from "@/components/ui/spinner";
 import {
     LIVENESS_CONFIG,
@@ -40,7 +40,6 @@ const LivenessPage = () => {
         challenges: ChallengeType[];
     } | null>(null);
 
-    // The NID step must be completed first.
     useEffect(() => {
         if (!sessionStorage.getItem("ekyc:nid-uploaded")) {
             router.replace("/upload-nid");
@@ -69,7 +68,8 @@ const LivenessPage = () => {
                 typeof data.sessionToken !== "string" ||
                 !isChallengeList(data.challenges)
             ) {
-                throw new Error("bad-response");
+                toast.error("Something went wrong. Please try again later");
+                return;
             }
 
             setSession({
@@ -83,8 +83,10 @@ const LivenessPage = () => {
         }
     };
 
-    const submit = async (evidence: LivenessEvidence) => {
-        if (!session) return;
+    const submit = async (evidence: LivelinessEvidence) => {
+        if (!session) 
+            return;
+
         setStage("submitting");
 
         try {
@@ -109,7 +111,7 @@ const LivenessPage = () => {
             const data = await res.json().catch(() => ({}));
 
             if (!res.ok || !data.ok) {
-                throw new Error(
+                toast.error(
                     data.message ?? "Verification could not be completed.",
                 );
             }
@@ -174,7 +176,7 @@ const LivenessPage = () => {
                 )}
 
                 {stage === "check" && session && (
-                    <LivenessCheck
+                    <LivelinessCheck
                         // New mount (new camera + session) for every attempt.
                         key={session.token}
                         challenges={session.challenges}

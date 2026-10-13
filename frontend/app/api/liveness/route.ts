@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { isChallengeList } from "@/lib/liveness";
 import { verifyToken } from "@/lib/server/livenessToken";
+import status  from "http-status";
 
 const MAX_SELFIE_BYTES = 3 * 1024 * 1024;
 const MAX_FRAME_BYTES = 1 * 1024 * 1024;
-const MIN_STEP_MS = 300; // a human can't pass two challenges faster than this
+const MIN_STEP_MS = 300; 
 
 function fail(message: string, status = 400) {
     return NextResponse.json({ ok: false, message }, { status });
@@ -16,13 +17,7 @@ async function isJpeg(file: File, maxBytes: number): Promise<boolean> {
     return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
 }
 
-/**
- * Receives the liveness evidence.
- *
- * What this route DOES verify: token signature/expiry, that the client
- * reports the exact challenges the server issued (in order), plausible
- * timing, and that the uploaded files are real JPEGs.
- *
+/*
  * TODO(backend) before go-live — the browser can be tampered with, so the
  * real decision MUST be made here:
  *   1. Passive anti-spoofing (PAD) on `selfie` + `frame_*`
@@ -31,12 +26,14 @@ async function isJpeg(file: File, maxBytes: number): Promise<boolean> {
  *   3. Single-use session ids (store `sid`, reject replays).
  *   4. Persist the evidence + verdict for audit.
  */
+
 export async function POST(request: Request) {
     let form: FormData;
     try {
         form = await request.formData();
-    } catch {
-        return fail("Invalid form data.");
+    } catch(error: any) {
+        console.error(error);
+        return fail("Invalid form data", status.BAD_REQUEST);
     }
 
     const token = form.get("sessionToken");
@@ -48,11 +45,12 @@ export async function POST(request: Request) {
         typeof evidenceRaw !== "string" ||
         !(selfie instanceof File)
     ) {
-        return fail("Missing fields.");
+        return fail("Missing fields", status.BAD_REQUEST);
     }
 
     const session = verifyToken(token);
-    if (!session) return fail("Session expired. Please try again.", 401);
+    if (!session) 
+        return fail("Session expired. Please try again", status.UNAUTHORIZED);
 
     let evidence: {
         challenges: { type: string; passedAtMs: number }[];
@@ -60,8 +58,9 @@ export async function POST(request: Request) {
     };
     try {
         evidence = JSON.parse(evidenceRaw);
-    } catch {
-        return fail("Invalid evidence.");
+    } catch(error: any) {
+        console.error(error);
+        return fail("Invalid evidence", status.UNAUTHORIZED);
     }
 
     const reported = evidence.challenges?.map((c) => c.type);
@@ -70,7 +69,7 @@ export async function POST(request: Request) {
         reported.length !== session.challenges.length ||
         reported.some((t, i) => t !== session.challenges[i])
     ) {
-        return fail("Challenge mismatch.");
+        return fail("Challenge mismatch", status.BAD_REQUEST);
     }
 
     let prev = 0;
@@ -79,18 +78,18 @@ export async function POST(request: Request) {
             typeof c.passedAtMs !== "number" ||
             c.passedAtMs - prev < MIN_STEP_MS
         ) {
-            return fail("Implausible timing.");
+            return fail("Implausible timing", status.BAD_REQUEST);
         }
         prev = c.passedAtMs;
     }
 
     if (!(await isJpeg(selfie, MAX_SELFIE_BYTES))) {
-        return fail("Invalid selfie image.");
+        return fail("Invalid selfie image", status.BAD_REQUEST);
     }
     for (let i = 0; i < session.challenges.length; i++) {
         const frame = form.get(`frame_${i}`);
         if (!(frame instanceof File) || !(await isJpeg(frame, MAX_FRAME_BYTES))) {
-            return fail("Invalid evidence frame.");
+            return fail("Invalid evidence frame", status.BAD_REQUEST);
         }
     }
 

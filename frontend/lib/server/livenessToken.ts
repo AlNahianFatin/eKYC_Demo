@@ -23,7 +23,9 @@ const TTL_MS = 5 * 60 * 1000;
 
 function secret(): string {
     const s = process.env.LIVENESS_SECRET;
-    if (s) return s;
+    if (s) 
+        return s;
+
     if (process.env.NODE_ENV === "production") {
         throw new Error("LIVENESS_SECRET is not set");
     }
@@ -51,7 +53,9 @@ export function issueToken(challenges: ChallengeType[]): {
 
 export function verifyToken(token: string): LivenessTokenPayload | null {
     const [body, sig, extra] = token.split(".");
-    if (!body || !sig || extra !== undefined) return null;
+
+    if (!body || !sig || extra !== undefined) 
+        return null;
 
     const expected = Buffer.from(sign(body));
     const actual = Buffer.from(sig);
@@ -70,7 +74,8 @@ export function verifyToken(token: string): LivenessTokenPayload | null {
             return null;
         }
         return payload;
-    } catch {
+    } catch(error: any) {
+        console.error(error)
         return null;
     }
 }

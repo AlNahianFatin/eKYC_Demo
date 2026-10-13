@@ -12,18 +12,16 @@ import {
     type Snapshot,
 } from "@/lib/liveness";
 
-export interface LivenessEvidence {
-    /** Neutral, front-facing frame captured at the start (for face match). */
+export interface LivelinessEvidence {
     selfie: Blob;
-    /** One frame per passed challenge, same order as `challenges`. */
     frames: Blob[];
     challenges: { type: ChallengeType; passedAtMs: number }[];
     durationMs: number;
 }
 
-interface LivenessCheckProps {
+interface LivelinessCheckProps {
     challenges: ChallengeType[];
-    onComplete: (evidence: LivenessEvidence) => void;
+    onComplete: (evidence: LivelinessEvidence) => void;
     onFail: (reason: FailReason) => void;
     onError: (message: string) => void;
 }
@@ -40,7 +38,6 @@ function captureFrame(
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(video.videoWidth * scale);
     canvas.height = Math.round(video.videoHeight * scale);
-    // Raw (un-mirrored) pixels: what the backend should see.
     canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
 
     return new Promise((resolve, reject) => {
@@ -72,7 +69,7 @@ export default function LivenessCheck({
     onComplete,
     onFail,
     onError,
-}: LivenessCheckProps) {
+}: LivelinessCheckProps) {
     const videoRef = useRef<HTMLVideoElement>(null);
 
     const [loading, setLoading] = useState(true);
@@ -80,13 +77,11 @@ export default function LivenessCheck({
     const [snap, setSnap] = useState<Snapshot | null>(null);
     const [passed, setPassed] = useState(0);
 
-    // Keep latest callbacks without restarting the camera effect.
     const callbacks = useRef({ onComplete, onFail, onError });
     useEffect(() => {
         callbacks.current = { onComplete, onFail, onError };
     }, [onComplete, onFail, onError]);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: the session is created once per mount; the page remounts this component (via `key`) for every attempt
     useEffect(() => {
         let cancelled = false;
         let stream: MediaStream | null = null;
@@ -97,7 +92,6 @@ export default function LivenessCheck({
 
         if (!video) return;
 
-        // MediaPipe logs INFO lines via console.error; keep real errors visible.
         const originalConsoleError = console.error;
         console.error = (...args: unknown[]) => {
             if (typeof args[0] === "string" && args[0].startsWith("INFO:")) return;
@@ -202,7 +196,6 @@ export default function LivenessCheck({
                 }
             }
 
-            // Only re-render when something visible changed.
             const key = `${next.phase}|${next.index}|${next.message}|${next.warning}|${Math.round(
                 next.progress * 20,
             )}`;
@@ -245,8 +238,8 @@ export default function LivenessCheck({
             video.srcObject = stream;
             try {
                 await video.play();
-            } catch {
-                // autoplay quirks: the frame loop still works once data arrives
+            } catch(error) {
+                console.error(error);
             }
             if (video.videoWidth && video.videoHeight) {
                 setAspect(video.videoWidth / video.videoHeight);
@@ -265,7 +258,7 @@ export default function LivenessCheck({
                             delegate,
                         },
                         runningMode: "VIDEO",
-                        numFaces: 2, // 2 so we can detect (and reject) a second face
+                        numFaces: 2, 
                         outputFaceBlendshapes: true,
                     });
 
@@ -302,8 +295,6 @@ export default function LivenessCheck({
             stop();
             console.error = originalConsoleError;
         };
-        // The session is created once per mount; the page remounts this
-        // component (via `key`) for every new attempt.
     }, []);
 
     const warning = snap?.warning ?? null;
@@ -320,7 +311,6 @@ export default function LivenessCheck({
                 className="relative w-full overflow-hidden rounded-2xl bg-black"
                 style={{ aspectRatio: aspect }}
             >
-                {/* Mirrored preview feels natural; analysis uses raw frames. */}
                 <video
                     ref={videoRef}
                     autoPlay
@@ -329,7 +319,6 @@ export default function LivenessCheck({
                     className="h-full w-full -scale-x-100 object-cover"
                 />
 
-                {/* Face oval; the box-shadow darkens everything outside it. */}
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                     <div
                         className={`aspect-4/5 h-[82%] max-w-[90%] rounded-[50%] border-4 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] transition-colors ${ringColor}`}
