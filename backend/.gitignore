@@ -1,0 +1,19 @@
+node_modules
+dist
+# Keep environment variables out of version control
+
+generated
+/generated/prisma
+.vercel
+.env*
+!.env.example
+
+*.zip
+
+/generated/prisma
+
+/prisma/generated/prisma
+
+/generated/prisma
+
+/prisma/generated/prisma
