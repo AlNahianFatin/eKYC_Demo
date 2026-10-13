@@ -5,28 +5,35 @@
   "license": "ISC",
   "author": "Al Nahian Fatin",
   "type": "module",
-  "main": "index.js",
+  "main": "dist/server.js",
   "scripts": {
     "start": "node dist/server.js",
     "dev": "tsx watch ./src/server.ts",
-    "build": "tsup",
+    "build": "prisma generate && tsup",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:turso": "tsx scripts/turso-migrate.ts",
+    "db:studio": "prisma studio",
+    "typecheck": "tsc --noEmit",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
-    "@prisma/adapter-better-sqlite3": "^7.10.0",
+    "@libsql/client": "^0.17.4",
     "@prisma/adapter-libsql": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "@types/cors": "^2.8.19",
     "cors": "^2.8.6",
     "dotenv": "^18.0.7",
-    "http-status": "^2.1.0",
-    "tsup": "^8.5.1"
+    "express": "^5.1.0",
+    "http-status": "^2.1.0"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^9.6.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.5",
     "prisma": "^7.10.0",
+    "tsup": "^8.5.1",
+    "tsx": "^4.20.0",
     "typescript": "^7.0.2"
   }
 }

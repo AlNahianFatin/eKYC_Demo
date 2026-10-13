@@ -1,19 +1,25 @@
 node_modules
 dist
-# Keep environment variables out of version control
 
-generated
-/generated/prisma
-.vercel
-.env*
+# Environment variables 
+.env
+.env.*
 !.env.example
+
+# Generated Prisma client (created by `prisma generate`)
+generated
+
+# Local SQLite dev database
+*.db
+*.db-journal
+
+.vercel
 
 *.zip
 
-/generated/prisma
+package-lock.json
 
-/prisma/generated/prisma
-
-/generated/prisma
-
-/prisma/generated/prisma
+.agents
+.claude
+.windsurf
+skills-lock.json

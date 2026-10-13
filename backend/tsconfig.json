@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "rootDir": "./src",
     "outDir": "./dist",
     "module": "esnext",
     "moduleResolution": "bundler",
@@ -21,7 +20,8 @@
     "ignoreDeprecations": "6.0"
   },
   "include": [
-    "src/**/*"
-  ], //this tells ts compiler to consider only the ts files inside the src directory. But since prisma.config.ts file is put in the root directory following standard convention, this line will throw error as ts compiler finds ts file outside the src directory. So, it is now commented out
+    "src/**/*",
+    "generated/**/*"
+  ],
   "exclude": []
 }

@@ -1,13 +1,24 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Prisma schema. Learn more: https://pris.ly/d/prisma-schema
 
 generator client {
   provider = "prisma-client"
-  output   = "./generated/prisma"
+  // Must match the import in src/lib/prisma.ts ("./generated/prisma/client").
+  // Path is relative to this file.
+  output   = "../generated/prisma"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "sqlite" // Turso is SQLite-compatible (libSQL)
+  // Prisma 7: the connection URL is NOT set here.
+  //  - Runtime (Turso):  src/lib/prisma.ts, via the libSQL driver adapter
+  //  - Prisma CLI:       prisma.config.ts (local SQLite file, see README)
 }
+
+// Add your models below, e.g.:
+//
+// model KycApplication {
+//   id        String   @id @default(cuid())
+//   phone     String   @unique
+//   status    String   @default("PENDING")
+//   createdAt DateTime @default(now())
+// }

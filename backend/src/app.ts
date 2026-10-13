@@ -2,6 +2,7 @@ import express, { Application, Request, Response } from "express";
 // import cookieParser from "cookie-parser";
 import cors from "cors";
 import config from "./config";
+import { prisma } from "./lib/prisma";
 // import { authRoutes } from "./modules/auth/auth.route";
 import { notFound } from "./middlewares/notFound";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler";
@@ -30,7 +31,18 @@ app.use(express.urlencoded({ extended: true }));
 // app.use(cookieParser());
 
 app.get("/", (req: Request, res: Response) => {
-    res.send(`Welcome to RenstNest!`);
+    res.send(`Welcome to the eKYC Demo Backend!`);
+});
+
+// Database health check: confirms the Turso connection works.
+app.get("/health/db", async (req: Request, res: Response) => {
+    try {
+        await prisma.$queryRaw`SELECT 1`;
+        res.json({ success: true, database: "connected" });
+    } catch (err) {
+        console.error("DB health check failed:", err);
+        res.status(503).json({ success: false, database: "unreachable" });
+    }
 });
 
 // app.use("/api/auth", authRoutes);
