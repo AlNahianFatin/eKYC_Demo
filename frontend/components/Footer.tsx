@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SpinnerEmpty } from "./SpinnerEmpty";
 
 export default function Footer() {
   const [year, setYear] = useState<number | null>(null);

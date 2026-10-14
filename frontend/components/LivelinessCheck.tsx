@@ -90,7 +90,8 @@ export default function LivenessCheck({
 
         const video = videoRef.current;
 
-        if (!video) return;
+        if (!video)
+            return;
 
         const originalConsoleError = console.error;
         console.error = (...args: unknown[]) => {
@@ -238,7 +239,7 @@ export default function LivenessCheck({
             video.srcObject = stream;
             try {
                 await video.play();
-            } catch(error) {
+            } catch (error) {
                 console.error(error);
             }
             if (video.videoWidth && video.videoHeight) {
@@ -258,7 +259,7 @@ export default function LivenessCheck({
                             delegate,
                         },
                         runningMode: "VIDEO",
-                        numFaces: 2, 
+                        numFaces: 2,
                         outputFaceBlendshapes: true,
                     });
 
@@ -295,7 +296,7 @@ export default function LivenessCheck({
             stop();
             console.error = originalConsoleError;
         };
-    }, []);
+    }, [challenges]);
 
     const warning = snap?.warning ?? null;
     const active = snap && snap.phase !== "align" && !warning;
@@ -378,10 +379,10 @@ export default function LivenessCheck({
                         <li
                             key={c}
                             className={`rounded-full border px-3 py-1 text-xs font-medium ${state === "done"
-                                    ? "border-green-600 bg-green-600 text-white"
-                                    : state === "current"
-                                        ? "border-green-600 text-green-700"
-                                        : "border-gray-300 text-gray-400"
+                                ? "border-green-600 bg-green-600 text-white"
+                                : state === "current"
+                                    ? "border-green-600 text-green-700"
+                                    : "border-gray-300 text-gray-400"
                                 }`}
                         >
                             {state === "done" ? "✓ " : ""}

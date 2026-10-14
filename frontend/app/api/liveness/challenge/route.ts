@@ -3,16 +3,16 @@ import { generateChallenges } from "@/lib/liveness";
 import { issueToken } from "@/lib/server/livenessToken";
 
 export async function GET(request: Request) {
-    void request.headers;
+  void request.headers;
 
-    const { token, payload } = issueToken(generateChallenges());
+  const { token, payload } = issueToken(generateChallenges());
 
-    return NextResponse.json(
-        {
-            sessionToken: token,
-            challenges: payload.challenges,
-            expiresAt: payload.exp,
-        },
-        { headers: { "Cache-Control": "no-store" } },
-    );
+  return NextResponse.json(
+    {
+      sessionToken: token,
+      challenges: payload.challenges,
+      expiresAt: payload.exp,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

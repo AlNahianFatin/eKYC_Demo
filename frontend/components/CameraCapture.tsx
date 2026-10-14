@@ -29,6 +29,7 @@ export default function CameraCapture({
                     });
 
                 if (cancelled) {
+                    // biome-ignore lint/suspicious/useIterableCallbackReturn: <explanation>
                     stream.getTracks().forEach((track) => track.stop());
                     return;
                 }
@@ -52,6 +53,7 @@ export default function CameraCapture({
 
         return () => {
             cancelled = true;
+            // biome-ignore lint/suspicious/useIterableCallbackReturn: <explanation>
             streamRef.current?.getTracks().forEach((track) => track.stop());
             streamRef.current = null;
         };
