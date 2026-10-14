@@ -7,9 +7,13 @@
   "type": "module",
   "main": "dist/server.js",
   "scripts": {
-    "start": "node dist/server.js",
     "dev": "tsx watch ./src/server.ts",
     "build": "prisma generate && tsup",
+    "start": "node dist/server.js",
+    "format:check": "npx @biomejs/biome format ./app",
+    "format:fix": "npx @biomejs/biome format --write ./app",
+    "lint:check": "npx @biomejs/biome lint ./app",
+    "lint:fix": "npx @biomejs/biome lint --write ./app",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
@@ -24,14 +28,16 @@
     "@prisma/adapter-libsql": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "@types/cors": "^2.8.19",
+    "@types/multer": "^2.3.0",
     "cors": "^2.8.6",
-    "dotenv": "^18.0.7",
     "express": "^5.1.0",
-    "http-status": "^2.1.0"
+    "http-status": "^2.1.0",
+    "multer": "^2.4.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.5",
+    "dotenv": "^18.0.7",
     "prisma": "^7.10.0",
     "tsup": "^8.5.1",
     "tsx": "^4.20.0",
