@@ -12,8 +12,8 @@ import {
   type ChallengeType,
   type FailReason,
   isChallengeList,
-  LIVENESS_CONFIG,
-} from "@/lib/liveness";
+  LIVELINESS_CONFIG,
+} from "@/lib/liveliness";
 
 type Stage =
   | "intro"
@@ -29,7 +29,7 @@ const FAIL_MESSAGES: Record<FailReason, string> = {
   multiple_faces: "More than one face was visible in the camera.",
 };
 
-const LivenessPage = () => {
+const LivelinessPage = () => {
   const router = useRouter();
 
   const [stage, setStage] = useState<Stage>("intro");
@@ -50,7 +50,7 @@ const LivenessPage = () => {
     const next = attempt + 1;
     setAttempt(next);
     setMessage(msg);
-    setStage(next >= LIVENESS_CONFIG.maxAttempts ? "locked" : "retry");
+    setStage(next >= LIVELINESS_CONFIG.maxAttempts ? "locked" : "retry");
   };
 
   const start = async () => {
@@ -58,7 +58,7 @@ const LivenessPage = () => {
     setMessage("");
 
     try {
-      const res = await fetch("/api/liveness/challenge", {
+      const res = await fetch("/api/liveliness/challenge", {
         cache: "no-store",
       });
       const data = await res.json();
@@ -103,7 +103,7 @@ const LivenessPage = () => {
         form.append(`frame_${i}`, frame, `frame_${i}.jpg`);
       });
 
-      const res = await fetch("/api/liveness", {
+      const res = await fetch("/api/liveliness", {
         method: "POST",
         body: form,
       });
@@ -113,8 +113,8 @@ const LivenessPage = () => {
         toast.error(data.message ?? "Verification could not be completed.");
       }
 
-      sessionStorage.setItem("ekyc:liveness-session", data.sessionId);
-      toast.success("Liveness check completed.");
+      sessionStorage.setItem("ekyc:liveliness-session", data.sessionId);
+      toast.success("Liveliness check completed.");
       setStage("success");
     } catch (err) {
       failAttempt(
@@ -125,13 +125,13 @@ const LivenessPage = () => {
     }
   };
 
-  const attemptsLeft = LIVENESS_CONFIG.maxAttempts - attempt;
+  const attemptsLeft = LIVELINESS_CONFIG.maxAttempts - attempt;
 
   return (
     <div className="flex w-full justify-center">
-      <div className="my-4 w-full max-w-7xl rounded-2xl bg-white p-4 text-center shadow-2xl sm:px-8 sm:py-4">
+      <div className="my-4 w-full max-w-7xl rounded-2xl bg-white p-4 text-center shadow-2xl sm:px-8 sm:py-4 border-2 border-dashed border-green-600">
         <h1 className="text-xl font-bold tracking-tight text-black sm:text-2xl">
-          Liveness Check
+          Liveliness Check
         </h1>
         <p className="mb-6 text-sm text-gray-500 sm:text-base">
           We need to confirm that a real person is applying. This takes about 15
@@ -158,7 +158,7 @@ const LivenessPage = () => {
               onClick={start}
               className="w-full cursor-pointer rounded-xl bg-green-700 px-6 py-3.5 font-semibold text-white transition hover:bg-green-800"
             >
-              Start liveness check
+              Start liveliness check
             </button>
           </div>
         )}
@@ -194,7 +194,7 @@ const LivenessPage = () => {
           <div className="flex flex-col items-center gap-3 py-12">
             <FaCheckCircle size={48} color="green" />
             <p className="text-lg font-semibold text-gray-900">
-              Liveness check completed
+              Liveliness check completed
             </p>
             <p className="text-sm text-gray-500">
               Thank you. Your photo has been submitted for verification.
@@ -243,4 +243,4 @@ const LivenessPage = () => {
   );
 };
 
-export default LivenessPage;
+export default LivelinessPage;

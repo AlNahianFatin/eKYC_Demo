@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import type { ChallengeType } from "@/lib/liveness";
+import type { ChallengeType } from "@/lib/liveliness";
 
 /**
  * Stateless, HMAC-signed liveness session token.

@@ -8,9 +8,9 @@ import {
     type ChallengeType,
     extractSignals,
     type FailReason,
-    LivenessSession,
+    LivelinessSession,
     type Snapshot,
-} from "@/lib/liveness";
+} from "@/lib/liveliness";
 
 export interface LivelinessEvidence {
     selfie: Blob;
@@ -99,7 +99,7 @@ export default function LivenessCheck({
             originalConsoleError(...args);
         };
 
-        const session = new LivenessSession(challenges);
+        const session = new LivelinessSession(challenges);
         const probe = document.createElement("canvas");
         probe.width = 64;
         probe.height = 48;

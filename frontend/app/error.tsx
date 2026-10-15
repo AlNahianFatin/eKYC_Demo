@@ -2,16 +2,12 @@
 
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
-import { useRouter } from 'next/navigation'
 
 interface ErrorProps {
     error: Error & { digest?: string }
-    reset: () => void
 }
 
-export default function Error({ error, reset }: ErrorProps) {
-    const router = useRouter();
-
+export default function Error({ error }: ErrorProps) {
     useEffect(() => {
         console.error('Route error:', error)
     }, [error])
@@ -25,7 +21,7 @@ export default function Error({ error, reset }: ErrorProps) {
             <p className='text-muted-foreground text-sm max-w-2xl'>
                 {error.message ? `${error.message}` : 'An unexpected error occurred'}
             </p>
-            <Button onClick={() => router.refresh()}
+            <Button onClick={() => window.location.reload()}
                 className="mt-3 rounded-lg px-2 py-1 text-center font-medium text-white transition cursor-pointer bg-green-600 hover:bg-green-800">Try again</Button>
         </div>
     )

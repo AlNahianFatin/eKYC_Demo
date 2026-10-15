@@ -55,10 +55,15 @@ const MobileNumberForm = () => {
   };
 
   return (
-    <div className="flex flex-col items-center m-35">
+    <div className="flex flex-col items-center m-34">
+      <div className="sm:px-5 flex flex-row justify-center items-center w-fit">
+        <h2 className="text-gray-900 font-semibold text-base sm:text-lg flex items-center gap-2">
+          Enter your phone number to receive an OTP
+        </h2>
+      </div>
       <form className="w-fit flex flex-col" onSubmit={handleSubmit}>
         <div className="flex flex-row gap-5 items-center justify-center">
-          <div className="bg-green-700 flex flex-row items-center gap-3 rounded-2xl mt-5 p-3">
+          <div className="bg-green-700 flex flex-row items-center gap-3 rounded-2xl my-5 p-3">
             <span className="mt-0.7">
               <FaMobileAlt color="white" />
             </span>

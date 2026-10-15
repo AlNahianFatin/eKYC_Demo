@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import { NextResponse } from "next/server";
-import { isChallengeList } from "@/lib/liveness";
+import { isChallengeList } from "@/lib/liveliness";
 import { verifyToken } from "@/lib/server/livenessToken";
 
 const MAX_SELFIE_BYTES = 3 * 1024 * 1024;
@@ -16,6 +16,16 @@ async function isJpeg(file: File, maxBytes: number): Promise<boolean> {
   const head = new Uint8Array(await file.slice(0, 3).arrayBuffer());
   return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
 }
+
+/*
+ * TODO(backend) before go-live — the browser can be tampered with, so the
+ * real decision MUST be made here:
+ *   1. Passive anti-spoofing (PAD) on `selfie` + `frame_*`
+ *      (screen/print/mask/deepfake detection).
+ *   2. Face match: `selfie` vs the portrait on the NID front image.
+ *   3. Single-use session ids (store `sid`, reject replays).
+ *   4. Persist the evidence + verdict for audit.
+ */
 
 export async function POST(request: Request) {
   let form: FormData;

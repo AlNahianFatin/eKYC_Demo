@@ -26,8 +26,15 @@ export default function Navbar() {
               Serving people for progress
               </p>
               <p className="text-sm">A 100% STATE OWNED COMMERCIAL BANK</p> */}
-              <Image
+              {/* <Image
                 src={"https://iaccount.basicbanklimited.com/assets/images/onboarding/Basic_Bank_Logo.svg"}
+                className="max-w-fit"
+                width={250}
+                height={100}
+                alt="Basic Bank Logo"
+              /> */}
+              <Image
+                src={"Basic_Bank_Logo.svg"}
                 className="max-w-fit"
                 width={250}
                 height={100}

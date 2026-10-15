@@ -30,7 +30,7 @@ const VerifyAccountPage = () => {
 
   return (
     <div className="flex w-full justify-center">
-      <div className="my-4 w-full max-w-7xl max-h-7xl min-h-10xl rounded-2xl bg-white shadow-2xl text-center sm:px-8 sm:py-4">
+      <div className="my-4 w-full max-w-7xl max-h-7xl min-h-10xl rounded-2xl bg-white shadow-2xl text-center sm:px-8 sm:py-4 border-2 border-dashed border-green-600">
         {/* <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-green-800">
                 <MdOutlineDomainVerification size={30} />
             </div> */}

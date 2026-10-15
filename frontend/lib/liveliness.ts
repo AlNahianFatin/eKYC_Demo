@@ -21,7 +21,7 @@ export const CHALLENGE_PROMPTS: Record<ChallengeType, string> = {
     open_mouth: "Open your mouth",
 };
 
-export const LIVENESS_CONFIG = {
+export const LIVELINESS_CONFIG = {
     challengeCount: 3,
     maxAttempts: 3,
     challengeTimeoutMs: 8000,
@@ -45,7 +45,7 @@ function randomInt(max: number): number {
 }
 
 export function generateChallenges(
-    count: number = LIVENESS_CONFIG.challengeCount,
+    count: number = LIVELINESS_CONFIG.challengeCount,
 ): ChallengeType[] {
     for (let attempt = 0; attempt < 50; attempt++) {
         const out: ChallengeType[] = [];
@@ -189,7 +189,7 @@ export interface Snapshot {
     events: SessionEvent[];
 }
 
-export class LivenessSession {
+export class LivelinessSession {
     private phase: Phase = "align";
     private index = 0;
     private phaseStart = 0;
@@ -202,7 +202,7 @@ export class LivenessSession {
 
     constructor(
         readonly challenges: ChallengeType[],
-        private readonly cfg = LIVENESS_CONFIG,
+        private readonly cfg = LIVELINESS_CONFIG,
     ) {}
 
     update(s: FrameSignals, now: number): Snapshot {

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import CameraCapture from "@/components/CameraCapture";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const BACKEND_URL = (process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:3000").replace(/\/$/, "");
 
 const UploadNidPage = () => {
   const router = useRouter();
@@ -116,20 +117,24 @@ const UploadNidPage = () => {
       formData.append("frontImage", frontImage);
       formData.append("backImage", backImage);
 
-      const response = await fetch("/api/nid-upload", {
+      const response = await fetch(`${BACKEND_URL}/api/nid/upload`, {
         method: "POST",
         body: formData,
       });
 
       if (!response.ok) {
-        throw new Error("Failed to upload NID images");
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.message || "Failed to upload NID images");
       }
 
+      const payload = await response.json();
       toast.success("NID images uploaded");
 
       setSuccess("Your NID images have been uploaded successfully.");
 
       sessionStorage.setItem("ekyc:nid-uploaded", "1");
+      sessionStorage.setItem("ekyc:nid-record-id", payload.data.id);
+      sessionStorage.setItem("ekyc:nid-application-id", payload.data.applicationId);
       router.push("/liveliness");
     } catch (err) {
       toast.error("NID images upload failed");
@@ -225,7 +230,7 @@ const UploadNidPage = () => {
 
   return (
     <div className="flex w-full justify-center">
-      <div className="my-4 w-full max-w-7xl max-h-7xl min-h-10xl rounded-2xl bg-white shadow-2xl text-center sm:px-8 sm:py-4">
+      <div className="my-4 w-full max-w-7xl max-h-7xl min-h-10xl rounded-2xl bg-white shadow-2xl text-center sm:px-8 sm:py-4 border-2 border-dashed border-green-600">
         <div className="mb-8 text-center">
           {/* <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-green-800">
                         <FaRegIdCard size={30} />
@@ -268,7 +273,8 @@ const UploadNidPage = () => {
           )}
 
           {success && (
-            <p
+            // biome-ignore lint/a11y/useSemanticElements: <explanation>
+<p
               role="status"
               className="mt-5 rounded-lg bg-green-50 p-3 text-center text-sm text-green-800"
             >

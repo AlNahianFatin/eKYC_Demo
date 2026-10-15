@@ -2,19 +2,17 @@ import MobileNumberForm from "@/components/MobileNumberForm";
 
 const createAccountPage = () => {
   return (
-    <div className="flex w-full justify-center">
-      <div className="my-4 w-full max-w-7xl max-h-7xl min-h-10xl rounded-2xl bg-white shadow-2xl text-center sm:px-8 sm:py-4">
-        {/* <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-green-100 text-green-800">
-                <FaEnvelopeOpenText size={30} />
-            </div> */}
-        <h1 className="text-xl font-bold tracking-tight text-black sm:text-2xl">
-          Account Opening Application
-        </h1>
-        <p className="text-sm text-gray-500 sm:text-base">
-          Enter your phone number to receive an OTP
-        </p>
+    <div className="my-12 bg-linear-to-b from-gray-50 to-white px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto flex flex-col items-center">
 
-        <MobileNumberForm />
+        <div className="w-full bg-white rounded-3xl shadow-xl border border-gray-100 overflow-hidden transition-all duration-300 hover:shadow-2xl">
+          <div className="bg-linear-to-r from-emerald-300 to-teal-900 px-6 py-4 sm:px-10 text-white text-center sm:text-left flex flex-col sm:flex-row justify-center items-center gap-4">
+            <div className="flex flex-col justify-center items-center">
+              <h1 className="text-2xl sm:text-2xl font-bold mt-1">Account Opening Application</h1>
+            </div>
+          </div>
+          <MobileNumberForm />
+        </div>
       </div>
     </div>
   );
