@@ -87,7 +87,7 @@ const MobileNumberForm = () => {
         )}
 
         <div className="flex justify-center">
-          <Button text="Proceed" disabled={!isNumberValid} />
+          <Button text="Proceed" disabled={!isNumberValid} className='text-lg px-8 py-4' />
         </div>
       </form>
     </div>

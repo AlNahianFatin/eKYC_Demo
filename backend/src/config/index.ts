@@ -5,6 +5,7 @@ dotenv.config({ path: path.join(process.cwd(), ".env") }); //cwd - current worki
 
 export default {
   database_url: process.env.DATABASE_URL,
+  turso_database_url: process.env.TURSO_DATABASE_URL,
   turso_auth_token: process.env.TURSO_AUTH_TOKEN,
   port: process.env.PORT || 3000,
   node_env: process.env.NODE_ENV || "development",

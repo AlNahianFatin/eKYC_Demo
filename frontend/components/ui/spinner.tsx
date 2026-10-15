@@ -1,9 +1,9 @@
 import { cn } from "cn"
-import { Loader2Icon } from "lucide-react"
+import { AiOutlineLoading3Quarters } from "react-icons/ai"
 
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
   return (
-    <Loader2Icon data-slot="spinner" role="status" aria-label="Loading" className={cn("size-8 animate-spin", className)} {...props} />
+    <AiOutlineLoading3Quarters data-slot="spinner" role="status" aria-label="Loading" className={cn("size-8 animate-spin", className)} {...props} />
   )
 }
 

@@ -1,78 +1,100 @@
 /**
- * Applies Prisma migration files (each migration.sql under prisma/migrations) to Turso.
+ * Applies Prisma migration SQL files to Turso.
  *
- * Why: the Prisma CLI can't run migrations against a remote libsql:// database.
- * Workflow: `npm run db:migrate:dev -- --name <change>` (local SQLite file, creates the
- * SQL) -> `npm run db:migrate:turso` (applies not-yet-applied SQL to Turso).
+ * Workflow:
+ * 1. npm run db:migrate:dev -- --name <change>
+ * 2. npm run db:migrate:turso
  *
- * Applied migrations are recorded in the `_turso_migrations` table.
+ * Applied migrations are recorded in _turso_migrations.
  */
+
 import "dotenv/config";
 import { createClient } from "@libsql/client";
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
+import { readdir, readFile } from "fs/promises";
+import { join } from "path";
+import config from "../src/config";
 
-const url = process.env.DATABASE_URL;
-const authToken = process.env.TURSO_AUTH_TOKEN;
+const url = config.turso_database_url;
+const authToken = config.turso_auth_token;
 
 if (!url) {
-    console.error("DATABASE_URL is not set.");
-    process.exit(1);
-}
-if (url.startsWith("libsql://") && !authToken) {
-    console.error("TURSO_AUTH_TOKEN is not set.");
-    process.exit(1);
+  console.error("TURSO_DATABASE_URL is not set.");
+  process.exit(1);
 }
 
-const migrationsDir = path.join(process.cwd(), "prisma", "migrations");
+if (url.startsWith("libsql://") && !authToken) {
+  console.error("TURSO_AUTH_TOKEN is not set.");
+  process.exit(1);
+}
+
+const migrationsDir = join(process.cwd(), "prisma", "migrations");
+
 const client = createClient({ url, authToken });
 
-async function main() {
-    await client.execute(
-        `CREATE TABLE IF NOT EXISTS _turso_migrations (
-            name TEXT PRIMARY KEY,
-            applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )`,
-    );
+async function main(): Promise<void> {
+  try {
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS _turso_migrations (
+        name TEXT PRIMARY KEY,
+        applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
 
-    const applied = new Set(
-        (await client.execute("SELECT name FROM _turso_migrations")).rows.map((r) =>
-            String(r.name),
-        ),
-    );
+    const result = await client.execute("SELECT name FROM _turso_migrations");
 
-    let entries: string[] = [];
+    const applied = new Set(result.rows.map((row) => String(row.name)));
+
+    let entries: string[];
+
     try {
-        entries = (await readdir(migrationsDir, { withFileTypes: true }))
-            .filter((e) => e.isDirectory())
-            .map((e) => e.name)
-            .sort();
-    } catch {
-        console.log("No prisma/migrations folder yet. Run `npm run db:migrate:dev` first.");
-        return;
+      entries = (
+        await readdir(migrationsDir, {
+          withFileTypes: true,
+        })
+      )
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort();
+    } catch (error) {
+      console.error(
+        "Cannot read prisma/migrations. Run db:migrate:dev first.",
+        error,
+      );
+      process.exitCode = 1;
+      return;
     }
 
     const pending = entries.filter((name) => !applied.has(name));
+
     if (pending.length === 0) {
-        console.log("Turso is up to date. Nothing to apply.");
-        return;
+      console.log("Turso is up to date. Nothing to apply.");
+      return;
     }
 
     for (const name of pending) {
-        const sql = await readFile(path.join(migrationsDir, name, "migration.sql"), "utf8");
-        console.log(`Applying ${name} ...`);
-        try {
-            await client.executeMultiple(sql);
-            await client.execute({
-                sql: "INSERT INTO _turso_migrations (name) VALUES (?)",
-                args: [name],
-            });
-        } catch (err) {
-            console.error(`Failed while applying ${name}. Fix it, then re-run.`, err);
-            process.exit(1);
-        }
+      const migrationPath = join(migrationsDir, name, "migration.sql");
+
+      const sql = await readFile(migrationPath, "utf8");
+
+      console.log(`Applying ${name} ...`);
+
+      await client.executeMultiple(sql);
+
+      await client.execute({
+        sql: "INSERT INTO _turso_migrations (name) VALUES (?)",
+        args: [name],
+      });
+
+      console.log(`Applied ${name}`);
     }
+
     console.log(`Applied ${pending.length} migration(s) to Turso.`);
+  } finally {
+    client.close();
+  }
 }
 
-main().finally(() => client.close());
+main().catch((error: unknown) => {
+  console.error("Migration runner failed:", error);
+  process.exitCode = 1;
+});

@@ -126,7 +126,7 @@ export default function CameraCapture({
                     <button
                         type="button"
                         onClick={takePhoto}
-                        className="flex-1 rounded-lg bg-green-700 px-4 py-3 font-medium text-white transition hover:bg-green-800 cursor-pointer"
+                        className="flex-1 w-full sm:w-auto inline-flex border items-center justify-center rounded-lg shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] px-3 py-2.5 text-center text-sm font-medium cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700 hover:text-white shadow-emerald-600/20"
                     >
                         Capture photo
                     </button>
@@ -134,7 +134,7 @@ export default function CameraCapture({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="flex-1 rounded-lg border border-red-200 px-4 py-3 text-red-600 hover:bg-red-50 cursor-pointer"
+                        className="flex-1 w-full sm:w-auto inline-flex border border-red-200 items-center justify-center rounded-lg text-red-600 shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] px-3 py-2.5 text-center text-sm font-medium cursor-pointer bg-white hover:bg-red-50 shadow-red-300/20"
                     >
                         Cancel
                     </button>

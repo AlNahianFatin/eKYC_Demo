@@ -1,5 +1,4 @@
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import { FaArrowRight } from "react-icons/fa";import Link from "next/link";
 import { Button } from "../components/Button";
 
 export default function Home() {
@@ -106,14 +105,15 @@ export default function Home() {
             </div>
 
             {/* CTA Action */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-gray-100">
-              <p className="text-xs text-gray-400 text-center sm:text-left">
+            <div className="flex flex-col sm:flex-row justify-center pt-2 border-t border-gray-100">
+              {/* <p className="text-xs text-gray-400 text-center sm:text-left">
                 Takes less than 5 minutes to complete your digital application.
-              </p>
+              </p> */}
 
               <Link href="./create-account" className="w-full sm:w-auto">
                 {/** biome-ignore lint/correctness/noChildrenProp: <explanation> */}
-                <Button text="Let's Get Started" children={<ArrowRight className="w-4 h-4" />}>
+                <Button text="Let's Get Started" children={<FaArrowRight className="w-4 h-4" />}
+                className="gap-4">
                 </Button>
               </Link>
             </div>
