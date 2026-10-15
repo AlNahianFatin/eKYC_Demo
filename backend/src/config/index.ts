@@ -4,7 +4,7 @@ import path from "path";
 dotenv.config({ path: path.join(process.cwd(), ".env") }); //cwd - current working directory (project root directory)
 
 export default {
-  database_url: process.env.DATABASE_URL,
+  local_database_url: process.env.LOCAL_DATABASE_URL,
   turso_database_url: process.env.TURSO_DATABASE_URL,
   turso_auth_token: process.env.TURSO_AUTH_TOKEN,
   port: process.env.PORT || 3000,

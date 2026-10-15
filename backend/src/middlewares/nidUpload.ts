@@ -10,7 +10,12 @@ function fileFilter(
   cb: multer.FileFilterCallback,
 ) {
   if (!allowedMimeTypes.has(file.mimetype)) {
-    cb(new Error("Only JPG, PNG, and WebP images are allowed."));
+    // 415 Unsupported Media Type (a plain Error would be reported as 500)
+    cb(
+      Object.assign(new Error("Only JPG, PNG, and WebP images are allowed."), {
+        statusCode: 415,
+      }),
+    );
     return;
   }
   cb(null, true);

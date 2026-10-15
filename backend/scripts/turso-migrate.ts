@@ -1,18 +1,8 @@
-/**
- * Applies Prisma migration SQL files to Turso.
- *
- * Workflow:
- * 1. npm run db:migrate:dev -- --name <change>
- * 2. npm run db:migrate:turso
- *
- * Applied migrations are recorded in _turso_migrations.
- */
-
 import "dotenv/config";
 import { createClient } from "@libsql/client";
 import { readdir, readFile } from "fs/promises";
 import { join } from "path";
-import config from "../src/config";
+import config from "../src/config/index";
 
 const url = config.turso_database_url;
 const authToken = config.turso_auth_token;

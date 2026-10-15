@@ -6,7 +6,7 @@ import { nidRecordIdSchema, nidUploadBodySchema } from "./nid.validation";
 import type { NidUploadRequest } from "./nid.interface";
 
 async function uploadNidImages(
-  req: NidUploadRequest,
+  req: Request,
   res: Response,
   next: NextFunction,
 ) {
@@ -20,8 +20,9 @@ async function uploadNidImages(
       });
       return;
     }
-    const front = req.files?.frontImage?.[0];
-    const back = req.files?.backImage?.[0];
+    const files = req.files as NidUploadRequest["files"];
+    const front = files?.frontImage?.[0];
+    const back = files?.backImage?.[0];
     if (!front || !back) {
       res.status(httpStatus.BAD_REQUEST).json({
         success: false,

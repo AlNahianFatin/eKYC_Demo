@@ -17,8 +17,13 @@ export const globalErrorHandler = (
   const errorName = err.name || "Internal Server Error";
   const errorDetails = config.node_env === "production" ? undefined : err.stack;
 
-  if (err instanceof multer.MulterError) {
-    statusCode = httpStatus.BAD_REQUEST;
+  if (typeof err.statusCode === "number") {
+    statusCode = err.statusCode;
+  } else if (err instanceof multer.MulterError) {
+    statusCode =
+      err.code === "LIMIT_FILE_SIZE"
+        ? httpStatus.REQUEST_ENTITY_TOO_LARGE
+        : httpStatus.BAD_REQUEST;
     errorMessage =
       err.code === "LIMIT_FILE_SIZE"
         ? "Each image must be 5 MB or smaller."

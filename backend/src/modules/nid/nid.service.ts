@@ -2,30 +2,18 @@ import { randomUUID } from "node:crypto";
 import Tesseract from "tesseract.js";
 import { prisma } from "../../lib/prisma";
 import type { BangladeshNidMockResponse, OcrFields } from "./nid.interface";
+import { parseNidText } from "./nid.ocr-parser";
 
 function extractFields(text: string): OcrFields {
-  const compact = text.replace(/\r/g, "").replace(/[ \t]+/g, " ");
-  const find = (patterns: RegExp[]) => {
-    for (const pattern of patterns) {
-      const match = compact.match(pattern);
-      if (match?.[1]) return match[1].trim();
-    }
-    return undefined;
-  };
-
+  const parsed = parseNidText(text);
   return {
-    nameEn: find([/(?:Name|নাম)\s*[:：]?\s*([A-Z][A-Z .'-]{3,})/i]),
-    nameBn: find([/নাম\s*[:：]?\s*([^\n]{3,40})/]),
-    nidNumber: find([
-      /(?:NID\s*(?:No|Number)?|National ID|ID No)\s*[:：]?\s*([0-9]{10,17})/i,
-      /\b([0-9]{10,17})\b/,
-    ]),
-    dateOfBirth: find([
-      /(?:Date of Birth|জন্ম তারিখ|DOB)\s*[:：]?\s*([0-9]{1,2}[/-][0-9]{1,2}[/-][0-9]{2,4}|[0-9]{4}-[0-9]{2}-[0-9]{2})/i,
-    ]),
-    fatherName: find([/(?:Father'?s Name|পিতার নাম)\s*[:：]?\s*([^\n]{3,60})/i]),
-    motherName: find([/(?:Mother'?s Name|মাতার নাম)\s*[:：]?\s*([^\n]{3,60})/i]),
-    address: find([/(?:Address|ঠিকানা)\s*[:：]?\s*([^\n]{5,160})/i]),
+    nameEn: parsed.nameEn ?? undefined,
+    nameBn: parsed.nameBn ?? undefined,
+    nidNumber: parsed.nidNumber ?? undefined,
+    dateOfBirth: parsed.dateOfBirth ?? undefined, // ISO YYYY-MM-DD
+    fatherName: parsed.fatherName ?? undefined,
+    motherName: parsed.motherName ?? undefined,
+    address: parsed.address ?? undefined,
   };
 }
 
@@ -75,10 +63,10 @@ async function createNidRecord(input: {
   const record = await prisma.nidRecord.create({
     data: {
       applicationId,
-      frontImage: input.frontImage.buffer,
+      frontImage: new Uint8Array(input.frontImage.buffer), // Prisma Bytes needs a Uint8Array
       frontMimeType: input.frontImage.mimetype,
       frontFileName: input.frontImage.originalname.slice(0, 255),
-      backImage: input.backImage.buffer,
+      backImage: new Uint8Array(input.backImage.buffer),
       backMimeType: input.backImage.mimetype,
       backFileName: input.backImage.originalname.slice(0, 255),
       ocrText,

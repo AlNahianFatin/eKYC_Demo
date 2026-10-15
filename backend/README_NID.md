@@ -8,18 +8,13 @@
 - `GET /api/nid/:id` returns OCR and mock response; `GET /api/nid/:id/image/front|back` streams the stored image.
 
 ## Setup
-1. Copy `.env.example` to `.env`.
-2. Set `DATABASE_URL="file:./dev.db"` for local SQLite. Prisma resolves relative URLs according to `prisma.config.ts`; `file:./prisma/dev.db` stores the file under `prisma/`.
-3. `npm install`
-4. `npm run db:generate`
-5. `npm run db:push`
-6. `npm run dev`
-
-Configure `APP_URL` as a comma-separated list of frontend origins. Frontend `.env.local` should set `NEXT_PUBLIC_BACKEND_URL=http://localhost:4000`.
+See `README.md` (copy `.env.example` to `.env`, `npm install`, `npm run db:migrate:dev -- --name init`, `npm run dev`).
+The server listens on `PORT` (default 5000). Set `APP_URL` to a comma-separated list of frontend origins.
+The Next.js frontend reaches it through its `BACKEND_URL` env var (`http://localhost:5000`).
 
 ## Example request
 ```bash
-curl -X POST http://localhost:4000/api/nid/upload \\
+curl -X POST http://localhost:5000/api/nid/upload \\
   -F 'frontImage=@nid-front.jpg' \\
   -F 'backImage=@nid-back.jpg' \\
   -F 'applicationId=demo-application-001'

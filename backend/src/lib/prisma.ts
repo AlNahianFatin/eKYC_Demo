@@ -2,15 +2,18 @@ import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { PrismaClient } from "../../generated/prisma/client";
 import config from "../config/index";
 
-const { turso_database_url, turso_auth_token } = config;
+const { turso_auth_token } = config;
 
-if (!turso_database_url) {
+// Production: TURSO_DATABASE_URL (libsql://...). Local dev: falls back to DATABASE_URL (file:...).
+const databaseUrl = config.turso_database_url ?? config.local_database_url;
+
+if (!databaseUrl) {
   throw new Error(
-    "DATABASE_URL is not set. Add your Turso URL (libsql://...) to .env",
+    "No database URL. Set TURSO_DATABASE_URL (libsql://...) or, for local dev, DATABASE_URL (file:./dev.db) in .env",
   );
 }
 
-if (turso_database_url.startsWith("libsql://") && !turso_auth_token) {
+if (databaseUrl.startsWith("libsql://") && !turso_auth_token) {
   throw new Error(
     "TURSO_AUTH_TOKEN is not set. Create one with: turso db tokens create <db-name>",
   );
@@ -18,7 +21,7 @@ if (turso_database_url.startsWith("libsql://") && !turso_auth_token) {
 
 // libSQL driver adapter: talks to Turso (libsql://, https://) or a local file (file:).
 const adapter = new PrismaLibSql({
-  url: turso_database_url,
+  url: databaseUrl,
   authToken: turso_auth_token,
 });
 
