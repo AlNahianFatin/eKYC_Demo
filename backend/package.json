@@ -10,17 +10,18 @@
     "dev": "tsx watch ./src/server.ts",
     "build": "prisma generate && tsup",
     "start": "node dist/server.js",
-    "format:check": "npx @biomejs/biome format ./app",
-    "format:fix": "npx @biomejs/biome format --write ./app",
-    "lint:check": "npx @biomejs/biome lint ./app",
-    "lint:fix": "npx @biomejs/biome lint --write ./app",
+    "format:check": "npx @biomejs/biome format ./src",
+    "format:fix": "npx @biomejs/biome format --write ./src",
+    "lint:check": "npx @biomejs/biome lint ./src",
+    "lint:fix": "npx @biomejs/biome lint --write ./src",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:turso": "tsx scripts/turso-migrate.ts",
     "db:studio": "prisma studio",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "db:push": "prisma db push"
   },
   "dependencies": {
     "@biomejs/biome": "^2.5.15",
@@ -32,7 +33,9 @@
     "cors": "^2.8.6",
     "express": "^5.1.0",
     "http-status": "^2.1.0",
-    "multer": "^2.4.0"
+    "multer": "^2.4.0",
+    "tesseract.js": "^6.0.1",
+    "zod": "^4.1.12"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

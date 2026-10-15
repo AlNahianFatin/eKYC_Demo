@@ -1,24 +1,25 @@
-// Prisma schema. Learn more: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client"
-  // Must match the import in src/lib/prisma.ts ("./generated/prisma/client").
-  // Path is relative to this file.
   output   = "../generated/prisma"
 }
 
 datasource db {
-  provider = "sqlite" // Turso is SQLite-compatible (libSQL)
-  // Prisma 7: the connection URL is NOT set here.
-  //  - Runtime (Turso):  src/lib/prisma.ts, via the libSQL driver adapter
-  //  - Prisma CLI:       prisma.config.ts (local SQLite file, see README)
+  provider = "sqlite"
 }
 
-// Add your models below, e.g.:
-//
-// model KycApplication {
-//   id        String   @id @default(cuid())
-//   phone     String   @unique
-//   status    String   @default("PENDING")
-//   createdAt DateTime @default(now())
-// }
+model NidRecord {
+  id               String   @id @default(cuid())
+  applicationId    String   @unique
+  frontImage       Bytes
+  frontMimeType    String
+  frontFileName    String
+  backImage        Bytes
+  backMimeType     String
+  backFileName     String
+  ocrText          String
+  mockApiResponse  String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([createdAt])
+}
