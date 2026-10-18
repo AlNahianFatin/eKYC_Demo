@@ -1,15 +1,24 @@
 import { randomUUID } from "node:crypto";
+import path from "node:path";
 import Tesseract from "tesseract.js";
 import { prisma } from "../../lib/prisma";
 import type { BangladeshNidMockResponse, OcrFields } from "./nid.interface";
 import { parseNidText } from "./nid.ocr-parser";
+import config, { NodeEnvTypes } from "../../config";
 
 function extractFields(text: string): OcrFields {
   const parsed = parseNidText(text);
+
+  if (!parsed.nidNumber) {
+    throw new Error(
+      "Could not extract your NID number. Please clean your camera and NID card and try again",
+    );
+  }
+
   return {
     nameEn: parsed.nameEn ?? undefined,
     nameBn: parsed.nameBn ?? undefined,
-    nidNumber: parsed.nidNumber ?? undefined,
+    nidNumber: parsed.nidNumber,
     dateOfBirth: parsed.dateOfBirth ?? undefined, // ISO YYYY-MM-DD
     fatherName: parsed.fatherName ?? undefined,
     motherName: parsed.motherName ?? undefined,
@@ -17,10 +26,26 @@ function extractFields(text: string): OcrFields {
   };
 }
 
+const OCR_DATA_PATH = path.resolve(process.cwd(), "OCRTraineeData");
+
 async function runOcr(buffer: Buffer): Promise<string> {
-  // Tesseract is a demo OCR engine, not an official Bangladesh Election Commission integration.
-  const result = await Tesseract.recognize(buffer, "eng+ben");
-  return result.data.text.trim();
+  const worker = await Tesseract.createWorker("eng+ben", 1, {
+    langPath: OCR_DATA_PATH,
+    cachePath: OCR_DATA_PATH,
+    cacheMethod: "write",
+    gzip: true,
+    logger: (message) => {
+      if (config.node_env === NodeEnvTypes.DEVELOPMENT)
+        console.log("[Tesseract OCR]", message);
+    },
+  });
+
+  try {
+    const result = await worker.recognize(buffer);
+    return result.data.text.trim();
+  } finally {
+    await worker.terminate();
+  }
 }
 
 async function createNidRecord(input: {
@@ -29,14 +54,16 @@ async function createNidRecord(input: {
   backImage: Express.Multer.File;
 }) {
   const applicationId = input.applicationId || randomUUID();
+
   const [frontText, backText] = await Promise.all([
     runOcr(input.frontImage.buffer),
     runOcr(input.backImage.buffer),
   ]);
+
   const ocrText = `--- FRONT ---\n${frontText}\n\n--- BACK ---\n${backText}`;
+
   const fields = extractFields(`${frontText}\n${backText}`);
 
-  // Deliberately mock the shape of a verification-provider response. This is not official NID data.
   const mockResponse: BangladeshNidMockResponse = {
     success: true,
     code: "200",
@@ -46,13 +73,12 @@ async function createNidRecord(input: {
       status: "VERIFIED_DEMO",
       source: "LOCAL_MOCK_DATABASE",
       person: {
-        name: fields.nameEn ?? fields.nameBn ?? null,
         nameEn: fields.nameEn ?? null,
         nameBn: fields.nameBn ?? null,
         nationalId: fields.nidNumber ?? null,
         dateOfBirth: fields.dateOfBirth ?? null,
-        father: fields.fatherName ?? null,
-        mother: fields.motherName ?? null,
+        fatherName: fields.fatherName ?? null,
+        motherName: fields.motherName ?? null,
         presentAddress: fields.address ?? null,
         permanentAddress: fields.address ?? null,
         photo: null,
@@ -74,6 +100,18 @@ async function createNidRecord(input: {
     },
     select: { id: true, applicationId: true, createdAt: true },
   });
+
+  if (config.node_env === NodeEnvTypes.DEVELOPMENT)
+    console.log(
+      "\nRecord: ",
+      record,
+      "\nocr: ",
+      fields,
+      "\nrawText:",
+      ocrText,
+      "\nMock response: ",
+      mockResponse,
+    );
 
   return { record, ocr: fields, rawText: ocrText, mockResponse };
 }

@@ -1,10 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import type React from "react";
-import { type ChangeEvent, useEffect, useState } from "react";
-import { toast } from "sonner";
 import { Button } from "./Button";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "./ui/input-otp";
+import { REGEXP_ONLY_DIGITS } from "input-otp"
+import { toast } from "sonner";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 interface OTPFormProps {
   number: string;
@@ -25,28 +27,26 @@ const OTPForm = ({ number }: OTPFormProps) => {
       : number;
 
   useEffect(() => {
-    if (timeLeft <= 0) return;
+    if (!number) {
+      toast.error("Please enter valid phone number to continue!");
+      router.push("/create-account");
+      return;
+    }
+
+    if (timeLeft <= 0)
+      return;
 
     const timer = setInterval(() => {
       setTimeLeft((prev) => Math.max(prev - 1, 0));
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [timeLeft]);
+  }, [timeLeft, number, router]);
 
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
 
   const isOtpValid = /^\d{6}$/.test(otp);
-
-  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-
-    if (!/^\d*$/.test(value)) return;
-
-    setOtp(value);
-    setOtpError("");
-  };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -75,7 +75,7 @@ const OTPForm = ({ number }: OTPFormProps) => {
   };
 
   return (
-    <div className="m-8 flex flex-col items-center justify-center sm:m-12">
+    <div className="m-120 flex flex-col items-center justify-center sm:m-5">
       <p className="text-center text-sm text-gray-500 sm:text-base">
         We have sent a 6-digit OTP to +88 {maskedNumber}
       </p>
@@ -98,18 +98,19 @@ const OTPForm = ({ number }: OTPFormProps) => {
         <div className="flex flex-row items-center justify-center gap-5">
           <div className="mt-5 flex flex-row items-center gap-3 rounded-2xl bg-green-700 p-3">
             <p className="text-gray-50">OTP</p>
-
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              placeholder="Enter Your OTP"
-              className="max-w-35 bg-gray-50 px-2 text-center text-gray-900"
-              value={otp}
-              onChange={handleChange}
-              maxLength={6}
-              aria-label="Six-digit OTP"
-            />
+            <InputOTP maxLength={6} pattern={REGEXP_ONLY_DIGITS} value={otp} onChange={(value) => {
+              setOtp(value);
+              setOtpError("");
+            }}>
+              <InputOTPGroup className="bg-white">
+                <InputOTPSlot index={0} />
+                <InputOTPSlot index={1} />
+                <InputOTPSlot index={2} />
+                <InputOTPSlot index={3} />
+                <InputOTPSlot index={4} />
+                <InputOTPSlot index={5} />
+              </InputOTPGroup>
+            </InputOTP>
           </div>
 
           <p className="mt-5 text-end text-gray-500">

@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import httpStatus from "http-status";
 import { Prisma } from "../../generated/prisma/client";
 import multer from "multer";
-import config from "../config";
+import config, { NodeEnvTypes } from "../config";
 
 export const globalErrorHandler = (
   err: any,
@@ -15,7 +15,8 @@ export const globalErrorHandler = (
   let statusCode: number = httpStatus.INTERNAL_SERVER_ERROR;
   let errorMessage = err.message || "Oops! Something went wrong";
   const errorName = err.name || "Internal Server Error";
-  const errorDetails = config.node_env === "production" ? undefined : err.stack;
+  const errorDetails =
+    config.node_env === NodeEnvTypes.PRODUCTION ? undefined : err.stack;
 
   if (typeof err.statusCode === "number") {
     statusCode = err.statusCode;

@@ -14,6 +14,7 @@ import {
   isChallengeList,
   LIVELINESS_CONFIG,
 } from "@/lib/liveliness";
+import Steps from "@/components/Steps";
 
 type Stage =
   | "intro"
@@ -128,116 +129,129 @@ const LivelinessPage = () => {
   const attemptsLeft = LIVELINESS_CONFIG.maxAttempts - attempt;
 
   return (
-    <div className="flex w-full justify-center">
-      <div className="my-4 w-full max-w-7xl rounded-2xl bg-white p-4 text-center shadow-2xl sm:px-8 sm:py-4 border-2 border-dashed border-green-600">
-        <h1 className="text-xl font-bold tracking-tight text-black sm:text-2xl">
-          Liveliness Check
-        </h1>
-        <p className="mb-6 text-sm text-gray-500 sm:text-base">
-          We need to confirm that a real person is applying. This takes about 15
-          seconds.
-        </p>
+    <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto flex flex-col items-center">
 
-        {stage === "intro" && (
-          <div className="mx-auto max-w-md">
-            <ul className="mb-6 space-y-2 text-left text-gray-700">
-              <li>• Find a well-lit place and face the light.</li>
-              <li>• Remove sunglasses, masks and hats.</li>
-              <li>• Make sure you are the only person in view.</li>
-              <li>
-                • Follow the on-screen instructions, for example blink or turn
-                your head.
-              </li>
-            </ul>
-            <p className="mb-6 text-xs leading-5 text-gray-500">
-              Your camera images are used only to verify your identity for this
-              account application.
-            </p>
-            <button
-              type="button"
-              onClick={start}
-              className="w-full cursor-pointer rounded-xl bg-green-700 px-6 py-3.5 font-semibold text-white transition hover:bg-green-800"
-            >
-              Start liveliness check
-            </button>
+        <Steps stepNumber={4} />
+
+        <div className="w-full rounded-3xl shadow-xl border border-gray-100 overflow-hidden transition-all duration-300 hover:shadow-2xl">
+          <div className="bg-linear-to-r from-emerald-300 to-teal-900 px-6 py-4 sm:px-10 text-white text-center sm:text-left flex flex-col sm:flex-row justify-center items-center gap-4">
+            <div className="flex flex-col justify-center items-center">
+              <h1 className="text-2xl sm:text-2xl font-bold mt-1">
+                Check Liveliness
+              </h1>
+            </div>
           </div>
-        )}
 
-        {stage === "starting" && (
-          <div className="flex flex-col items-center gap-3 py-16">
-            <Spinner color="green" />
-            <p className="text-sm text-gray-500">Getting ready…</p>
+          <div className="my-5">
+            <p className="mb-5 text-sm text-gray-500 sm:text-base text-center">
+              We need to confirm that a real person is applying. This takes about 15
+              seconds.
+            </p>
+
+            {stage === "intro" && (
+              <div className="mx-auto max-w-md">
+                <ul className="mb-6 space-y-2 text-left text-gray-700">
+                  <li>• Find a well-lit place and face the light.</li>
+                  <li>• Remove sunglasses, masks and hats.</li>
+                  <li>• Make sure you are the only person in view.</li>
+                  <li>
+                    • Follow the on-screen instructions, for example blink or turn
+                    your head.
+                  </li>
+                </ul>
+                <p className="mb-6 text-xs leading-5 text-gray-500">
+                  Your camera images are used only to verify your identity for this
+                  account application.
+                </p>
+                <button
+                  type="button"
+                  onClick={start}
+                  className="w-full cursor-pointer rounded-xl bg-green-700 px-6 py-3.5 font-semibold text-white transition hover:bg-green-800"
+                >
+                  Start liveliness check
+                </button>
+              </div>
+            )}
+
+            {stage === "starting" && (
+              <div className="flex flex-col items-center gap-3 py-16">
+                <Spinner color="green" />
+                <p className="text-sm text-gray-500">Getting ready…</p>
+              </div>
+            )}
+
+            {stage === "check" && session && (
+              <LivelinessCheck
+                // New mount (new camera + session) for every attempt.
+                key={session.token}
+                challenges={session.challenges}
+                onComplete={submit}
+                onFail={(reason) => failAttempt(FAIL_MESSAGES[reason])}
+                onError={(msg) => failAttempt(msg)}
+              />
+            )}
+
+            {stage === "submitting" && (
+              <div className="flex flex-col items-center gap-3 py-16">
+                <Spinner color="green" />
+                <p className="text-sm text-gray-500">
+                  Verifying… Please do not close this page.
+                </p>
+              </div>
+            )}
+
+            {stage === "success" && (
+              <div className="flex flex-col items-center gap-3 py-12">
+                <FaCheckCircle size={48} color="green" />
+                <p className="text-lg font-semibold text-gray-900">
+                  Liveliness check completed
+                </p>
+                <p className="text-sm text-gray-500">
+                  Thank you. Your photo has been submitted for verification.
+                </p>
+              </div>
+            )}
+
+            {stage === "retry" && (
+              <div className="mx-auto max-w-md py-8">
+                <p
+                  role="alert"
+                  className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+                >
+                  {message}
+                </p>
+                <p className="mb-5 text-sm text-gray-500">
+                  {attemptsLeft} {attemptsLeft === 1 ? "attempt" : "attempts"}{" "}
+                  remaining.
+                </p>
+                <button
+                  type="button"
+                  onClick={start}
+                  className="w-full cursor-pointer rounded-xl bg-green-700 px-6 py-3.5 font-semibold text-white transition hover:bg-green-800"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {stage === "locked" && (
+              <div className="mx-auto max-w-md py-8">
+                <p
+                  role="alert"
+                  className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+                >
+                  {message}
+                </p>
+                <p className="text-sm text-gray-600">
+                  We couldn&apos;t complete the automatic check. Please visit your
+                  nearest branch to continue opening your account.
+                </p>
+              </div>
+            )}
           </div>
-        )}
 
-        {stage === "check" && session && (
-          <LivelinessCheck
-            // New mount (new camera + session) for every attempt.
-            key={session.token}
-            challenges={session.challenges}
-            onComplete={submit}
-            onFail={(reason) => failAttempt(FAIL_MESSAGES[reason])}
-            onError={(msg) => failAttempt(msg)}
-          />
-        )}
-
-        {stage === "submitting" && (
-          <div className="flex flex-col items-center gap-3 py-16">
-            <Spinner color="green" />
-            <p className="text-sm text-gray-500">
-              Verifying… Please do not close this page.
-            </p>
-          </div>
-        )}
-
-        {stage === "success" && (
-          <div className="flex flex-col items-center gap-3 py-12">
-            <FaCheckCircle size={48} color="green" />
-            <p className="text-lg font-semibold text-gray-900">
-              Liveliness check completed
-            </p>
-            <p className="text-sm text-gray-500">
-              Thank you. Your photo has been submitted for verification.
-            </p>
-          </div>
-        )}
-
-        {stage === "retry" && (
-          <div className="mx-auto max-w-md py-8">
-            <p
-              role="alert"
-              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-            >
-              {message}
-            </p>
-            <p className="mb-5 text-sm text-gray-500">
-              {attemptsLeft} {attemptsLeft === 1 ? "attempt" : "attempts"}{" "}
-              remaining.
-            </p>
-            <button
-              type="button"
-              onClick={start}
-              className="w-full cursor-pointer rounded-xl bg-green-700 px-6 py-3.5 font-semibold text-white transition hover:bg-green-800"
-            >
-              Try again
-            </button>
-          </div>
-        )}
-
-        {stage === "locked" && (
-          <div className="mx-auto max-w-md py-8">
-            <p
-              role="alert"
-              className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-            >
-              {message}
-            </p>
-            <p className="text-sm text-gray-600">
-              We couldn&apos;t complete the automatic check. Please visit your
-              nearest branch to continue opening your account.
-            </p>
-          </div>
-        )}
+        </div>
       </div>
     </div>
   );

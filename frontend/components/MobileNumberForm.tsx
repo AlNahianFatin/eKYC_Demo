@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ChangeEvent, useState } from "react";
+import { useState } from "react";
 import { FaMobileAlt } from "react-icons/fa";
 import { toast } from "sonner";
 import { Button } from "./Button";
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "./ui/input-otp";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 
 const MobileNumberForm = () => {
   const router = useRouter();
@@ -14,21 +16,21 @@ const MobileNumberForm = () => {
 
   const isNumberValid = /^01\d{9}$/.test(number);
 
-  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
+  // const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
+  //   const value = e.target.value;
 
-    if (!/^\d*$/.test(value)) {
-      return;
-    }
+  //   if (!/^\d*$/.test(value)) {
+  //     return;
+  //   }
 
-    setNumber(value);
-    setNumberError("");
+  //   setNumber(value);
+  //   setNumberError("");
 
-    if (value.length > 0 && !value.startsWith("01")) {
-      setNumberError("Mobile number must start with 01");
-      return;
-    }
-  };
+  //   if (value.length > 0 && !value.startsWith("01")) {
+  //     setNumberError("Mobile number must start with 01");
+  //     return;
+  //   }
+  // };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -70,7 +72,7 @@ const MobileNumberForm = () => {
 
             <p className="text-gray-50">+88</p>
 
-            <input
+            {/* <input
               type="text"
               inputMode="numeric"
               placeholder="Enter Your Phone Number"
@@ -78,7 +80,34 @@ const MobileNumberForm = () => {
               value={number}
               onChange={handleChange}
               maxLength={11}
-            />
+            /> */}
+
+            <InputOTP maxLength={11} pattern={REGEXP_ONLY_DIGITS} value={number} onChange={(value) => {
+              setNumber(value);
+              setNumberError("");
+
+              if (number.length > 0 && !number.startsWith("01")) {
+                setNumberError("Mobile number must start with 01");
+                return;
+              }
+            }}>
+              <InputOTPGroup className="bg-white">
+                <InputOTPSlot index={0} />
+                <InputOTPSlot index={1} />
+                <InputOTPSlot index={2} />
+                <InputOTPSlot index={3} />
+                <InputOTPSlot index={4} />
+              </InputOTPGroup>
+              <InputOTPSeparator className="px-2" />
+              <InputOTPGroup className="bg-white">
+                <InputOTPSlot index={5} />
+                <InputOTPSlot index={6} />
+                <InputOTPSlot index={7} />
+                <InputOTPSlot index={8} />
+                <InputOTPSlot index={9} />
+                <InputOTPSlot index={10} />
+              </InputOTPGroup>
+            </InputOTP>
           </div>
           <p className="text-end mt-5 text-gray-500">{number.length}/11</p>
         </div>

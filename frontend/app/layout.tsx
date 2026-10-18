@@ -28,7 +28,7 @@ export default function RootLayout({
 
         <Navbar />
 
-        <main className="mt-15 flex-1 bg-gray-50">{children}</main>
+        <main className="mt-12 flex-1 bg-white">{children}</main>
 
         <Footer />
       </body>
