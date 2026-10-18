@@ -3,11 +3,11 @@ import { defineConfig } from "prisma/config";
 import config from "./src/config"
 
 export default defineConfig({
-  schema: "prisma/",
+  schema: "prisma/schema",
   migrations: {
     path: "prisma/migrations",
   },
   datasource: {
-    url: config.local_database_url ?? "file:./prisma/ekycdemo.db",
+    url: config.local_database_url ?? "file:./prisma/schema/ekycdemo.db",
   },
 });

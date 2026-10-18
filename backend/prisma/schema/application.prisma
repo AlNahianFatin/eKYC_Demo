@@ -1,0 +1,38 @@
+model application {
+    id          String    @id @default(uuid())
+    nameEn      String?
+    nameBn      String?
+    dateOfBirth DateTime?
+    fatherName  String?
+    motherName  String?
+    photo       String?
+
+    presentHouse      String?
+    presentRoad       String?
+    presentPostOffice String?
+    presentDistrict   String?
+
+    permanentHouse      String?
+    permanentRoad       String?
+    permanentPostOffice String?
+    permanentDistrict   String?
+
+    country         String? @default("Bangladesh")
+    frontImage      Bytes
+    frontMimeType   String
+    frontFileName   String
+    backImage       Bytes
+    backMimeType    String
+    backFileName    String
+    ocrText         String
+    mockApiResponse String
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    nationalId String    @unique
+    nid        nidRecord @relation(fields: [nationalId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+    @@index([nationalId])
+    @@index([createdAt])
+}

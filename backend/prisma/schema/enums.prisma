@@ -1,0 +1,15 @@
+enum Gender {
+    MALE
+    FEMALE
+}
+
+enum BloodGroup {
+    APos
+    ANeg
+    BPos
+    BNeg
+    ABPos
+    ABNeg
+    OPos
+    ONeg
+}

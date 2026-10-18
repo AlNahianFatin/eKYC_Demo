@@ -1,11 +1,15 @@
 import type { Request } from "express";
 
 export type NidUploadRequest = Request & {
-  files?: {
-    frontImage?: Express.Multer.File[];
-    backImage?: Express.Multer.File[];
-    [fieldname: string]: Express.Multer.File[] | undefined;
-  };
+  // files?: {
+  //   frontImage?: Express.Multer.File[];
+  //   backImage?: Express.Multer.File[];
+  //   [fieldname: string]: Express.Multer.File[] | undefined;
+  // };
+
+  applicationId?: string;
+  frontImage: Express.Multer.File;
+  backImage: Express.Multer.File;
 };
 
 export interface OcrFields {
@@ -16,6 +20,14 @@ export interface OcrFields {
   dateOfBirth?: string;
   nidNumber: string;
   address?: string;
+}
+
+interface address {
+  house: string;
+  road: string;
+  postOffice: string;
+  district: string;
+  country: string;
 }
 
 export interface BangladeshNidMockResponse {
@@ -30,11 +42,11 @@ export interface BangladeshNidMockResponse {
       nameEn: string | null;
       nameBn: string | null;
       nationalId: string | null;
-      dateOfBirth: string | null;
+      dateOfBirth: Date | null;
       fatherName: string | null;
       motherName: string | null;
-      presentAddress: string | null;
-      permanentAddress: string | null;
+      presentAddress: address | null;
+      permanentAddress: address | null;
       photo: Express.Multer.File[] | null;
     };
   };

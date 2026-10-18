@@ -1,0 +1,32 @@
+model nidRecord {
+    id          String   @id @default(uuid())
+    nationalId  String   @unique
+    nameEn      String
+    nameBn      String
+    fatherName  String
+    motherName  String
+    dateOfBirth DateTime
+    photo       String
+
+    presentHouse      String
+    presentRoad       String
+    presentPostOffice String
+    presentDistrict   String
+
+    permanentHouse      String
+    permanentRoad       String
+    permanentPostOffice String
+    permanentDistrict   String
+
+    country    String     @default("Bangladesh")
+    bloodGroup BloodGroup
+    gender     Gender
+    birthplace String
+    createdAt  DateTime   @default(now())
+    updatedAt  DateTime   @updatedAt
+
+    applications application[]
+
+    @@index([nationalId])
+    @@index([createdAt])
+}

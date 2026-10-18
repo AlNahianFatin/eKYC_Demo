@@ -1,17 +1,22 @@
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import Tesseract from "tesseract.js";
+import Tesseract, { PSM } from "tesseract.js";
 import { prisma } from "../../lib/prisma";
-import type { BangladeshNidMockResponse, OcrFields } from "./nid.interface";
-import { parseNidText } from "./nid.ocr-parser";
+import type {
+  BangladeshNidMockResponse,
+  NidUploadRequest,
+  OcrFields,
+} from "./nid.interface";
+import { parseNidText } from "../../lib/nid.ocr-parser";
 import config, { NodeEnvTypes } from "../../config";
+import sharp from "sharp";
 
 function extractFields(text: string): OcrFields {
   const parsed = parseNidText(text);
 
   if (!parsed.nidNumber) {
     throw new Error(
-      "Could not extract your NID number. Please clean your camera and NID card and try again",
+      "Could not scan your NID card. Please clean your camera and NID card and try again",
     );
   }
 
@@ -28,43 +33,137 @@ function extractFields(text: string): OcrFields {
 
 const OCR_DATA_PATH = path.resolve(process.cwd(), "OCRTraineeData");
 
-async function runOcr(buffer: Buffer): Promise<string> {
+type OcrWorker = Awaited<ReturnType<typeof Tesseract.createWorker>>;
+
+async function preprocessForOcr(buffer: Buffer): Promise<Buffer> {
+  return sharp(buffer, { limitInputPixels: 40_000_000 })
+    .rotate()
+    .resize({
+      width: 2600,
+      height: 2600,
+      fit: "inside",
+      withoutEnlargement: false,
+    })
+    .grayscale()
+    .normalize()
+    .sharpen()
+    .png()
+    .toBuffer();
+}
+
+function scoreOcr(text: string, confidence: number): number {
+  const bengaliCount = (text.match(/[\u0980-\u09FF]/g) ?? []).length;
+
+  const labels = [
+    /\b(?:NID|ID\s*NO)\b/i,
+    /নাম/u,
+    /পিতা/u,
+    /মাতা/u,
+    /ঠিকানা/u,
+    /Blood\s*Group|রক্তের/i,
+    /Date\s*of\s*Birth|জন্ম\s*তারিখ/i,
+  ];
+
+  const labelCount = labels.filter((label) => label.test(text)).length;
+
+  return (
+    Math.min(bengaliCount, 250) * 0.35 + labelCount * 18 + confidence * 0.2
+  );
+}
+
+async function runOcr(worker: OcrWorker, buffer: Buffer): Promise<string> {
+  const image = await preprocessForOcr(buffer);
+
+  // PSM 6: a uniform block of text.
+  await worker.setParameters({
+    tessedit_pageseg_mode: PSM.SINGLE_BLOCK,
+  });
+
+  const first = await worker.recognize(image);
+  const firstText = first.data.text.trim();
+  const firstScore = scoreOcr(firstText, first.data.confidence);
+
+  const hasCoreFields =
+    /\b(?:NID|ID\s*NO)\b/i.test(firstText) &&
+    /(?:নাম|পিতা|মাতা|ঠিকানা)/u.test(firstText);
+
+  if (hasCoreFields && firstScore >= 55) {
+    return firstText;
+  }
+
+  // PSM 11: sparse text, useful when text is scattered on the card.
+  await worker.setParameters({
+    tessedit_pageseg_mode: PSM.SPARSE_TEXT,
+  });
+
+  const second = await worker.recognize(image);
+  const secondText = second.data.text.trim();
+  const secondScore = scoreOcr(secondText, second.data.confidence);
+
+  return secondScore > firstScore ? secondText : firstText;
+}
+
+async function createNidRecord(payload: NidUploadRequest) {
+  const applicationId = payload.applicationId || randomUUID();
+
   const worker = await Tesseract.createWorker("eng+ben", 1, {
     langPath: OCR_DATA_PATH,
     cachePath: OCR_DATA_PATH,
     cacheMethod: "write",
-    gzip: true,
+
+    // Your .traineddata files are uncompressed.
+    gzip: false,
+
     logger: (message) => {
-      if (config.node_env === NodeEnvTypes.DEVELOPMENT)
+      if (config.node_env === NodeEnvTypes.DEVELOPMENT) {
         console.log("[Tesseract OCR]", message);
+      }
     },
   });
 
+  let frontText: string;
+  let backText: string;
+
   try {
-    const result = await worker.recognize(buffer);
-    return result.data.text.trim();
+    frontText = await runOcr(worker, payload.frontImage.buffer);
+    backText = await runOcr(worker, payload.backImage.buffer);
   } finally {
     await worker.terminate();
   }
-}
-
-async function createNidRecord(input: {
-  applicationId?: string;
-  frontImage: Express.Multer.File;
-  backImage: Express.Multer.File;
-}) {
-  const applicationId = input.applicationId || randomUUID();
-
-  const [frontText, backText] = await Promise.all([
-    runOcr(input.frontImage.buffer),
-    runOcr(input.backImage.buffer),
-  ]);
 
   const ocrText = `--- FRONT ---\n${frontText}\n\n--- BACK ---\n${backText}`;
 
   const fields = extractFields(`${frontText}\n${backText}`);
 
-  const mockResponse: BangladeshNidMockResponse = {
+  const user = await prisma.nidRecord.findUnique({
+    where: {
+      nationalId: fields.nidNumber,
+    },
+  });
+
+  if (!user) {
+    throw new Error(
+      "User profile not found. Please try uploading your NID again",
+    );
+  }
+
+  const userPresentAddress = {
+    house: user.presentHouse,
+    road: user.presentRoad,
+    postOffice: user.presentPostOffice,
+    district: user.presentDistrict,
+    country: user.country,
+  };
+
+  const userPermanentAddress = {
+    house: user.permanentHouse,
+    road: user.permanentRoad,
+    postOffice: user.permanentPostOffice,
+    district: user.permanentDistrict,
+    country: user.country,
+  };
+
+  const response: BangladeshNidMockResponse = {
     success: true,
     code: "200",
     message: "Demo NID lookup completed",
@@ -73,30 +172,31 @@ async function createNidRecord(input: {
       status: "VERIFIED_DEMO",
       source: "LOCAL_MOCK_DATABASE",
       person: {
-        nameEn: fields.nameEn ?? null,
-        nameBn: fields.nameBn ?? null,
-        nationalId: fields.nidNumber ?? null,
-        dateOfBirth: fields.dateOfBirth ?? null,
-        fatherName: fields.fatherName ?? null,
-        motherName: fields.motherName ?? null,
-        presentAddress: fields.address ?? null,
-        permanentAddress: fields.address ?? null,
+        nameEn: user.nameEn ?? null,
+        nameBn: user.nameBn ?? null,
+        nationalId: user.nationalId ?? null,
+        dateOfBirth: new Date(user.dateOfBirth) ?? null,
+        fatherName: user.fatherName ?? null,
+        motherName: user.motherName ?? null,
+        presentAddress: userPresentAddress ?? null,
+        permanentAddress: userPermanentAddress ?? null,
         photo: null,
       },
     },
   };
 
-  const record = await prisma.nidRecord.create({
+  const record = await prisma.application.create({
     data: {
       applicationId,
-      frontImage: new Uint8Array(input.frontImage.buffer), // Prisma Bytes needs a Uint8Array
-      frontMimeType: input.frontImage.mimetype,
-      frontFileName: input.frontImage.originalname.slice(0, 255),
-      backImage: new Uint8Array(input.backImage.buffer),
-      backMimeType: input.backImage.mimetype,
-      backFileName: input.backImage.originalname.slice(0, 255),
+      frontImage: new Uint8Array(payload.frontImage.buffer), // Prisma Bytes needs a Uint8Array
+      frontMimeType: payload.frontImage.mimetype,
+      frontFileName: payload.frontImage.originalname.slice(0, 255),
+      backImage: new Uint8Array(payload.backImage.buffer),
+      backMimeType: payload.backImage.mimetype,
+      backFileName: payload.backImage.originalname.slice(0, 255),
       ocrText,
-      mockApiResponse: JSON.stringify(mockResponse),
+      mockApiResponse: JSON.stringify(response),
+      nationalId: user.nationalId,
     },
     select: { id: true, applicationId: true, createdAt: true },
   });
@@ -110,10 +210,10 @@ async function createNidRecord(input: {
       "\nrawText:",
       ocrText,
       "\nMock response: ",
-      mockResponse,
+      response,
     );
 
-  return { record, ocr: fields, rawText: ocrText, mockResponse };
+  return { record, ocr: fields, rawText: ocrText, response };
 }
 
 async function getNidRecord(id: string) {
@@ -135,7 +235,7 @@ async function getNidRecord(id: string) {
 }
 
 async function getNidImage(id: string, side: "front" | "back") {
-  return prisma.nidRecord.findUnique({
+  return prisma.application.findUnique({
     where: { id },
     select:
       side === "front"
