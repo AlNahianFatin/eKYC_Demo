@@ -16,7 +16,7 @@ export default function GlobalError({ globalError, reset }: GlobalErrorProps) {
   }, [globalError]);
 
   return (
-    <html>
+    <html lang="en">
       <body className="flex flex-col justify-center items-center min-h-screen min-w-screen">
         <div className=" max-w-7xl min-w-5 max-h-7xl min-h-56 rounded-2xl text-center sm:px-8 sm:py-4">
           <div className="text-center">
@@ -28,7 +28,7 @@ export default function GlobalError({ globalError, reset }: GlobalErrorProps) {
             </p>
             <Button
               onClick={() => router.refresh()}
-              className="mt-3 rounded-lg px-2 py-1 text-center font-medium text-white transition cursor-pointer bg-green-600 hover:bg-green-800"
+              className="mt-3 w-full sm:w-auto inline-flex items-center justify-center rounded-xl text-white font-semibold text-sm px-3 py-3 shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20"
             >
               Try again
             </Button>

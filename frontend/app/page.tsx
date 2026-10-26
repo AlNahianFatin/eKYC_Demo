@@ -156,10 +156,9 @@ export default function Home() {
               </p> */}
 
               <Link href="./create-account" className="w-full sm:w-auto">
-                {/** biome-ignore lint/correctness/noChildrenProp: <explanation> */}
                 <Button
                   text="Let's Get Started"
-                  // biome-ignore lint/correctness/noChildrenProp: <explanation>
+                  // biome-ignore lint/correctness/noChildrenProp: <ignore parsing children error>
                   children={<FaArrowRight className="w-4 h-4" />}
                   className="gap-4"
                 ></Button>
