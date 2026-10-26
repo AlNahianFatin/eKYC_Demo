@@ -143,7 +143,7 @@ async function createNidRecord(payload: NidUploadRequest) {
 
   if (!user) {
     throw new Error(
-      "User profile not found. Please try uploading your NID again",
+      "Your profile not found. Please try uploading your NID again",
     );
   }
 
@@ -185,9 +185,9 @@ async function createNidRecord(payload: NidUploadRequest) {
     },
   };
 
-  const record = await prisma.application.create({
+  const application = await prisma.application.create({
     data: {
-      applicationId,
+      id: applicationId,
       frontImage: new Uint8Array(payload.frontImage.buffer), // Prisma Bytes needs a Uint8Array
       frontMimeType: payload.frontImage.mimetype,
       frontFileName: payload.frontImage.originalname.slice(0, 255),
@@ -198,13 +198,13 @@ async function createNidRecord(payload: NidUploadRequest) {
       mockApiResponse: JSON.stringify(response),
       nationalId: user.nationalId,
     },
-    select: { id: true, applicationId: true, createdAt: true },
+    select: { id: true, createdAt: true },
   });
 
   if (config.node_env === NodeEnvTypes.DEVELOPMENT)
     console.log(
       "\nRecord: ",
-      record,
+      application,
       "\nocr: ",
       fields,
       "\nrawText:",
@@ -213,7 +213,8 @@ async function createNidRecord(payload: NidUploadRequest) {
       response,
     );
 
-  return { record, ocr: fields, rawText: ocrText, response };
+  // return { application, ocr: fields, rawText: ocrText, response };
+  return response;
 }
 
 async function getNidRecord(id: string) {

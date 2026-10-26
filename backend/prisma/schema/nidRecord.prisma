@@ -1,12 +1,13 @@
 model nidRecord {
-    id          String   @id @default(uuid())
-    nationalId  String   @unique
-    nameEn      String
-    nameBn      String
-    fatherName  String
-    motherName  String
-    dateOfBirth DateTime
-    photo       String
+    id            String   @id @default(uuid())
+    nationalId    String   @unique
+    nameEn        String
+    nameBn        String
+    fatherName    String
+    motherName    String
+    dateOfBirth   DateTime
+    photo         String
+    photoPublicId String
 
     presentHouse      String
     presentRoad       String
@@ -18,7 +19,7 @@ model nidRecord {
     permanentPostOffice String
     permanentDistrict   String
 
-    country    String     @default("Bangladesh")
+    country    String     @default("বাংলাদেশ")
     bloodGroup BloodGroup
     gender     Gender
     birthplace String

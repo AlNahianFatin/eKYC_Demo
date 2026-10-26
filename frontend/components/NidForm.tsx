@@ -117,7 +117,7 @@ const NidForm = () => {
             formData.append("frontImage", frontImage);
             formData.append("backImage", backImage);
 
-            const response = await fetch(`${BACKEND_URL}/api/nid/upload`, {
+            const response = await fetch(`${BACKEND_URL}/api/v1/nid/upload`, {
                 method: "POST",
                 body: formData,
             });
@@ -258,7 +258,7 @@ const NidForm = () => {
                     )}
 
                     {success && (
-                        // biome-ignore lint/a11y/useSemanticElements: <explanation>
+                        // biome-ignore lint/a11y/useSemanticElements: <just ignore role="status" error>
                         <p
                             role="status"
                             className="mt-5 rounded-lg bg-green-50 p-3 text-center text-sm text-green-800"

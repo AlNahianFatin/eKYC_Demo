@@ -17,21 +17,21 @@ model application {
     permanentPostOffice String?
     permanentDistrict   String?
 
-    country         String? @default("Bangladesh")
-    frontImage      Bytes
-    frontMimeType   String
-    frontFileName   String
-    backImage       Bytes
-    backMimeType    String
-    backFileName    String
-    ocrText         String
-    mockApiResponse String
+    country            String? @default("Bangladesh")
+    frontImage         String
+    // frontMimeType   String
+    frontImagePublicId String
+    backImage          String
+    // backMimeType    String
+    backImagePublicId  String
+    ocrText            String
+    mockApiResponse    String
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
     nationalId String    @unique
-    nid        nidRecord @relation(fields: [nationalId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+    nid        nidRecord @relation(fields: [nationalId], references: [nationalId], onDelete: Cascade, onUpdate: Cascade)
 
     @@index([nationalId])
     @@index([createdAt])

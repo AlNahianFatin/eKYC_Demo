@@ -12,6 +12,7 @@ async function uploadNidImages(
 ) {
   try {
     const body = nidUploadBodySchema.safeParse(req.body);
+
     if (!body.success) {
       res.status(httpStatus.BAD_REQUEST).json({
         success: false,
@@ -20,17 +21,22 @@ async function uploadNidImages(
       });
       return;
     }
-    const files = req.files as NidUploadRequest["files"];
-    const front = files?.frontImage?.[0];
-    const back = files?.backImage?.[0];
-    if (!front || !back) {
+    const frontImage = req.file as NidUploadRequest["frontImage"];
+    const backImage = req.file as NidUploadRequest["backImage"];
+
+    // const front = files?.frontImage?.[0];
+    // const back = files?.backImage?.[0];
+
+    if (!frontImage || !backImage) {
       res.status(httpStatus.BAD_REQUEST).json({
         success: false,
-        message: "Both frontImage and backImage are required.",
+        message:
+          "Both front side and back side images of your NID are required",
       });
       return;
     }
-    for (const file of [front, back]) {
+
+    for (const file of [frontImage, backImage]) {
       if (!hasValidImageSignature(file.buffer, file.mimetype)) {
         res.status(httpStatus.BAD_REQUEST).json({
           success: false,
@@ -39,23 +45,21 @@ async function uploadNidImages(
         return;
       }
     }
-    const result = await nidService.createNidRecord({
-      applicationId: body.data.applicationId,
-      frontImage: front,
-      backImage: back,
-    });
+
+    const payload = {
+      applicationId: body.data.applicationId ?? undefined,
+      frontImage,
+      backImage,
+    };
+
+    const result = await nidService.createNidRecord(
+      payload as unknown as NidUploadRequest,
+    );
+
     res.status(httpStatus.CREATED).json({
       success: true,
-      message:
-        "NID images stored and OCR completed. Returned identity data is demo-only.",
-      data: {
-        id: result.record.id,
-        applicationId: result.record.applicationId,
-        createdAt: result.record.createdAt,
-        ocr: result.ocr,
-        rawText: result.rawText,
-        nidApiResponse: result.mockResponse,
-      },
+      message: "NID images verified successfully",
+      data: result,
     });
   } catch (error) {
     next(error);

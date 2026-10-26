@@ -1,26 +1,25 @@
-// import { RentalRequestWhereInput, UserWhereInput } from "../../../generated/prisma/models";
-// import { PropertyWhereInput } from "../../../generated/prisma/models";
+import type { BloodGroup, Gender } from "../../../generated/prisma/enums";
 
-// export interface IUserQuery extends UserWhereInput {
-//     search?: string;
-//     limit?: string;
-//     page?: string;
-//     sortBy?: string;
-//     sortOrder?: "asc" | "desc";
-// }
+export interface NidRecordPayload {
+  nationalId: string;
+  nameEn: string;
+  nameBn: string;
+  fatherName: string;
+  motherName: string;
+  dateOfBirth: Date;
 
-// export interface IPropertyQuery extends PropertyWhereInput {
-//     search?: string;
-//     limit?: string;
-//     page?: string;
-//     sortBy?: string;
-//     sortOrder?: "asc" | "desc";
-// }
+  presentHouse: string;
+  presentRoad: string;
+  presentPostOffice: string;
+  presentDistrict: string;
 
-// export interface IRentalRequestQuery extends RentalRequestWhereInput {
-//     search?: string;
-//     limit?: string;
-//     page?: string;
-//     sortBy?: string;
-//     sortOrder?: "asc" | "desc";
-// }
+  permanentHouse: string;
+  permanentRoad: string;
+  permanentPostOffice: string;
+  permanentDistrict: string;
+
+  country?: string;
+  bloodGroup: BloodGroup;
+  gender: Gender;
+  birthplace: string;
+}
