@@ -24,7 +24,7 @@ const addNidRecord = catchAsync(async (req: Request, res: Response) => {
 });
 
 const updateNidRecord = catchAsync(async (req: Request, res: Response) => {
-  const id = req.params?.id?.[0];
+  const id = req.params.id as string;
   const files = req.files as { [fieldname: string]: Express.Multer.File[] };
   const photo = files?.["photo"] ? files["photo"][0] : null;
 
@@ -43,7 +43,7 @@ const updateNidRecord = catchAsync(async (req: Request, res: Response) => {
 });
 
 const removeNidRecord = catchAsync(async (req: Request, res: Response) => {
-  const id = req.params?.id?.[0];
+  const id = req.params.id as string;
 
   if (!id) throw new Error("Please select an user record first!");
 
