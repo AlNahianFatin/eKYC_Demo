@@ -140,6 +140,7 @@ const OTPForm = ({ number }: OTPFormProps) => {
           </Button>
         </div>
       </form>
+      
     </div>
   );
 };

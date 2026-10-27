@@ -20,6 +20,7 @@ const BACKEND_URL = (
 ).replace(/\/$/, "");
 
 const ALLOWED_IMAGE_TYPES = new Set([
+    "image/jpg",
     "image/jpeg",
     "image/png",
     "image/webp",
@@ -28,7 +29,7 @@ const ALLOWED_IMAGE_TYPES = new Set([
 type NidSide = "front" | "back";
 
 interface NidFormProps {
-  number: string;
+    number: string;
 }
 
 const NidForm = ({ number }: NidFormProps) => {
@@ -45,6 +46,14 @@ const NidForm = ({ number }: NidFormProps) => {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [success, setSuccess] = useState("");
+
+    useEffect(() => {
+        if (!number) {
+            toast.error("Please enter valid phone number to continue!");
+            router.push("/create-account");
+            return;
+        }
+    }, [number, router]);
 
     useEffect(() => {
         if (!frontImage) {
@@ -80,7 +89,7 @@ const NidForm = ({ number }: NidFormProps) => {
 
     const validateImage = (file: File): string | null => {
         if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-            return "Please select a JPG, PNG, or WebP image.";
+            return "Please select a JPG, JPEG, PNG, or WebP image.";
         }
 
         if (file.size > MAX_FILE_SIZE) {

@@ -34,10 +34,10 @@ export interface BangladeshNidMockResponse {
     status: string;
     source: string;
     person: {
-      // nameEn: string | null;
+      nameEn: string | null;
       // nameBn: string | null;
       // nationalId: string | null;
-      // dateOfBirth: Date | null;
+      dateOfBirth: Date | null;
       // fatherName: string | null;
       // motherName: string | null;
       // presentAddress: string | null;

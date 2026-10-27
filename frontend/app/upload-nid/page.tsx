@@ -28,6 +28,7 @@ const UploadNidPage = async ({ searchParams }: UploadNidPageProps) => {
           </p>
 
           <NidForm number={number} />
+          
         </div>
       </div>
     </div>

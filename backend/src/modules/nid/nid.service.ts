@@ -698,10 +698,10 @@ async function createNidRecord(number: string, payload: NidUploadRequest) {
       status: "VERIFIED_DEMO",
       source: "LOCAL_MOCK_DATABASE",
       person: {
-        // nameEn: fields.nameEn ?? null,
+        nameEn: fields.nameEn ?? null,
         // nameBn: fields.nameBn ?? null,
         // nationalId: nidNumber,
-        // dateOfBirth: fields.dateOfBirth ? new Date(fields.dateOfBirth) : null,
+        dateOfBirth: fields.dateOfBirth ? new Date(fields.dateOfBirth) : null,
         // fatherName: fields.fatherName ?? null,
         // motherName: fields.motherName ?? null,
         photo: user.photo,
