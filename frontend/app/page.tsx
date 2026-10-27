@@ -67,7 +67,7 @@ export default function Home() {
                   },
                 ].map((step, idx) => (
                   <div
-                    // biome-ignore lint/suspicious/noArrayIndexKey: <explanation>
+                    // biome-ignore lint/suspicious/noArrayIndexKey: <ignore id as key error>
                     key={idx}
                     className="flex items-start gap-3.5 p-2.5 rounded-2xl bg-gray-100 border border-gray-200 transition-all hover:bg-emerald-200/35 hover:border-emerald-100"
                   >

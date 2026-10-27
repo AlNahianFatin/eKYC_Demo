@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { adminController } from "./admin.controller";
 import { upload } from "../../lib/multer";
+import { adminController } from "./admin.controller";
 
 const router = Router();
 

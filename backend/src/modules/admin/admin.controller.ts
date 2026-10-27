@@ -8,7 +8,8 @@ const addNidRecord = catchAsync(async (req: Request, res: Response) => {
   const files = req.files as { [fieldname: string]: Express.Multer.File[] };
   const photo = files?.["photo"] ? files["photo"][0] : null;
 
-  if (!photo) throw new Error("Photo must be uploaded");
+  if (!photo)
+    throw new Error("Please upload images of both sides of NID first");
 
   const payload = req.body;
 
@@ -23,37 +24,35 @@ const addNidRecord = catchAsync(async (req: Request, res: Response) => {
 });
 
 const updateNidRecord = catchAsync(async (req: Request, res: Response) => {
+  const id = req.params?.id?.[0];
   const files = req.files as { [fieldname: string]: Express.Multer.File[] };
   const photo = files?.["photo"] ? files["photo"][0] : null;
 
-  if (!photo) throw new Error("Photo must be uploaded");
+  if (!id) throw new Error("Please select a user record first!");
 
   const payload = req.body;
 
-  const result = await adminService.addNidRecord(payload, photo);
+  const result = await adminService.updateNidRecord(id, payload, photo);
 
   sendResponse(res, {
     success: true,
-    statusCode: httpStatus.CREATED,
-    message: `NID record created successfully`,
+    statusCode: httpStatus.OK,
+    message: `NID record updated successfully`,
     data: result,
   });
 });
 
 const removeNidRecord = catchAsync(async (req: Request, res: Response) => {
-  const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-  const photo = files?.["photo"] ? files["photo"][0] : null;
+  const id = req.params?.id?.[0];
 
-  if (!photo) throw new Error("Photo must be uploaded");
+  if (!id) throw new Error("Please select an user record first!");
 
-  const payload = req.body;
-
-  const result = await adminService.addNidRecord(payload, photo);
+  const result = await adminService.removeNidRecord(id);
 
   sendResponse(res, {
     success: true,
-    statusCode: httpStatus.CREATED,
-    message: `NID record created successfully`,
+    statusCode: httpStatus.OK,
+    message: `NID record deleted successfully`,
     data: result,
   });
 });
