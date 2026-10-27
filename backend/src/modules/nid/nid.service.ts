@@ -562,7 +562,8 @@ async function isKnownNid(nidNumber: string): Promise<boolean> {
   return record !== null;
 }
 
-async function createNidRecord(payload: NidUploadRequest) {
+async function createNidRecord(number: string, payload: NidUploadRequest) {
+  number = number.trim();
   const applicationId = payload.applicationId || randomUUID();
 
   const { front, back } = await withOcrWorker(async (worker) => {
@@ -614,12 +615,14 @@ async function createNidRecord(payload: NidUploadRequest) {
 
   const customer = await prisma.application.findUnique({
     where: {
-      nationalId: nidNumber,
+      contactNumber: number,
     },
   });
 
-  if(customer)
-    throw new Error("You have already applied for an account with us. Please wait for the application to be processed");
+  if (customer)
+    throw new Error(
+      "You have already applied for an account with us. Please wait for the application to be processed",
+    );
 
   const nidFrontImageUploadResult = await new Promise<UploadApiResponse>(
     (resolve, reject) => {
@@ -669,49 +672,51 @@ async function createNidRecord(payload: NidUploadRequest) {
     },
   );
 
-  // const userPresentAddress = {
-  //   house: user.presentHouse,
-  //   road: user.presentRoad,
-  //   postOffice: user.presentPostOffice,
-  //   district: user.presentDistrict,
-  //   country: user.country,
-  // };
+  const userPresentAddress = {
+    house: user.presentHouse,
+    road: user.presentRoad,
+    postOffice: user.presentPostOffice,
+    district: user.presentDistrict,
+    country: user.country,
+  };
 
-  // const userPermanentAddress = {
-  //   house: user.permanentHouse,
-  //   road: user.permanentRoad,
-  //   postOffice: user.permanentPostOffice,
-  //   district: user.permanentDistrict,
-  //   country: user.country,
-  // };
+  const userPermanentAddress = {
+    house: user.permanentHouse,
+    road: user.permanentRoad,
+    postOffice: user.permanentPostOffice,
+    district: user.permanentDistrict,
+    country: user.country,
+  };
 
   const response: BangladeshNidMockResponse = {
     success: true,
-    code: "200",
+    code: 200,
     message: "Demo NID lookup completed",
     data: {
       requestId: applicationId,
+      verified: true,
       status: "VERIFIED_DEMO",
       source: "LOCAL_MOCK_DATABASE",
       person: {
-        nameEn: fields.nameEn ?? null,
-        nameBn: fields.nameBn ?? null,
-        nationalId: fields.nidNumber ?? null,
-        dateOfBirth: fields.dateOfBirth ? new Date(fields.dateOfBirth) : null,
-        fatherName: fields.fatherName ?? null,
-        motherName: fields.motherName ?? null,
-        presentAddress: fields.address ?? null,
-        permanentAddress: fields.address ?? null,
-        photo: {
-          userFrontImage: {
-            frontImagePublicId: nidFrontImageUploadResult.public_id,
-            frontImage: nidFrontImageUploadResult.secure_url,
-          },
-          userBackImage: {
-            backImagePublicId: nidBackImageUploadResult.public_id,
-            backImage: nidBackImageUploadResult.secure_url,
-          },
-        },
+        // nameEn: fields.nameEn ?? null,
+        // nameBn: fields.nameBn ?? null,
+        // nationalId: nidNumber,
+        // dateOfBirth: fields.dateOfBirth ? new Date(fields.dateOfBirth) : null,
+        // fatherName: fields.fatherName ?? null,
+        // motherName: fields.motherName ?? null,
+        photo: user.photo,
+        presentAddress: userPresentAddress ?? null,
+        permanentAddress: userPermanentAddress ?? null,
+        // nidPhoto: {
+        //   userNidFrontImage: {
+        //     frontNidImagePublicId: nidFrontImageUploadResult.public_id,
+        //     frontNidImage: nidFrontImageUploadResult.secure_url,
+        //   },
+        //   userNidBackImage: {
+        //     backNidImagePublicId: nidBackImageUploadResult.public_id,
+        //     backNidImage: nidBackImageUploadResult.secure_url,
+        //   },
+        // },
       },
     },
   };
@@ -719,12 +724,13 @@ async function createNidRecord(payload: NidUploadRequest) {
   const application = await prisma.application.create({
     data: {
       id: applicationId,
-      nameEn: user.nameEn ?? null,
-      nameBn: user.nameBn ?? null,
-      dateOfBirth: user.dateOfBirth,
+      nameEn: fields.nameEn ?? null,
+      nameBn: fields.nameBn ?? null,
+      dateOfBirth: fields.dateOfBirth ? new Date(fields.dateOfBirth) : null,
+      contactNumber: number,
 
-      fatherName: user.fatherName ?? null,
-      motherName: user.motherName ?? null,
+      fatherName: fields.fatherName ?? null,
+      motherName: fields.motherName ?? null,
       photo: user.photo,
 
       presentHouse: user.presentHouse ?? null,
@@ -739,10 +745,10 @@ async function createNidRecord(payload: NidUploadRequest) {
 
       country: user.country ?? null,
 
-      frontImagePublicId: nidFrontImageUploadResult.public_id ?? null,
-      frontImage: nidFrontImageUploadResult.secure_url ?? null,
-      backImagePublicId: nidBackImageUploadResult.public_id ?? null,
-      backImage: nidBackImageUploadResult.secure_url ?? null,
+      frontNidImagePublicId: nidFrontImageUploadResult.public_id ?? null,
+      frontNidImage: nidFrontImageUploadResult.secure_url ?? null,
+      backNidImagePublicId: nidBackImageUploadResult.public_id ?? null,
+      backNidImage: nidBackImageUploadResult.secure_url ?? null,
       ocrText,
       mockApiResponse: JSON.stringify(response),
       nationalId: user.nationalId,
@@ -789,8 +795,8 @@ async function getNidImage(id: string, side: "front" | "back") {
     where: { id },
     select:
       side === "front"
-        ? { frontImage: true, frontMimeType: true, frontFileName: true }
-        : { backImage: true, backMimeType: true, backFileName: true },
+        ? { frontNidImage: true, frontMimeType: true, frontFileName: true }
+        : { backNidImage: true, backMimeType: true, backFileName: true },
   });
 }
 

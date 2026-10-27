@@ -76,7 +76,7 @@ const OTPForm = ({ number }: OTPFormProps) => {
     // Demo only: this does not verify the OTP with a server.
     toast.success("OTP verified");
 
-    router.push("/upload-nid");
+    router.push(`/upload-nid?number=${encodeURIComponent(number)}`);
   };
 
   return (

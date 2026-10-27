@@ -16,7 +16,7 @@ import { AiOutlineLoading3Quarters } from "react-icons/ai";
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const BACKEND_URL = (
-    process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000"
+    process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000/api/v1"
 ).replace(/\/$/, "");
 
 const ALLOWED_IMAGE_TYPES = new Set([
@@ -27,7 +27,11 @@ const ALLOWED_IMAGE_TYPES = new Set([
 
 type NidSide = "front" | "back";
 
-const NidForm = () => {
+interface NidFormProps {
+  number: string;
+}
+
+const NidForm = ({ number }: NidFormProps) => {
     const router = useRouter();
 
     const [cameraSide, setCameraSide] = useState<NidSide | null>(null);
@@ -156,7 +160,7 @@ const NidForm = () => {
             formData.append("backImage", backImage);
 
             const response = await fetch(
-                `${BACKEND_URL}/api/v1/nid/upload`,
+                `${BACKEND_URL}/nid/upload/${number}`,
                 {
                     method: "POST",
                     body: formData,

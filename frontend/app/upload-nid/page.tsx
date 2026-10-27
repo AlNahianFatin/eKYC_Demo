@@ -1,7 +1,12 @@
 import NidForm from "@/components/NidForm";
 import Steps from "@/components/Steps";
 
-const UploadNidPage = () => {
+interface UploadNidPageProps {
+  searchParams: Promise<{ number?: string }>;
+}
+
+const UploadNidPage = async ({ searchParams }: UploadNidPageProps) => {
+  const { number = "" } = await searchParams;
   return (
     <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto flex flex-col items-center">
@@ -22,7 +27,7 @@ const UploadNidPage = () => {
             Card to continue your account verification.
           </p>
 
-          <NidForm />
+          <NidForm number={number} />
         </div>
       </div>
     </div>

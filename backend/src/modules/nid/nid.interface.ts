@@ -16,44 +16,45 @@ export interface OcrFields {
   address?: string;
 }
 
-// interface address {
-//   house: string;
-//   road: string;
-//   postOffice: string;
-//   district: string;
-//   country: string;
-// }
+interface address {
+  house: string;
+  road: string;
+  postOffice: string;
+  district: string;
+  country: string;
+}
 
 export interface BangladeshNidMockResponse {
   success: boolean;
-  code: string;
+  code: number;
   message: string;
   data: {
     requestId: string;
-    status: "VERIFIED_DEMO";
-    source: "LOCAL_MOCK_DATABASE";
+    verified: boolean;
+    status: string;
+    source: string;
     person: {
-      nameEn: string | null;
-      nameBn: string | null;
-      nationalId: string | null;
-      dateOfBirth: Date | null;
-      fatherName: string | null;
-      motherName: string | null;
-      presentAddress: string | null;
-      permanentAddress: string | null;
-      // presentAddress: address | null;
-      // permanentAddress: address | null;
-      // photo: Express.Multer.File[] | null;
-      photo: {
-        userFrontImage: {
-          frontImagePublicId: string | null;
-          frontImage: string | null;
-        };
-        userBackImage: {
-          backImagePublicId: string | null;
-          backImage: string | null;
-        };
-      };
+      // nameEn: string | null;
+      // nameBn: string | null;
+      // nationalId: string | null;
+      // dateOfBirth: Date | null;
+      // fatherName: string | null;
+      // motherName: string | null;
+      // presentAddress: string | null;
+      // permanentAddress: string | null;
+      photo: string;
+      presentAddress: address | null;
+      permanentAddress: address | null;
+      // nidPhoto: {
+      //   userNidFrontImage: {
+      //     frontNidImagePublicId: string | null;
+      //     frontNidImage: string | null;
+      //   };
+      //   userNidBackImage: {
+      //     backNidImagePublicId: string | null;
+      //     backNidImage: string | null;
+      //   };
+      // };
     };
   };
 }

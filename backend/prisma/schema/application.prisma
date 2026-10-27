@@ -1,11 +1,12 @@
 model application {
-    id          String    @id @default(uuid())
-    nameEn      String?
-    nameBn      String?
-    dateOfBirth DateTime?
-    fatherName  String?
-    motherName  String?
-    photo       String?
+    id            String    @id @default(uuid())
+    nameEn        String?
+    nameBn        String?
+    dateOfBirth   DateTime?
+    fatherName    String?
+    motherName    String?
+    photo         String?
+    contactNumber String    @unique
 
     presentHouse      String?
     presentRoad       String?
@@ -17,20 +18,20 @@ model application {
     permanentPostOffice String?
     permanentDistrict   String?
 
-    country            String? @default("Bangladesh")
-    frontImage         String
+    country               String? @default("Bangladesh")
+    frontNidImage         String
     // frontMimeType   String
-    frontImagePublicId String
-    backImage          String
+    frontNidImagePublicId String
+    backNidImage          String
     // backMimeType    String
-    backImagePublicId  String
-    ocrText            String
-    mockApiResponse    String
+    backNidImagePublicId  String
+    ocrText               String
+    mockApiResponse       String
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
-    nationalId String    @unique
+    nationalId String
     nid        nidRecord @relation(fields: [nationalId], references: [nationalId], onDelete: Cascade, onUpdate: Cascade)
 
     @@index([nationalId])

@@ -146,6 +146,7 @@ async function uploadNidImages(
   next: NextFunction,
 ) {
   try {
+    const number = req.params.number as string;
     const body = nidUploadBodySchema.safeParse(req.body);
 
     if (!body.success) {
@@ -194,6 +195,7 @@ async function uploadNidImages(
     };
 
     const result = await nidService.createNidRecord(
+      number,
       payload as unknown as NidUploadRequest,
     );
 
@@ -270,7 +272,7 @@ async function getNidImage(req: Request, res: Response, next: NextFunction) {
 
     const isFront = side === "front";
 
-    const bytes = isFront ? image.frontImage : image.backImage;
+    const bytes = isFront ? image.frontNidImage : image.backNidImage;
 
     const mimeType = isFront ? image.frontMimeType : image.backMimeType;
 
