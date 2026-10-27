@@ -1,5 +1,5 @@
-import { FaArrowRight } from "react-icons/fa";
 import Link from "next/link";
+import { FaArrowRight } from "react-icons/fa";
 import { Button } from "../components/Button";
 
 export default function Home() {
@@ -131,7 +131,7 @@ export default function Home() {
                   },
                 ].map((step, idx) => (
                   <div
-                    // biome-ignore lint/suspicious/noArrayIndexKey: <explanation>
+                    // biome-ignore lint/suspicious/noArrayIndexKey: <ignore id as key error>
                     key={idx}
                     className="flex items-start gap-3.5 p-2.5 rounded-2xl bg-gray-100 border border-gray-200 transition-all hover:bg-red-200/35 hover:border-red-100"
                   >
@@ -151,15 +151,11 @@ export default function Home() {
 
             {/* CTA Action */}
             <div className="flex flex-col sm:flex-row justify-center pt-2 border-t border-gray-300">
-              {/* <p className="text-xs text-gray-400 text-center sm:text-left">
-                Takes less than 5 minutes to complete your digital application.
-              </p> */}
 
               <Link href="./create-account" className="w-full sm:w-auto">
                 <Button
                   text="Let's Get Started"
-                  // biome-ignore lint/correctness/noChildrenProp: <ignore parsing children error>
-                  children={<FaArrowRight className="w-4 h-4" />}
+                  postChildren={<FaArrowRight className="w-4 h-4" />}
                   className="gap-4"
                 ></Button>
               </Link>

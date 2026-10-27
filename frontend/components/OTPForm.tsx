@@ -7,6 +7,7 @@ import { REGEXP_ONLY_DIGITS } from "input-otp"
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AiOutlineLoading3Quarters } from "react-icons/ai";
 
 interface OTPFormProps {
   number: string;
@@ -18,6 +19,8 @@ const OTPForm = ({ number }: OTPFormProps) => {
   const [timeLeft, setTimeLeft] = useState(180);
   const [otp, setOtp] = useState("");
   const [otpError, setOtpError] = useState("");
+
+  const [loading, setLoading] = useState(false);
 
   const maskedNumber =
     number.length > 3
@@ -67,6 +70,8 @@ const OTPForm = ({ number }: OTPFormProps) => {
     }
 
     setOtpError("");
+
+    setLoading(true);
 
     // Demo only: this does not verify the OTP with a server.
     toast.success("OTP verified");
@@ -125,11 +130,14 @@ const OTPForm = ({ number }: OTPFormProps) => {
         )}
 
         <div className="mt-5 flex justify-center">
-          <Button
-            text="Proceed"
-            disabled={!isOtpValid || timeLeft === 0}
-            className="text-lg px-8 py-4"
-          />
+          <Button disabled={!isOtpValid || timeLeft === 0 || loading}
+            className='text-lg px-8 py-4 flex'
+            preChildren=
+            {
+              loading && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
+            }
+            text={loading ? "Verifying..." : "Verify"}>
+          </Button>
         </div>
       </form>
     </div>

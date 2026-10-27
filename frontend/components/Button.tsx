@@ -4,12 +4,13 @@ interface ButtonProps {
     text: string;
     disabled?: boolean;
     type?: "submit" | "reset" | "button" | undefined;
-    children?: React.ReactNode;
+    preChildren?: React.ReactNode;
+    postChildren?: React.ReactNode;
     className?: string;
 
 }
 
-export const Button = ({ text, disabled = false, type = "submit", children, className }: ButtonProps) => {
+export const Button = ({ text, disabled = false, type = "submit", preChildren, postChildren, className }: ButtonProps) => {
     return (
         <button
             type={type}
@@ -20,8 +21,9 @@ export const Button = ({ text, disabled = false, type = "submit", children, clas
                 }
                 ${className}`}
         >
+            {preChildren}
             <span className="grid">{text}</span>
-            {children}
+            {postChildren}
         </button>
     );
 };

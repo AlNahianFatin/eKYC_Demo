@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "./Button";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "./ui/input-otp";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
+import { AiOutlineLoading3Quarters } from "react-icons/ai";
 
 const MobileNumberForm = () => {
   const router = useRouter();
@@ -14,23 +15,9 @@ const MobileNumberForm = () => {
   const [number, setNumber] = useState("");
   const [numberError, setNumberError] = useState("");
 
+  const [loading, setLoading] = useState(false);
+
   const isNumberValid = /^01\d{9}$/.test(number);
-
-  // const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-  //   const value = e.target.value;
-
-  //   if (!/^\d*$/.test(value)) {
-  //     return;
-  //   }
-
-  //   setNumber(value);
-  //   setNumberError("");
-
-  //   if (value.length > 0 && !value.startsWith("01")) {
-  //     setNumberError("Mobile number must start with 01");
-  //     return;
-  //   }
-  // };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -50,6 +37,8 @@ const MobileNumberForm = () => {
     }
 
     setNumberError("");
+
+    setLoading(true);
 
     toast.success("OTP sent");
 
@@ -71,16 +60,6 @@ const MobileNumberForm = () => {
             </span>
 
             <p className="text-gray-50">+88</p>
-
-            {/* <input
-              type="text"
-              inputMode="numeric"
-              placeholder="Enter Your Phone Number"
-              className="bg-gray-50 max-w-55 px-2 text-center"
-              value={number}
-              onChange={handleChange}
-              maxLength={11}
-            /> */}
 
             <InputOTP maxLength={11} pattern={REGEXP_ONLY_DIGITS} value={number} onChange={(value) => {
               setNumber(value);
@@ -116,7 +95,14 @@ const MobileNumberForm = () => {
         )}
 
         <div className="flex justify-center">
-          <Button text="Proceed" disabled={!isNumberValid} className='text-lg px-8 py-4' />
+          <Button disabled={!isNumberValid || loading}
+            className='text-lg px-8 py-4'
+            preChildren=
+            {
+              loading && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
+            }
+            text={loading ? "Proceeding..." : "Proceed"}>
+          </Button>
         </div>
       </form>
     </div>

@@ -619,7 +619,7 @@ async function createNidRecord(payload: NidUploadRequest) {
   });
 
   if(customer)
-    throw new Error("You have already applied for an account with us. Please wait for the application to be processed")
+    throw new Error("You have already applied for an account with us. Please wait for the application to be processed");
 
   const nidFrontImageUploadResult = await new Promise<UploadApiResponse>(
     (resolve, reject) => {
@@ -669,21 +669,21 @@ async function createNidRecord(payload: NidUploadRequest) {
     },
   );
 
-  const userPresentAddress = {
-    house: user.presentHouse,
-    road: user.presentRoad,
-    postOffice: user.presentPostOffice,
-    district: user.presentDistrict,
-    country: user.country,
-  };
+  // const userPresentAddress = {
+  //   house: user.presentHouse,
+  //   road: user.presentRoad,
+  //   postOffice: user.presentPostOffice,
+  //   district: user.presentDistrict,
+  //   country: user.country,
+  // };
 
-  const userPermanentAddress = {
-    house: user.permanentHouse,
-    road: user.permanentRoad,
-    postOffice: user.permanentPostOffice,
-    district: user.permanentDistrict,
-    country: user.country,
-  };
+  // const userPermanentAddress = {
+  //   house: user.permanentHouse,
+  //   road: user.permanentRoad,
+  //   postOffice: user.permanentPostOffice,
+  //   district: user.permanentDistrict,
+  //   country: user.country,
+  // };
 
   const response: BangladeshNidMockResponse = {
     success: true,
@@ -694,14 +694,14 @@ async function createNidRecord(payload: NidUploadRequest) {
       status: "VERIFIED_DEMO",
       source: "LOCAL_MOCK_DATABASE",
       person: {
-        nameEn: user.nameEn ?? null,
-        nameBn: user.nameBn ?? null,
-        nationalId: user.nationalId ?? null,
-        dateOfBirth: new Date(user.dateOfBirth) ?? null,
-        fatherName: user.fatherName ?? null,
-        motherName: user.motherName ?? null,
-        presentAddress: userPresentAddress ?? null,
-        permanentAddress: userPermanentAddress ?? null,
+        nameEn: fields.nameEn ?? null,
+        nameBn: fields.nameBn ?? null,
+        nationalId: fields.nidNumber ?? null,
+        dateOfBirth: fields.dateOfBirth ? new Date(fields.dateOfBirth) : null,
+        fatherName: fields.fatherName ?? null,
+        motherName: fields.motherName ?? null,
+        presentAddress: fields.address ?? null,
+        permanentAddress: fields.address ?? null,
         photo: {
           userFrontImage: {
             frontImagePublicId: nidFrontImageUploadResult.public_id,
@@ -756,7 +756,7 @@ async function createNidRecord(payload: NidUploadRequest) {
       application,
       "\nocr: ",
       fields,
-      "\nrawText:",
+      "\nrawText:\n",
       ocrText,
       "\nMock response: ",
       response,

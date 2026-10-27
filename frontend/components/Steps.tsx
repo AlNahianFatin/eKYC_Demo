@@ -1,7 +1,6 @@
 "use client";
 
 import { Fragment } from "react";
-import Link from "next/link";
 import { HiDotsHorizontal } from "react-icons/hi";
 import { toast } from "sonner";
 
@@ -62,7 +61,7 @@ const Steps = ({ stepNumber }: { stepNumber: number }) => {
                                 <>
                                     <BreadcrumbSeparator />
                                     <BreadcrumbItem>
-                                        {/** biome-ignore lint/a11y/useAriaPropsSupportedByRole: <explanation> */}
+                                        {/** biome-ignore lint/a11y/useAriaPropsSupportedByRole: <ignore aria-label unsupported error> */}
                                         <span
                                             aria-label="Skipped steps"
                                             title="Additional steps"

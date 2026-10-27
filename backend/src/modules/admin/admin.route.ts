@@ -10,6 +10,16 @@ router.post("/add-nid-record",
 			name: "photo",
 			maxCount: 1,
 		},
-	]), adminController.addNidRecord)
+	]), adminController.addNidRecord);
+
+	router.put("/update-nid-record/:id",
+    upload.fields([
+		{
+			name: "photo",
+			maxCount: 1,
+		},
+	]), adminController.updateNidRecord);
+	
+	router.delete("/remove-nid-record/:id", adminController.removeNidRecord);
 
 export const adminRoutes = router;
