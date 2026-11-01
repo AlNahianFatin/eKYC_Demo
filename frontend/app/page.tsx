@@ -151,7 +151,6 @@ export default function Home() {
 
             {/* CTA Action */}
             <div className="flex flex-col sm:flex-row justify-center pt-2 border-t border-gray-300">
-
               <Link href="./create-account" className="w-full sm:w-auto">
                 <Button
                   text="Let's Get Started"

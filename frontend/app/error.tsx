@@ -13,22 +13,25 @@ export default function ErrorPage({ error }: ErrorProps) {
   }, [error]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-100 gap-4">
-      <h2 className="text-xl font-semibold">Something went wrong</h2>
-      <p className="text-muted-foreground text-sm">
+    <main className="mx-auto flex min-h-[70vh] max-w-xl flex-col items-center justify-center px-6 py-24 text-center">
+      <h1 className="mt-3 text-3xl font-semibold text-zinc-900">
+        Something went wrong!
+      </h1>
+      <p className="mt-5 text-lg">
         {error.digest
           ? `Error ID: ${error.digest}`
           : "An unexpected error occurred"}
       </p>
-      <p className="text-muted-foreground text-sm max-w-2xl">
-        {error.message ? `${error.message}` : "An unexpected error occurred"}
+      <p className="mt-5 text-red-500 text-md max-w-2xl">
+        {error.message ?? "An unexpected error occurred"}
       </p>
       <Button
         onClick={() => window.location.reload()}
-        className="mt-3 rounded-lg px-2 py-1 text-center font-medium text-white transition cursor-pointer bg-green-600 hover:bg-green-800"
+        className="mt-5 w-full sm:w-auto inline-flex items-center justify-center rounded-xl text-white font-semibold text-sm px-5 py-5 shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20"
       >
         Try again
       </Button>
-    </div>
+
+    </main>
   );
 }

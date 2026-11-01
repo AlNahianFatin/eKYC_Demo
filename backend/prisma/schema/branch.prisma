@@ -1,0 +1,15 @@
+model branch {
+    id            String @id @default(uuid())
+    name          String
+    contactNumber String
+
+    house      String
+    road       String
+    postOffice String
+    district   String
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([createdAt])
+}

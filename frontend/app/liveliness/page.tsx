@@ -117,6 +117,8 @@ const LivelinessPage = () => {
       sessionStorage.setItem("ekyc:liveliness-session", data.sessionId);
       toast.success("Liveliness check completed.");
       setStage("success");
+
+      router.push("/product-selection");
     } catch (err) {
       failAttempt(
         err instanceof Error
@@ -131,7 +133,6 @@ const LivelinessPage = () => {
   return (
     <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto flex flex-col items-center">
-
         <Steps stepNumber={4} />
 
         <div className="w-full rounded-3xl shadow-xl border border-gray-100 overflow-hidden transition-all duration-300 hover:shadow-2xl">
@@ -145,8 +146,8 @@ const LivelinessPage = () => {
 
           <div className="my-5">
             <p className="mb-5 text-sm text-gray-500 sm:text-base text-center">
-              We need to confirm that a real person is applying. This takes about 15
-              seconds.
+              We need to confirm that a real person is applying. This takes
+              about 15 seconds.
             </p>
 
             {stage === "intro" && (
@@ -156,13 +157,13 @@ const LivelinessPage = () => {
                   <li>• Remove sunglasses, masks and hats.</li>
                   <li>• Make sure you are the only person in view.</li>
                   <li>
-                    • Follow the on-screen instructions, for example blink or turn
-                    your head.
+                    • Follow the on-screen instructions, for example blink or
+                    turn your head.
                   </li>
                 </ul>
                 <p className="mb-6 text-xs leading-5 text-gray-500">
-                  Your camera images are used only to verify your identity for this
-                  account application.
+                  Your camera images are used only to verify your identity for
+                  this account application.
                 </p>
                 <button
                   type="button"
@@ -244,13 +245,12 @@ const LivelinessPage = () => {
                   {message}
                 </p>
                 <p className="text-sm text-gray-600">
-                  We couldn&apos;t complete the automatic check. Please visit your
-                  nearest branch to continue opening your account.
+                  We couldn&apos;t complete the automatic check. Please visit
+                  your nearest branch to continue opening your account.
                 </p>
               </div>
             )}
           </div>
-
         </div>
       </div>
     </div>

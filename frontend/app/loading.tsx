@@ -5,8 +5,8 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from "@/components/ui/empty"
-import { Spinner } from "@/components/ui/spinner"
+} from "@/components/ui/empty";
+import { Spinner } from "@/components/ui/spinner";
 
 const loading = () => {
   return (
@@ -16,7 +16,7 @@ const loading = () => {
           <EmptyMedia variant="icon">
             <Spinner color="green" />
           </EmptyMedia>
-          <EmptyTitle color="green" >Processing your request</EmptyTitle>
+          <EmptyTitle color="green">Processing your request</EmptyTitle>
           <EmptyDescription className="text-gray-400">
             Please wait while we process your request. Do not refresh the page.
           </EmptyDescription>

@@ -10,7 +10,6 @@ const UploadNidPage = async ({ searchParams }: UploadNidPageProps) => {
   return (
     <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto flex flex-col items-center">
-
         <Steps stepNumber={3} />
 
         <div className="w-full rounded-3xl shadow-xl border border-gray-100 overflow-hidden transition-all duration-300 hover:shadow-2xl">
@@ -28,7 +27,6 @@ const UploadNidPage = async ({ searchParams }: UploadNidPageProps) => {
           </p>
 
           <NidForm number={number} />
-          
         </div>
       </div>
     </div>

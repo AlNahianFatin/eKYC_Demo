@@ -11,6 +11,7 @@ import { notFound } from "./middlewares/notFound";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler";
 import { nidRoutes } from "./modules/nid/nid.route";
 import { adminRoutes } from "./modules/admin/admin.route";
+import { branchRoutes } from "./modules/branch/branch.route";
 
 const app: Application = express();
 
@@ -50,6 +51,7 @@ app.get("/health/db", async (req: Request, res: Response) => {
 
 app.use("/api/v1/nid", nidRoutes);
 app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/branch", branchRoutes);
 
 app.use(notFound);
 

@@ -24,7 +24,14 @@ const steps: Step[] = [
     { number: 2, title: "Verify Account", href: "/verify-account" },
     { number: 3, title: "Upload NID", href: "/upload-nid" },
     { number: 4, title: "Check Liveliness", href: "/liveliness" },
-    { number: 5, title: "Complete", href: "/complete" },
+    { number: 5, title: "Product Selection", href: "/product-selection" },
+    { number: 6, title: "Contact Information", href: "/contact-information" },
+    { number: 7, title: "Personal Information", href: "/personal-information" },
+    { number: 8, title: "Account Information", href: "/account-information" },
+    { number: 9, title: "Nominee Information", href: "/account-information" },
+    { number: 10, title: "Applicant's Signature", href: "/upload-signature" },
+    { number: 11, title: "Account Preview", href: "/account-preview" },
+    { number: 12, title: "Confirmation", href: "/complete" },
 ];
 
 const Steps = ({ stepNumber }: { stepNumber: number }) => {
