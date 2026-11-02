@@ -219,8 +219,10 @@ const NidForm = ({ number }: NidFormProps) => {
                     ? err.message
                     : "Something went wrong. Please try again.",
             );
-        } finally {
+
             setLoading(false);
+        } finally {
+            // setLoading(false);
         }
     };
 

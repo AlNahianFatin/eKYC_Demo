@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FaMobileAlt } from "react-icons/fa";
 import { toast } from "sonner";
-import { Button } from "./Button";
+import { CustomButton } from "./CustomButton";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "./ui/input-otp";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
@@ -95,14 +95,14 @@ const MobileNumberForm = () => {
         )}
 
         <div className="flex justify-center">
-          <Button disabled={!isNumberValid || loading}
+          <CustomButton disabled={!isNumberValid || loading}
             className='text-lg px-8 py-4'
             preChildren=
             {
               loading && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
             }
             text={loading ? "Proceeding..." : "Proceed"}>
-          </Button>
+          </CustomButton>
         </div>
       </form>
     </div>

@@ -22,6 +22,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { FaChevronDown } from "react-icons/fa";
 import { toast } from "sonner";
+import { CustomButton } from "./CustomButton";
+import { AiOutlineLoading3Quarters } from "react-icons/ai";
+import { useRouter } from "next/navigation";
 
 interface Branch {
     id: string;
@@ -61,6 +64,10 @@ const CURRENT_PRODUCTS: ProductOption[] = [
 const ProductSelectionForm = ({
     branch,
 }: ProductSelectionFormProps) => {
+    const router = useRouter();
+
+    const [loading, setLoading] = useState(false);
+
     const [accountType, setAccountType] = useState<AccountType | "">("");
     const [transactionPlan, setTransactionPlan] =
         useState<TransactionPlan | "">("");
@@ -104,7 +111,9 @@ const ProductSelectionForm = ({
         }
     }, [branch]);
 
-    const handleSubmit = () => {
+    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+
         if (!accountType)
             setAccountTypeError("Please select an account type");
 
@@ -126,13 +135,16 @@ const ProductSelectionForm = ({
         if (!accountType || !transactionPlan || !ownershipType || !selectedBranch || !selectedCurrency || !selectedProduct)
             return;
 
+        setLoading(true);
+
+        router.push("/personal-information");
     }
 
-    const dropdownButtonClass = (isSelected: boolean) =>
-        `min-w-full cursor-pointer justify-between border ${isSelected ? "border-emerald-700" : "border-input"
-        } focus:border-emerald-700
-          focus:ring-2 focus:ring-emerald-700/20
-          data-[state=open]:border-emerald-700`;
+    const dropdownButtonClass = (isSelected: boolean, isError: boolean) =>
+        `min-w-full cursor-pointer justify-between border ${isSelected ? "border-emerald-700" : isError ? "border-red-700" : "border-input"
+        } focus:border-gray-500
+          focus:ring-2 focus:ring-gray-500/20
+          data-[state=open]:border-gray-500`;
 
     const selectedProductLabel =
         products.find((item) => item.value === selectedProduct)?.text;
@@ -140,105 +152,100 @@ const ProductSelectionForm = ({
     return (
         <form className="m-3 rounded-2xl border-2 border-dashed border-emerald-600 p-5" onSubmit={handleSubmit}>
 
-            <FieldLegend variant="legend">
-                Select account type
-            </FieldLegend>
+            <div className={`py-2 mb-2 ${accountTypeError ? "outline-2 outline-dashed rounded-lg outline-red-500 p-2 mb-5" : ""}`}>
+                <FieldLegend variant="legend">
+                    Select account type
+                </FieldLegend>
+                <RadioGroup value={accountType} onValueChange={(value) => {
+                    setAccountType(value as AccountType);
+                    setAccountTypeError("");
+                }}
+                    className="flex w-full justify-around">
+                    <div className="flex items-center gap-3">
+                        <RadioGroupItem value="current" id="current" />
+                        <Label htmlFor="current" className="cursor-pointer text-gray-500 hover:text-black">
+                            Current Account (CD)
+                        </Label>
+                    </div>
 
-            <RadioGroup
-                value={accountType}
-                onValueChange={(value) =>
-                    setAccountType(value as AccountType)
-                }
-                className="mb-7 flex w-full justify-around"
-            >
-                <div className="flex items-center gap-3">
-                    <RadioGroupItem value="current" id="current" />
+                    <div className="flex items-center gap-3">
+                        <RadioGroupItem value="savings" id="savings" />
 
-                    <Label
-                        htmlFor="current"
-                        className="cursor-pointer text-gray-500 hover:text-black"
-                    >
-                        Current Account (CD)
-                    </Label>
-                </div>
+                        <Label htmlFor="savings" className="cursor-pointer text-gray-500 hover:text-black">
+                            Savings Account (SB)
+                        </Label>
+                    </div>
+                </RadioGroup>
+                {accountTypeError ? (
+                    <p className="pt-2 text-red-500">{accountTypeError}</p>
+                ) : ""}
+            </div>
 
-                <div className="flex items-center gap-3">
-                    <RadioGroupItem value="savings" id="savings" />
+            <div className={`py-2 mb-2 ${transactionPlanError ? "outline-2 outline-dashed rounded-lg outline-red-500 p-2 mb-5" : ""}`}>
+                <FieldLegend variant="legend">
+                    Select monthly expected transaction amount
+                </FieldLegend>
+                <RadioGroup value={transactionPlan} onValueChange={(value) => {
+                    setTransactionPlan(value as TransactionPlan);
+                    setTransactionPlanError("");
+                }} className="w-full">
+                    <FieldLabel htmlFor="simplified" className="cursor-pointer">
+                        <Field orientation="horizontal">
+                            <FieldContent>
+                                <FieldTitle>Simplified Plan</FieldTitle>
 
-                    <Label
-                        htmlFor="savings"
-                        className="cursor-pointer text-gray-500 hover:text-black"
-                    >
-                        Savings Account (SB)
-                    </Label>
-                </div>
-            </RadioGroup>
+                                <FieldDescription>
+                                    Deposit/Withdrawal not exceeding BDT
+                                    <span className="font-bold text-green-600">
+                                        {" "}1,00,000/-
+                                    </span>
+                                    {" "}per month (One Lakh)
+                                </FieldDescription>
+                            </FieldContent>
 
-            <FieldLegend variant="legend">
-                Select monthly expected transaction amount
-            </FieldLegend>
+                            <RadioGroupItem
+                                value="simplified"
+                                id="simplified"
+                            />
+                        </Field>
+                    </FieldLabel>
 
-            <RadioGroup
-                value={transactionPlan}
-                onValueChange={(value) =>
-                    setTransactionPlan(value as TransactionPlan)
-                }
-                className="mb-7 w-full"
-            >
-                <FieldLabel htmlFor="simplified" className="cursor-pointer">
-                    <Field orientation="horizontal">
-                        <FieldContent>
-                            <FieldTitle>Simplified Plan</FieldTitle>
+                    <FieldLabel htmlFor="regular" className="cursor-pointer">
+                        <Field orientation="horizontal">
+                            <FieldContent>
+                                <FieldTitle>Regular Plan</FieldTitle>
 
-                            <FieldDescription>
-                                Deposit/Withdrawal not exceeding BDT
-                                <span className="font-bold text-green-600">
-                                    {" "}1,00,000/-
-                                </span>
-                                {" "}per month (One Lakh)
-                            </FieldDescription>
-                        </FieldContent>
+                                <FieldDescription>
+                                    Deposit/Withdrawal not exceeding BDT
+                                    <span className="font-bold text-red-600/90">
+                                        {" "}10,00,000/-
+                                    </span>
+                                    {" "}per month (Ten Lakh)
+                                </FieldDescription>
+                            </FieldContent>
 
-                        <RadioGroupItem
-                            value="simplified"
-                            id="simplified"
-                        />
-                    </Field>
-                </FieldLabel>
+                            <RadioGroupItem
+                                value="regular"
+                                id="regular"
+                            />
+                        </Field>
+                    </FieldLabel>
+                </RadioGroup>
+                {transactionPlanError ? (
+                    <p className="pt-2 text-red-500">{transactionPlanError}</p>
+                ) : ""}
+            </div>
 
-                <FieldLabel htmlFor="regular" className="cursor-pointer">
-                    <Field orientation="horizontal">
-                        <FieldContent>
-                            <FieldTitle>Regular Plan</FieldTitle>
-
-                            <FieldDescription>
-                                Deposit/Withdrawal not exceeding BDT
-                                <span className="font-bold text-red-600/90">
-                                    {" "}10,00,000/-
-                                </span>
-                                {" "}per month (Ten Lakh)
-                            </FieldDescription>
-                        </FieldContent>
-
-                        <RadioGroupItem
-                            value="regular"
-                            id="regular"
-                        />
-                    </Field>
-                </FieldLabel>
-            </RadioGroup>
-
-            <FieldLegend variant="legend">
+            <FieldLegend variant="legend" className="mt-5">
                 Select ownership type
             </FieldLegend>
-
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={
                         <Button
                             type="button"
                             variant="outline"
-                            className={dropdownButtonClass(!!ownershipType)}
+                            className={dropdownButtonClass(!!ownershipType, !!ownershipTypeError)}
                         >
                             {ownershipType || "Choose ownership type"}
                             <FaChevronDown />
@@ -251,27 +258,31 @@ const ProductSelectionForm = ({
                         <DropdownMenuLabel>
                             Ownership Type
                         </DropdownMenuLabel>
-
                         <DropdownMenuItem
-                            onClick={() => setOwnershipType("Individual")}
+                            onClick={() => {
+                                setOwnershipType("Individual");
+                                setOwnershipTypeError("");
+                            }}
                         >
                             Individual
                         </DropdownMenuItem>
                     </DropdownMenuGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
+            {ownershipTypeError ? (
+                <p className="pt-2 text-red-500">{ownershipTypeError}</p>
+            ) : ""}
 
             <FieldLegend variant="legend" className="mt-5">
                 Select preferred branch
             </FieldLegend>
-
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={
                         <Button
                             type="button"
                             variant="outline"
-                            className={dropdownButtonClass(!!selectedBranch)}
+                            className={dropdownButtonClass(!!selectedBranch, !!selectedBranchError)}
                             disabled={!branch || branch.length === 0}
                         >
                             {selectedBranch?.name || "Choose branch"}
@@ -289,7 +300,10 @@ const ProductSelectionForm = ({
                         {branch?.map((item) => (
                             <DropdownMenuItem
                                 key={item.id}
-                                onClick={() => setSelectedBranch(item)}
+                                onClick={() => {
+                                    setSelectedBranch(item);
+                                    setSelectedBranchError("");
+                                }}
                             >
                                 {item.name}
                             </DropdownMenuItem>
@@ -297,6 +311,9 @@ const ProductSelectionForm = ({
                     </DropdownMenuGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
+            {selectedBranchError ? (
+                <p className="pt-2 text-red-500">{selectedBranchError}</p>
+            ) : ""}
 
             <FieldLegend variant="legend" className="mt-5">
                 Currency
@@ -308,7 +325,7 @@ const ProductSelectionForm = ({
                         <Button
                             type="button"
                             variant="outline"
-                            className={dropdownButtonClass(!!selectedCurrency)}
+                            className={dropdownButtonClass(!!selectedCurrency, !!selectedCurrencyError)}
                         >
                             {selectedCurrency || "Choose currency"}
                             <FaChevronDown />
@@ -323,13 +340,19 @@ const ProductSelectionForm = ({
                         </DropdownMenuLabel>
 
                         <DropdownMenuItem
-                            onClick={() => setSelectedCurrency("BDT")}
+                            onClick={() => {
+                                setSelectedCurrency("BDT");
+                                setSelectedCurrencyError("");
+                            }}
                         >
                             BDT
                         </DropdownMenuItem>
                     </DropdownMenuGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
+            {selectedCurrencyError ? (
+                <p className="pt-2 text-red-500">{selectedCurrencyError}</p>
+            ) : ""}
 
             <FieldLegend variant="legend" className="mt-5">
                 Product
@@ -342,7 +365,7 @@ const ProductSelectionForm = ({
                             type="button"
                             variant="outline"
                             disabled={!accountType}
-                            className={dropdownButtonClass(!!selectedProduct)}
+                            className={dropdownButtonClass(!!selectedProduct, !!selectedProductError)}
                         >
                             {selectedProductLabel || "Choose product"}
                             <FaChevronDown />
@@ -359,30 +382,40 @@ const ProductSelectionForm = ({
                         {products.map((item) => (
                             <DropdownMenuItem
                                 key={item.value}
-                                onClick={() => setSelectedProduct(item.value)}
+                                onClick={() => {
+                                    setSelectedProduct(item.value);
+                                    setSelectedProductError("");
+                                }}
                             >
                                 {item.text}
                             </DropdownMenuItem>
                         ))}
 
-                        {products.length === 0 && (
-                            <DropdownMenuItem disabled>
-                                Select an account type first
-                            </DropdownMenuItem>
-                        )}
+                        {
+                            products.length === 0 && (
+                                <DropdownMenuItem disabled className="hover:cursor-not-allowed">
+                                    Select an account type first
+                                </DropdownMenuItem>
+                            )
+                        }
                     </DropdownMenuGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
+            {
+                selectedProductError ? (
+                    <p className="pt-2 text-red-500">{selectedProductError}</p>
+                ) : ""
+            }
 
             <div className="mt-5 flex justify-center">
-                {/* <Button disabled={!isOtpValid || timeLeft === 0 || loading}
-                    className='text-lg px-8 py-4 flex'
+                <CustomButton disabled={loading}
+                    className='text-lg px-8 py-4'
                     preChildren=
                     {
                         loading && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
                     }
-                    text={loading ? "Verifying..." : "Verify"}>
-                </Button> */}
+                    text={loading ? "Proceeding..." : "Proceed"}>
+                </CustomButton>
             </div>
 
         </form>

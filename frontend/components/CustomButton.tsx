@@ -10,7 +10,7 @@ interface ButtonProps {
 
 }
 
-export const Button = ({ text, disabled = false, type = "submit", preChildren, postChildren, className }: ButtonProps) => {
+export const CustomButton = ({ text, disabled = false, type = "submit", preChildren, postChildren, className }: ButtonProps) => {
     return (
         <button
             type={type}

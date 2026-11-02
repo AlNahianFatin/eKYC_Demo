@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { Button } from "./Button";
+import { CustomButton } from "./CustomButton";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "./ui/input-otp";
 import { REGEXP_ONLY_DIGITS } from "input-otp"
 import { toast } from "sonner";
@@ -130,14 +130,14 @@ const OTPForm = ({ number }: OTPFormProps) => {
         )}
 
         <div className="mt-5 flex justify-center">
-          <Button disabled={!isOtpValid || timeLeft === 0 || loading}
+          <CustomButton disabled={!isOtpValid || timeLeft === 0 || loading}
             className='text-lg px-8 py-4 flex'
             preChildren=
             {
               loading && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
             }
             text={loading ? "Verifying..." : "Verify"}>
-          </Button>
+          </CustomButton>
         </div>
       </form>
       

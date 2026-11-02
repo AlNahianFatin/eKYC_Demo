@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FaArrowRight } from "react-icons/fa";
-import { Button } from "../components/Button";
+import { Button } from "../components/CustomButton";
 
 export default function Home() {
   return (
