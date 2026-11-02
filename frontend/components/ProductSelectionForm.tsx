@@ -137,7 +137,7 @@ const ProductSelectionForm = ({
 
         setLoading(true);
 
-        router.push("/personal-information");
+        router.push("/contact-information");
     }
 
     const dropdownButtonClass = (isSelected: boolean, isError: boolean) =>

@@ -1,23 +1,22 @@
-// import { NextFunction, Request, Response } from "express";
-// import { jwtUtils } from "../utils/jwt";
-// import config from "../config";
+import { NextFunction, Request, Response } from "express";
+import { jwtUtils } from "../utils/jwt";
+import config from "../config";
 // import { Role } from "../../generated/prisma/enums";
-// import { catchAsync } from "../utils/catchAsync";
-// import { JwtPayload } from "jsonwebtoken";
-// import { prisma } from "../lib/prisma";
+import { catchAsync } from "../utils/catchAsync";
+import { JwtPayload } from "jsonwebtoken";
+import { prisma } from "../lib/prisma";
 
-// declare global {
-//   namespace Express {
-//     interface Request {
-//       user?: {
-//         id: string;
-//         name: string;
-//         email: string;
-//         role: Role;
-//       };
-//     }
-//   }
-// }
+declare global {
+  namespace Express {
+    interface Request {
+      user?: {
+        applicationId: string;
+        contactNumber: string;
+        // role: Role;
+      };
+    }
+  }
+}
 
 // export const auth = (...requiredRoles: Role[]) => {
 //   return catchAsync(async (req: Request, res: Response, next: NextFunction) => {

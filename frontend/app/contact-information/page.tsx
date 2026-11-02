@@ -1,7 +1,7 @@
 import ProductSelectionForm from "@/components/ProductSelectionForm";
 import Steps from "@/components/Steps";
 
-const PersonalInformationPage = async () => {
+const ContactInformationPage = async () => {
     const backendUrl = process.env.BACKEND_URL;
 
     if (!backendUrl) {
@@ -29,21 +29,24 @@ const PersonalInformationPage = async () => {
     return (
         <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
             <div className="max-w-4xl mx-auto flex flex-col items-center">
-                <Steps stepNumber={5} />
+                <Steps stepNumber={6} />
 
                 <div className="w-full rounded-3xl shadow-xl border border-gray-100 overflow-hidden transition-all duration-300 hover:shadow-2xl">
                     <div className="bg-linear-to-r from-emerald-300 to-teal-900 px-6 py-4 sm:px-10 text-white text-center sm:text-left flex flex-col sm:flex-row justify-center items-center gap-4">
                         <div className="flex flex-col justify-center items-center">
                             <h1 className="text-2xl sm:text-2xl font-bold mt-1">
-                                Account Type
+                                Contact Information
                             </h1>
                         </div>
                     </div>
 
-                    <div className="my-5">
-                        <p className="mb-5 text-sm text-gray-500 sm:text-base text-center">
-                            Select your account type based on simplified or regular plan.
+                    <div className="my-5 mx-3">
+                        <p className="text-sm gap-3 sm:text-base font-bold">
+                            Permanent Address
                         </p>
+                        <div className="border-2 border-dashed border-emerald-600 rounded-lg p-2 my-2">
+                            <p>hiiiii</p>
+                        </div>
 
                         <ProductSelectionForm branch={result?.data} />
                     </div>
@@ -53,4 +56,4 @@ const PersonalInformationPage = async () => {
     );
 };
 
-export default PersonalInformationPage;
+export default ContactInformationPage;

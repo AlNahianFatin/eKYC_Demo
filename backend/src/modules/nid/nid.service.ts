@@ -14,6 +14,8 @@ import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError";
+import { jwtUtils } from "../../utils/jwt";
+import { SignOptions } from "jsonwebtoken";
 
 function extractFields(text: string): OcrFields {
   const parsed = parseNidText(text);
@@ -453,36 +455,36 @@ async function createNidRecord(number: string, payload: NidUploadRequest) {
     country: user.country,
   };
 
-  const response: BangladeshNidMockResponse = {
-    success: true,
-    code: 200,
-    message: "Demo NID lookup completed",
-    data: {
-      requestId: applicationId,
-      verified: true,
-      status: "VERIFIED_DEMO",
-      source: "LOCAL_MOCK_DATABASE",
-      person: {
-        nameEn: fields.nameEn ?? null,
-        // nameBn: fields.nameBn ?? null,
-        // nationalId: nidNumber,
-        dateOfBirth: fields.dateOfBirth ? new Date(fields.dateOfBirth) : null,
-        // fatherName: fields.fatherName ?? null,
-        // motherName: fields.motherName ?? null,
-        photo: user.photo,
-        presentAddress: userPresentAddress ?? null,
-        permanentAddress: userPermanentAddress ?? null,
-        // nidPhoto: {
-        //   userNidFrontImage: {
-        //     frontNidImagePublicId: nidFrontImageUploadResult.public_id,
-        //     frontNidImage: nidFrontImageUploadResult.secure_url,
-        //   },
-        //   userNidBackImage: {
-        //     backNidImagePublicId: nidBackImageUploadResult.public_id,
-        //     backNidImage: nidBackImageUploadResult.secure_url,
-        //   },
-        // },
-      },
+  const governmentResponse: BangladeshNidMockResponse = {
+    // success: true,
+    // code: 200,
+    // message: "Demo NID lookup completed",
+    // data: {
+    verified: true,
+    status: "VERIFIED_DEMO",
+    source: "LOCAL_MOCK_DATABASE",
+    // applicationId,
+    person: {
+      nameEn: fields.nameEn ?? null,
+      // nameBn: fields.nameBn ?? null,
+      // nationalId: nidNumber,
+      dateOfBirth: fields.dateOfBirth ? new Date(fields.dateOfBirth) : null,
+      // fatherName: fields.fatherName ?? null,
+      // motherName: fields.motherName ?? null,
+      photo: user.photo,
+      presentAddress: userPresentAddress ?? null,
+      permanentAddress: userPermanentAddress ?? null,
+      // nidPhoto: {
+      //   userNidFrontImage: {
+      //     frontNidImagePublicId: nidFrontImageUploadResult.public_id,
+      //     frontNidImage: nidFrontImageUploadResult.secure_url,
+      //   },
+      //   userNidBackImage: {
+      //     backNidImagePublicId: nidBackImageUploadResult.public_id,
+      //     backNidImage: nidBackImageUploadResult.secure_url,
+      //   },
+      // },
+      // },
     },
   };
 
@@ -515,7 +517,7 @@ async function createNidRecord(number: string, payload: NidUploadRequest) {
       backNidImagePublicId: nidBackImageUploadResult.public_id ?? null,
       backNidImage: nidBackImageUploadResult.secure_url ?? null,
       ocrText,
-      mockApiResponse: JSON.stringify(response),
+      mockApiResponse: JSON.stringify(governmentResponse),
       nationalId: user.nationalId,
     },
     select: { id: true, createdAt: true },
@@ -530,11 +532,33 @@ async function createNidRecord(number: string, payload: NidUploadRequest) {
       "\nrawText:\n",
       ocrText,
       "\nMock response: ",
-      response,
+      governmentResponse,
     );
 
+  const jwtPayload = {
+    applicationId,
+    contactNumber: number,
+    // name: user.name,
+    // email: user.email,
+    // role: user.role,
+  };
+
+  const accessToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_access_secret as string,
+    config.jwt_access_expires_in as SignOptions,
+  );
+
+  const refreshToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_refresh_secret as string,
+    config.jwt_refresh_expires_in as SignOptions,
+  );
+
+  // return { accessToken, refreshToken };
+
   // return { application, ocr: fields, rawText: ocrText, response };
-  return response;
+  return { governmentResponse, applicationId, accessToken, refreshToken };
 }
 
 async function getNidRecord(id: string) {

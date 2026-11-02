@@ -59,18 +59,31 @@ async function uploadNidImages(
       backImage,
     };
 
-    const result = await nidService.createNidRecord(
-      number,
-      payload as unknown as NidUploadRequest,
-    );
+    const { governmentResponse, applicationId, accessToken, refreshToken } =
+      await nidService.createNidRecord(
+        number,
+        payload as unknown as NidUploadRequest,
+      );
 
-    res.status(httpStatus.CREATED).json({
+    res.cookie("accessToken", accessToken, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "none",
+      maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
+    });
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "none",
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+    });
+
+    res.status(httpStatus.OK).json({
       success: true,
       message: "NID images verified successfully",
       data: {
-        ...result.data,
-        id: result.data.requestId,
-        applicationId: result.data.requestId,
+        applicationId,
+        governmentResponse,
       },
     });
   } catch (error) {
