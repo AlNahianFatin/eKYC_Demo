@@ -12,12 +12,9 @@ import { FaUpload } from "react-icons/fa";
 import { toast } from "sonner";
 import CameraCapture from "@/components/CameraCapture";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
+import { NidUploadAction } from "@/app/_actions/NidUploadAction";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
-
-const BACKEND_URL = (
-    process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000/api/v1"
-).replace(/\/$/, "");
 
 const ALLOWED_IMAGE_TYPES = new Set([
     "image/jpg",
@@ -44,8 +41,11 @@ const NidForm = ({ number }: NidFormProps) => {
     const [backPreview, setBackPreview] = useState("");
 
     const [error, setError] = useState("");
-    const [loading, setLoading] = useState(false);
+
     const [success, setSuccess] = useState("");
+
+    // const [pending, startTransition] = useTransition();
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
         if (!number) {
@@ -78,6 +78,64 @@ const NidForm = ({ number }: NidFormProps) => {
 
         return () => URL.revokeObjectURL(previewUrl);
     }, [backImage]);
+
+
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+
+        setError("");
+        setSuccess("");
+
+        if (!number?.trim()) {
+            setError("Please enter a valid phone number.");
+            return;
+        }
+
+        if (!frontImage || !backImage) {
+            setError("Please upload both sides of your NID card.");
+            return;
+        }
+
+        setLoading(true);
+
+        const formData = new FormData();
+
+        formData.append("frontImage", frontImage);
+        formData.append("backImage", backImage);
+
+        // startTransition(async () => {
+        try {
+            const result = await NidUploadAction(number, formData);
+
+            if (!result.success) {
+                setError(result.message);
+                toast.error(result.message);
+                return;
+            }
+
+            // Browser-only storage: never use this inside a Server Action.
+            sessionStorage.setItem("ekyc:nid-uploaded", "1");
+            sessionStorage.setItem(
+                "ekyc:nid-application-id",
+                result?.data?.applicationId as string,
+            );
+
+            setSuccess(result.message);
+            toast.success(result.message);
+
+            router.push("/liveliness");
+        } catch (error: unknown) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : "Something went wrong. Please try again.";
+
+            setError(message);
+            toast.error(message);
+
+            setLoading(false);
+        }
+    };
 
     const setImage = (side: NidSide, file: File) => {
         if (side === "front") {
@@ -149,82 +207,18 @@ const NidForm = ({ number }: NidFormProps) => {
         setSuccess("");
     };
 
-    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
+    // const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    //     event.preventDefault();
 
-        if (!frontImage || !backImage) {
-            setError("Please upload both sides of your NID card.");
-            return;
-        }
+    //     if (!frontImage || !backImage) {
+    //         setError("Please upload both sides of your NID card.");
+    //         return;
+    //     }
 
-        setLoading(true);
-        setError("");
-        setSuccess("");
-
-        try {
-            const formData = new FormData();
-
-            // These field names must match the backend Multer configuration.
-            formData.append("frontImage", frontImage);
-            formData.append("backImage", backImage);
-
-            const response = await fetch(
-                `${BACKEND_URL}/nid/upload/${number}`,
-                {
-                    method: "POST",
-                    body: formData,
-                },
-            );
-
-            const payload = await response.json().catch(() => null);
-
-            if (!response.ok) {
-                throw new Error(
-                    payload?.message || "Failed to upload NID images.",
-                );
-            }
-
-            const recordId =
-                payload?.data?.id ?? payload?.data?.requestId;
-
-            const applicationId =
-                payload?.data?.applicationId ??
-                payload?.data?.requestId;
-
-            if (!recordId || !applicationId) {
-                throw new Error(
-                    "Upload succeeded, but the server did not return the expected identifiers. Check the backend response.",
-                );
-            }
-
-            sessionStorage.setItem("ekyc:nid-uploaded", "1");
-            sessionStorage.setItem(
-                "ekyc:nid-record-id",
-                String(recordId),
-            );
-            sessionStorage.setItem(
-                "ekyc:nid-application-id",
-                String(applicationId),
-            );
-
-            toast.success("NID images uploaded");
-            setSuccess("Your NID images have been uploaded successfully.");
-
-            router.push("/liveliness");
-        } catch (err) {
-            toast.error("NID images upload failed");
-
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : "Something went wrong. Please try again.",
-            );
-
-            setLoading(false);
-        } finally {
-            // setLoading(false);
-        }
-    };
+    //     setLoading(true);
+    //     setError("");
+    //     setSuccess("");
+    // };
 
     const renderUploadCard = (
         side: NidSide,
@@ -346,18 +340,18 @@ const NidForm = ({ number }: NidFormProps) => {
                     <div className="mt-7">
                         <button
                             type="submit"
-                            disabled={
-                                loading || !frontImage || !backImage
+                            disabled={loading || !frontImage || !backImage
                             }
                             className="w-full rounded-xl bg-emerald-600 px-6 py-3.5 text-center text-md font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:scale-[1.02] hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-400 disabled:shadow-gray-400/50 disabled:hover:scale-100 flex justify-center hover:cursor-pointer"
                         >
-                            {
-                                loading ? (
-                                    <span className="flex gap-3">
-                                        <AiOutlineLoading3Quarters className="size-5 animate-spin" />Uploading...
-                                    </span>
-                                ) : "Upload"
-                            }
+                            {loading ? (
+                                <span className="flex items-center gap-3">
+                                    <AiOutlineLoading3Quarters className="size-5 animate-spin" />
+                                    Uploading...
+                                </span>
+                            ) : (
+                                "Upload"
+                            )}
                         </button>
                     </div>
 
