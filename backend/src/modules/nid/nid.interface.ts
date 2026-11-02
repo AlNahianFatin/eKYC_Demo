@@ -1,5 +1,3 @@
-import type { Request } from "express";
-
 export interface NidUploadRequest {
   applicationId?: string;
   frontImage: Express.Multer.File;

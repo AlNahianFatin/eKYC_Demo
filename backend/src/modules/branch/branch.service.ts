@@ -1,5 +1,7 @@
 import { prisma } from "../../lib/prisma";
+import { AppError } from "../../utils/AppError";
 import { CreateBranchPayload } from "./branch.interface";
+import httpStatus from "http-status";
 
 const getAllBranches = async () => {
   const branches = await prisma.branch.findMany();
@@ -8,7 +10,7 @@ const getAllBranches = async () => {
 };
 
 const createBranch = async (payload: CreateBranchPayload) => {
-  if (!payload) throw new Error("Please enter all the necessary fields first!");
+  if (!payload) throw new AppError(httpStatus.BAD_REQUEST, "Please enter all the necessary fields first!");
 
   const branch = await prisma.branch.create({
     data: { ...payload },
