@@ -1,5 +1,6 @@
 {
-  "name": "frontend",
+  "name": "eKYC_Demo_Frontend",
+  "author": "Al Nahian Fatin",
   "version": "0.1.0",
   "private": true,
   "scripts": {

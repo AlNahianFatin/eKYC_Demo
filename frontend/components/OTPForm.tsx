@@ -10,10 +10,10 @@ import { useRouter } from "next/navigation";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 
 interface OTPFormProps {
-  number: string;
+  contactNumber: string;
 }
 
-const OTPForm = ({ number }: OTPFormProps) => {
+const OTPForm = ({ contactNumber }: OTPFormProps) => {
   const router = useRouter();
 
   const [timeLeft, setTimeLeft] = useState(180);
@@ -22,19 +22,19 @@ const OTPForm = ({ number }: OTPFormProps) => {
 
   const [loading, setLoading] = useState(false);
 
-  const maskedNumber =
-    number.length > 3
-      ? number.slice(0, 3) +
-      "*".repeat(Math.max(0, number.length - 6)) +
-      number.slice(-3)
-      : number;
+  const maskedContactNumber =
+    contactNumber.length > 3
+      ? contactNumber.slice(0, 3) +
+      "*".repeat(Math.max(0, contactNumber.length - 6)) +
+      contactNumber.slice(-3)
+      : contactNumber;
 
   useEffect(() => {
-    // if (!number) {
-    //   toast.error("Please enter valid phone number to continue!");
-    //   router.push("/create-account");
-    //   return;
-    // }
+    if (!contactNumber) {
+      toast.error("Please enter valid phone number to continue!");
+      router.push("/create-account");
+      return;
+    }
 
     if (timeLeft <= 0)
       return;
@@ -44,7 +44,7 @@ const OTPForm = ({ number }: OTPFormProps) => {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [timeLeft]);
+  }, [timeLeft, contactNumber, router]);
 
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
@@ -76,13 +76,14 @@ const OTPForm = ({ number }: OTPFormProps) => {
     // Demo only: this does not verify the OTP with a server.
     toast.success("OTP verified");
 
-    router.push(`/upload-nid?number=${encodeURIComponent(number)}`);
+    router.push(`/upload-nid`);
+    // router.push(`/upload-nid?number=${encodeURIComponent(contactNumber)}`);
   };
 
   return (
     <div className="m-120 flex flex-col items-center justify-center sm:m-5">
       <p className="text-center text-sm text-gray-500 sm:text-base">
-        We have sent a 6-digit OTP to +88 {maskedNumber}
+        We have sent a 6-digit OTP to +88 {maskedContactNumber}
       </p>
 
       <p className="mt-5 text-center text-sm text-gray-500 sm:text-base">
@@ -140,7 +141,7 @@ const OTPForm = ({ number }: OTPFormProps) => {
           </CustomButton>
         </div>
       </form>
-
+      
     </div>
   );
 };

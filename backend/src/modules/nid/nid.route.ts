@@ -4,9 +4,9 @@ import { nidController } from "./nid.controller";
 
 const router = Router();
 
-router.post("/upload/:number", nidUpload, nidController.uploadNidImages);
+router.post("/upload/:applicationId", nidUpload, nidController.uploadNidImages);
 
-router.get("/:id/image/:side", nidController.getNidImage);
+// router.get("/:id/image/:side", nidController.getNidImage);
 
 router.get("/:id", nidController.getNidRecord);
 

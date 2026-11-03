@@ -1,9 +1,9 @@
 {
   "name": "eKYC_Demo_Backend",
+  "author": "Al Nahian Fatin",
   "version": "0.0.1",
   "description": "",
   "license": "ISC",
-  "author": "Al Nahian Fatin",
   "type": "module",
   "main": "dist/server.js",
   "scripts": {

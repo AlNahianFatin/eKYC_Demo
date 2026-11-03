@@ -1,13 +1,38 @@
 import AuthGuard from "@/components/auth/auth-guard";
 import OTPForm from "@/components/OTPForm";
 import Steps from "@/components/Steps";
+import { decodeToken, verifyToken } from "@/utils/jwt";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
-interface VerifyAccountPageProps {
-  searchParams: Promise<{ number?: string }>;
-}
+const VerifyAccountPage = async () => {
+  const cookieStore = await cookies();
+  const accessToken = cookieStore.get("accessToken")?.value;
 
-const VerifyAccountPage = async ({ searchParams }: VerifyAccountPageProps) => {
-  const { number = "" } = await searchParams;
+  if (!accessToken) {
+    redirect(
+      "/create-account?notice=Please%20complete%20the%20account%20opening%20process%20step%20by%20step",
+    );
+  }
+
+  const result = await verifyToken(accessToken);
+
+  if (!result.success) {
+    redirect(
+      "/create-account?notice=Invalid%20token.%20Please%20start%20start%20the%20account%20opening%20process%20from%20the%20beginning",
+    );
+  }
+
+  const decodedUser = await decodeToken(accessToken);
+
+  if (!decodedUser.success) {
+    redirect(
+      "/create-account?notice=Invalid%20token.%20Please%20start%20start%20the%20account%20opening%20process%20from%20the%20beginning",
+    );
+
+  }
+
+  const { contactNumber } = decodedUser.data;
 
   return (
     <AuthGuard>
@@ -24,7 +49,7 @@ const VerifyAccountPage = async ({ searchParams }: VerifyAccountPageProps) => {
               </div>
             </div>
 
-            <OTPForm number={number} />
+            <OTPForm contactNumber={contactNumber} />
 
             <div className="flex flex-col items-center justify-center m-5">
               <p className="mt-10">Did not receive the OTP?</p>

@@ -1,9 +1,5 @@
 "use server";
 
-import { cookies } from "next/headers";
-import { isAccessTokenExist } from "@/service/refreshToken";
-// import { toast } from "sonner";
-
 type Address = {
   house: string;
   road: string;
@@ -78,12 +74,12 @@ function validateImage(file: File): string | null {
 }
 
 export const NidUploadAction = async (
-  number: string,
+  applicationId: string,
   formData: FormData,
 ): Promise<NidUploadResponse> => {
-  if (!number?.trim()) {
-    return failure("A valid phone number is required.", 400);
-  }
+  // if (!number?.trim()) {
+  //   return failure("A valid phone number is required.", 400);
+  // }
 
   const frontImage = formData.get("frontImage");
   const backImage = formData.get("backImage");
@@ -104,7 +100,7 @@ export const NidUploadAction = async (
   payload.append("backImage", backImage);
 
   const res = await fetch(
-    `${BACKEND_URL}/nid/upload/${encodeURIComponent(number)}`,
+    `${BACKEND_URL}/nid/upload/${encodeURIComponent(applicationId)}`,
     {
       method: "POST",
       body: payload,
@@ -118,27 +114,27 @@ export const NidUploadAction = async (
     throw new Error(result?.message || "Failed to upload NID images.");
   }
 
-  const cookieStore = await cookies();
+  // const cookieStore = await cookies();
 
-  const applicationId = result?.data?.applicationId ?? null;
+  // const applicationId = result?.data?.applicationId ?? null;
 
-  if (!applicationId) {
-    throw new Error(
-      "Upload succeeded, but the server did not return the expected identifiers. Check the backend response.",
-    );
-  }
+  // if (!applicationId) {
+  //   throw new Error(
+  //     "Upload succeeded, but the server did not return the expected identifiers. Check the backend response.",
+  //   );
+  // }
 
-  cookieStore.set("accessToken", result.data.accessToken, {
-    httpOnly: true,
-    maxAge: 60 * 60 * 24,
-    sameSite: "lax",
-  });
+  // cookieStore.set("accessToken", result.data.accessToken, {
+  //   httpOnly: true,
+  //   maxAge: 60 * 60 * 24,
+  //   sameSite: "lax",
+  // });
 
-  cookieStore.set("refreshToken", result.data.refreshToken, {
-    httpOnly: true,
-    maxAge: 60 * 60 * 24 * 7,
-    sameSite: "lax",
-  });
+  // cookieStore.set("refreshToken", result.data.refreshToken, {
+  //   httpOnly: true,
+  //   maxAge: 60 * 60 * 24 * 7,
+  //   sameSite: "lax",
+  // });
 
   // sessionStorage.setItem("ekyc:nid-uploaded", "1");
 

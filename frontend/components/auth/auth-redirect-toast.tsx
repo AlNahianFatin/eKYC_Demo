@@ -1,8 +1,7 @@
-
 "use client";
 
-import { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { toast } from "sonner";
 
 export default function AuthRedirectToast() {
@@ -17,8 +16,6 @@ export default function AuthRedirectToast() {
 
         toast.error(notice);
 
-        // Remove the notice parameter so it doesn't show again
-        // when the user refreshes the page.
         const params = new URLSearchParams(searchParams.toString());
         params.delete("notice");
 

@@ -26,10 +26,10 @@ const ALLOWED_IMAGE_TYPES = new Set([
 type NidSide = "front" | "back";
 
 interface NidFormProps {
-    number: string;
+    applicationId: string;
 }
 
-const NidForm = ({ number }: NidFormProps) => {
+const NidForm = ({ applicationId }: NidFormProps) => {
     const router = useRouter();
 
     const [cameraSide, setCameraSide] = useState<NidSide | null>(null);
@@ -48,12 +48,12 @@ const NidForm = ({ number }: NidFormProps) => {
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (!number) {
-            toast.error("Please enter valid phone number to continue!");
+        if (!applicationId) {
+            toast.error("Please complete the account opening process step by step");
             router.push("/create-account");
             return;
         }
-    }, [number, router]);
+    }, [applicationId, router]);
 
     useEffect(() => {
         if (!frontImage) {
@@ -86,10 +86,10 @@ const NidForm = ({ number }: NidFormProps) => {
         setError("");
         setSuccess("");
 
-        if (!number?.trim()) {
-            setError("Please enter a valid phone number.");
-            return;
-        }
+        // if (!applicationId?.trim()) {
+        //     setError("Please enter a valid phone number.");
+        //     return;
+        // }
 
         if (!frontImage || !backImage) {
             setError("Please upload both sides of your NID card.");
@@ -105,7 +105,7 @@ const NidForm = ({ number }: NidFormProps) => {
 
         // startTransition(async () => {
         try {
-            const result = await NidUploadAction(number, formData);
+            const result = await NidUploadAction(applicationId, formData);
 
             if (!result.success) {
                 setError(result.message);

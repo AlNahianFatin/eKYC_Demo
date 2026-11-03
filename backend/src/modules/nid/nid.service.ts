@@ -320,9 +320,15 @@ async function isKnownNid(nidNumber: string): Promise<boolean> {
   return record !== null;
 }
 
-async function createNidRecord(number: string, payload: NidUploadRequest) {
-  number = number.trim();
-  const applicationId = payload.applicationId || randomUUID();
+async function createNidRecord(
+  applicationId: string,
+  payload: NidUploadRequest,
+) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
 
   const { front, back } = await withOcrWorker(async (worker) => {
     const frontSide = await readCardSide(worker, payload.frontImage.buffer, {
@@ -375,14 +381,14 @@ async function createNidRecord(number: string, payload: NidUploadRequest) {
 
   const customer = await prisma.application.findUnique({
     where: {
-      contactNumber: number,
+      id: applicationId,
     },
   });
 
-  if (customer)
+  if (!customer)
     throw new AppError(
-      httpStatus.BAD_REQUEST,
-      "You have already applied for an account with us. Please wait for the application to be processed",
+      httpStatus.NOT_FOUND,
+      "Your account could not be found! Please complete the account opening process step by step",
     );
 
   const nidFrontImageUploadResult = await new Promise<UploadApiResponse>(
@@ -488,13 +494,13 @@ async function createNidRecord(number: string, payload: NidUploadRequest) {
     },
   };
 
-  const application = await prisma.application.create({
+  const application = await prisma.application.update({
+    where: { id: applicationId },
     data: {
       id: applicationId,
       nameEn: fields.nameEn ?? null,
       nameBn: fields.nameBn ?? null,
       dateOfBirth: fields.dateOfBirth ? new Date(fields.dateOfBirth) : null,
-      contactNumber: number,
 
       fatherName: fields.fatherName ?? null,
       motherName: fields.motherName ?? null,
@@ -535,30 +541,30 @@ async function createNidRecord(number: string, payload: NidUploadRequest) {
       governmentResponse,
     );
 
-  const jwtPayload = {
-    applicationId,
-    contactNumber: number,
-    // name: user.name,
-    // email: user.email,
-    // role: user.role,
-  };
+  // const jwtPayload = {
+  //   applicationId,
+  //   contactNumber: number,
+  //   // name: user.name,
+  //   // email: user.email,
+  //   // role: user.role,
+  // };
 
-  const accessToken = jwtUtils.createToken(
-    jwtPayload,
-    config.jwt_access_secret as string,
-    config.jwt_access_expires_in as SignOptions,
-  );
+  // const accessToken = jwtUtils.createToken(
+  //   jwtPayload,
+  //   config.jwt_access_secret as string,
+  //   config.jwt_access_expires_in as SignOptions,
+  // );
 
-  const refreshToken = jwtUtils.createToken(
-    jwtPayload,
-    config.jwt_refresh_secret as string,
-    config.jwt_refresh_expires_in as SignOptions,
-  );
+  // const refreshToken = jwtUtils.createToken(
+  //   jwtPayload,
+  //   config.jwt_refresh_secret as string,
+  //   config.jwt_refresh_expires_in as SignOptions,
+  // );
 
   // return { accessToken, refreshToken };
 
   // return { application, ocr: fields, rawText: ocrText, response };
-  return { governmentResponse, applicationId, accessToken, refreshToken };
+  return { governmentResponse, applicationId };
 }
 
 async function getNidRecord(id: string) {
@@ -579,18 +585,18 @@ async function getNidRecord(id: string) {
   return record;
 }
 
-async function getNidImage(id: string, side: "front" | "back") {
-  return prisma.application.findUnique({
-    where: { id },
-    select:
-      side === "front"
-        ? { frontNidImage: true, frontMimeType: true, frontFileName: true }
-        : { backNidImage: true, backMimeType: true, backFileName: true },
-  });
-}
+// async function getNidImage(id: string, side: "front" | "back") {
+//   return prisma.application.findUnique({
+//     where: { id },
+//     select:
+//       side === "front"
+//         ? { frontNidImage: true, frontMimeType: true, frontFileName: true }
+//         : { backNidImage: true, backMimeType: true, backFileName: true },
+//   });
+// }
 
 export const nidService = {
   createNidRecord,
   getNidRecord,
-  getNidImage,
+  // getNidImage,
 };

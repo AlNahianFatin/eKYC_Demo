@@ -1,20 +1,10 @@
 import AuthGuard from "@/components/auth/auth-guard";
-import AuthRedirectToast from "@/components/auth/auth-redirect-toast";
 import MobileNumberForm from "@/components/MobileNumberForm";
 import Steps from "@/components/Steps";
-import { Suspense } from "react";
-import { AiOutlineLoading3Quarters } from "react-icons/ai";
 
 const createAccountPage = () => {
   return (
-    <>
-      <Suspense fallback={<span className="flex items-center gap-3">
-        <AiOutlineLoading3Quarters className="size-5 animate-spin" />
-        Loading...
-      </span>}>
-        <AuthRedirectToast />
-      </Suspense>
-
+    <AuthGuard>
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto flex flex-col items-center">
           <Steps stepNumber={1} />
@@ -31,7 +21,7 @@ const createAccountPage = () => {
           </div>
         </div>
       </div>
-    </>
+    </AuthGuard>
   );
 };
 

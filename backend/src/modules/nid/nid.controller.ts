@@ -11,7 +11,7 @@ async function uploadNidImages(
   next: NextFunction,
 ) {
   try {
-    const number = req.params.number as string;
+    const applicationId = req.params.applicationId as string;
     const body = nidUploadBodySchema.safeParse(req.body);
 
     if (!body.success) {
@@ -54,28 +54,14 @@ async function uploadNidImages(
     }
 
     const payload = {
-      applicationId: body.data.applicationId ?? undefined,
       frontImage,
       backImage,
     };
 
     const result = await nidService.createNidRecord(
-      number,
+      applicationId,
       payload as unknown as NidUploadRequest,
     );
-
-    res.cookie("accessToken", result.accessToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "none",
-      maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
-    });
-    res.cookie("refreshToken", result.refreshToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "none",
-      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-    });
 
     res.status(httpStatus.OK).json({
       success: true,
@@ -121,53 +107,53 @@ async function getNidRecord(req: Request, res: Response, next: NextFunction) {
   }
 }
 
-async function getNidImage(req: Request, res: Response, next: NextFunction) {
-  try {
-    const parsed = nidRecordIdSchema.safeParse(req.params);
-    const side = req.params.side;
+// async function getNidImage(req: Request, res: Response, next: NextFunction) {
+//   try {
+//     const parsed = nidRecordIdSchema.safeParse(req.params);
+//     const side = req.params.side;
 
-    if (!parsed.success || (side !== "front" && side !== "back")) {
-      res.status(httpStatus.BAD_REQUEST).json({
-        success: false,
-        message: "Invalid record id or image side",
-      });
-      return;
-    }
+//     if (!parsed.success || (side !== "front" && side !== "back")) {
+//       res.status(httpStatus.BAD_REQUEST).json({
+//         success: false,
+//         message: "Invalid record id or image side",
+//       });
+//       return;
+//     }
 
-    const image = await nidService.getNidImage(parsed.data.id, side);
+//     const image = await nidService.getNidImage(parsed.data.id, side);
 
-    if (!image) {
-      res.status(httpStatus.NOT_FOUND).json({
-        success: false,
-        message: "NID record not found",
-      });
-      return;
-    }
+//     if (!image) {
+//       res.status(httpStatus.NOT_FOUND).json({
+//         success: false,
+//         message: "NID record not found",
+//       });
+//       return;
+//     }
 
-    const isFront = side === "front";
+//     const isFront = side === "front";
 
-    const bytes = isFront ? image.frontNidImage : image.backNidImage;
+//     const bytes = isFront ? image.frontNidImage : image.backNidImage;
 
-    const mimeType = isFront ? image.frontMimeType : image.backMimeType;
+//     const mimeType = isFront ? image.frontMimeType : image.backMimeType;
 
-    const filename: string = String(
-      isFront ? image.frontFileName : image.backFileName,
-    );
+//     const filename: string = String(
+//       isFront ? image.frontFileName : image.backFileName,
+//     );
 
-    const safeFilename = filename.replace(/["\\]/g, "_");
+//     const safeFilename = filename.replace(/["\\]/g, "_");
 
-    res.setHeader("Content-Type", mimeType);
-    res.setHeader("Content-Disposition", `inline; filename="${safeFilename}"`);
-    res.setHeader("Cache-Control", "no-store");
+//     res.setHeader("Content-Type", mimeType);
+//     res.setHeader("Content-Disposition", `inline; filename="${safeFilename}"`);
+//     res.setHeader("Cache-Control", "no-store");
 
-    res.send(Buffer.from(bytes));
-  } catch (error) {
-    next(error);
-  }
-}
+//     res.send(Buffer.from(bytes));
+//   } catch (error) {
+//     next(error);
+//   }
+// }
 
 export const nidController = {
-  getNidImage,
-  getNidRecord,
   uploadNidImages,
+  getNidRecord,
+  // getNidImage,
 };

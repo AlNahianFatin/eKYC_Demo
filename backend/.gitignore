@@ -17,8 +17,6 @@ generated
 
 *.zip
 
-package-lock.json
-
 .agents
 .claude
 .windsurf

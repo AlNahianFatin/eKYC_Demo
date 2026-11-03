@@ -1,57 +1,15 @@
-// "use server";
-
-// import jwt, { type JwtPayload } from "jsonwebtoken";
-
-// export async function verifyToken(token: string, secret: string) {
-//   try {
-//     const verifiedToken = jwt.verify(token, secret);
-
-//     return {
-//       success: true,
-//       data: verifiedToken,
-//     };
-//     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-//   } catch (error: any) {
-//     console.log("Token verification failed: ", error);
-//     return {
-//       success: false,
-//       error: error.message,
-//     };
-//   }
-// }
-
-// export async function decodeToken(token: string) {
-//   try {
-//     const decodedToken = jwt.decode(token) as JwtPayload | null;
-
-//     if (!decodedToken) {
-//       return {
-//         success: false,
-//         error: "Invalid token",
-//       };
-//     }
-
-//     return {
-//       success: true,
-//       data: decodedToken,
-//     };
-//   } catch (error: any) {
-//     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-//     return {
-//       success: false,
-//       error: error.message,
-//     };
-//   }
-// }
-
-"use server";
-
 import jwt, { type JwtPayload } from "jsonwebtoken";
+import { redirect } from "next/navigation";
+
+export interface AccessTokenPayload extends JwtPayload {
+  applicationId: string;
+  contactNumber: string;
+}
 
 type TokenResult =
   | {
       success: true;
-      data: string | JwtPayload;
+      data: AccessTokenPayload;
     }
   | {
       success: false;
@@ -64,19 +22,46 @@ function getErrorMessage(error: unknown): string {
     : "An unknown token error occurred.";
 }
 
-export async function verifyToken(
-  token: string,
-  secret: string,
-): Promise<TokenResult> {
+function isAccessTokenPayload(
+  payload: string | JwtPayload | null,
+): payload is AccessTokenPayload {
+  return (
+    typeof payload === "object" &&
+    payload !== null &&
+    typeof payload.applicationId === "string" &&
+    typeof payload.contactNumber === "string"
+  );
+}
+
+export async function verifyToken(token: string): Promise<TokenResult> {
   try {
-    if (!token || !secret) {
-      return {
-        success: false,
-        error: "Token and secret are required.",
-      };
+    if (!token) {
+      redirect(
+        "/create-account?notice=Please%20complete%20the%20account%20opening%20process%20step%20by%20step",
+      );
     }
 
-    const verifiedToken = jwt.verify(token, secret);
+    const accessSecret = process.env.JWT_ACCESS_SECRET;
+
+    if (!accessSecret) {
+      redirect(
+        "/create-account?notice=JWT_ACCESS_SECRET%20is%20missing%20from%20the%20environment%20variable.%20Please%20contact%20the%20authority%20and%20try%20again%20later",
+      );
+    }
+
+    if (!accessSecret) {
+      redirect(
+        "/create-account?notice=JWT_ACCESS_SECRET%20is%20missing%20from%20the%20environment%20variable.%20Please%20contact%20the%20authority%20and%20try%20again%20later",
+      );
+    }
+
+    const verifiedToken = jwt.verify(token, accessSecret);
+
+    if (!isAccessTokenPayload(verifiedToken)) {
+      redirect(
+        "/create-account?notice=Invalid%20token.%20Please%20start%20start%20the%20account%20opening%20process%20from%20the%20beginning",
+      );
+    }
 
     return {
       success: true,
@@ -94,19 +79,20 @@ export async function verifyToken(
 
 export async function decodeToken(token: string): Promise<TokenResult> {
   try {
-    if (!token) {
-      return {
-        success: false,
-        error: "Token is required.",
-      };
-    }
+    const verify = await verifyToken(token);
 
-    const decodedToken = jwt.decode(token);
-
-    if (!decodedToken) {
+    if (!verify.success)
       return {
         success: false,
         error: "Invalid token.",
+      };
+
+    const decodedToken = jwt.decode(token);
+
+    if (!isAccessTokenPayload(decodedToken)) {
+      return {
+        success: false,
+        error: "Invalid token payload.",
       };
     }
 

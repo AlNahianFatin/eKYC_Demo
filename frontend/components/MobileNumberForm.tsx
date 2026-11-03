@@ -42,13 +42,6 @@ const MobileNumberForm = () => {
     setLoading(true);
 
     try {
-      // const formData = new FormData();
-
-      // formData.append("contactNumber", number.trim());
-      // console.log(formData)
-
-      // const result = await ContactNumberAction(formData);
-
       const result = await ContactNumberAction(number.trim());
 
       if (!result.success) {
@@ -59,7 +52,8 @@ const MobileNumberForm = () => {
 
       toast.success("OTP sent");
 
-      router.push(`/verify-account?number=${encodeURIComponent(number)}`);
+      router.push(`/verify-account`);
+      // router.push(`/verify-account?number=${encodeURIComponent(number)}`);
     }
     catch (error: unknown) {
       const message =
@@ -94,8 +88,18 @@ const MobileNumberForm = () => {
               setNumber(value.trim());
               setNumberError("");
 
+              if (value.length >= 1 && !value.startsWith("0")) {
+                setNumberError("Mobile number must start with 0");
+                return;
+              }
+
               if (value.length >= 2 && !value.startsWith("01")) {
                 setNumberError("Mobile number must start with 01");
+                return;
+              }
+
+              if (value.length >= 3 && (value.startsWith("010") || value.startsWith("011") || value.startsWith("012"))) {
+                setNumberError("Please provide a valid Bangladeshi mobile number");
                 return;
               }
             }}>
@@ -117,10 +121,10 @@ const MobileNumberForm = () => {
               </InputOTPGroup>
             </InputOTP>
           </div>
-          <p className="text-end mt-5 text-gray-500">{number.length}/11</p>
+          <p className="text-end text-gray-500 text-lg">{number.length}/11</p>
         </div>
         {numberError && (
-          <p className="text-red-600 text-center">{numberError}</p>
+          <p className="text-red-600 text-center mb-5">{numberError}</p>
         )}
 
         <div className="flex justify-center">
