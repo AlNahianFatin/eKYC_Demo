@@ -30,11 +30,11 @@ const OTPForm = ({ number }: OTPFormProps) => {
       : number;
 
   useEffect(() => {
-    if (!number) {
-      toast.error("Please enter valid phone number to continue!");
-      router.push("/create-account");
-      return;
-    }
+    // if (!number) {
+    //   toast.error("Please enter valid phone number to continue!");
+    //   router.push("/create-account");
+    //   return;
+    // }
 
     if (timeLeft <= 0)
       return;
@@ -44,7 +44,7 @@ const OTPForm = ({ number }: OTPFormProps) => {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [timeLeft, number, router]);
+  }, [timeLeft]);
 
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
@@ -140,7 +140,7 @@ const OTPForm = ({ number }: OTPFormProps) => {
           </CustomButton>
         </div>
       </form>
-      
+
     </div>
   );
 };

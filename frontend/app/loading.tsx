@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/empty";
 import { Spinner } from "@/components/ui/spinner";
 
-const loading = () => {
+const Loading = () => {
   return (
     <div className="flex min-h-[calc(100vh-10rem)] w-full items-center justify-center">
       <Empty className="w-full">
@@ -31,4 +31,4 @@ const loading = () => {
   );
 };
 
-export default loading;
+export default Loading;
