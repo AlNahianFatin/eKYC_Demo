@@ -15,7 +15,7 @@ import { cloudinary } from "../../lib/cloudinary";
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError";
 import { jwtUtils } from "../../utils/jwt";
-import { SignOptions } from "jsonwebtoken";
+import type { SignOptions } from "jsonwebtoken";
 
 function extractFields(text: string): OcrFields {
   const parsed = parseNidText(text);
@@ -381,7 +381,7 @@ async function createNidRecord(number: string, payload: NidUploadRequest) {
 
   if (customer)
     throw new AppError(
-      httpStatus.NOT_ACCEPTABLE,
+      httpStatus.BAD_REQUEST,
       "You have already applied for an account with us. Please wait for the application to be processed",
     );
 

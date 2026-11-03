@@ -128,7 +128,7 @@ const NidForm = ({ number }: NidFormProps) => {
             const message =
                 error instanceof Error
                     ? error.message
-                    : "Something went wrong. Please try again.";
+                    : "Something went wrong. Please try again later";
 
             setError(message);
             toast.error(message);
@@ -206,19 +206,6 @@ const NidForm = ({ number }: NidFormProps) => {
         setError("");
         setSuccess("");
     };
-
-    // const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    //     event.preventDefault();
-
-    //     if (!frontImage || !backImage) {
-    //         setError("Please upload both sides of your NID card.");
-    //         return;
-    //     }
-
-    //     setLoading(true);
-    //     setError("");
-    //     setSuccess("");
-    // };
 
     const renderUploadCard = (
         side: NidSide,

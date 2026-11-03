@@ -19,20 +19,20 @@ model application {
     permanentDistrict   String?
 
     country               String? @default("Bangladesh")
-    frontNidImage         String
+    frontNidImage         String?
     // frontMimeType   String
-    frontNidImagePublicId String
-    backNidImage          String
+    frontNidImagePublicId String?
+    backNidImage          String?
     // backMimeType    String
-    backNidImagePublicId  String
-    ocrText               String
-    mockApiResponse       String
+    backNidImagePublicId  String?
+    ocrText               String?
+    mockApiResponse       String?
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
-    nationalId String
-    nid        nidRecord @relation(fields: [nationalId], references: [nationalId], onDelete: Cascade, onUpdate: Cascade)
+    nationalId String?
+    nid        nidRecord? @relation(fields: [nationalId], references: [nationalId], onDelete: Cascade, onUpdate: Cascade)
 
     @@index([nationalId])
     @@index([createdAt])

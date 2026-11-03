@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FaArrowRight } from "react-icons/fa";
-import { Button } from "../components/CustomButton";
+import { CustomButton } from "../components/CustomButton";
 
 export default function Home() {
   return (
@@ -152,11 +152,11 @@ export default function Home() {
             {/* CTA Action */}
             <div className="flex flex-col sm:flex-row justify-center pt-2 border-t border-gray-300">
               <Link href="./create-account" className="w-full sm:w-auto">
-                <Button
+                <CustomButton
                   text="Let's Get Started"
                   postChildren={<FaArrowRight className="w-4 h-4" />}
                   className="gap-4"
-                ></Button>
+                ></CustomButton>
               </Link>
             </div>
           </div>

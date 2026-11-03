@@ -9,6 +9,7 @@ import config from "./config";
 import { prisma } from "./lib/prisma";
 import { notFound } from "./middlewares/notFound";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler";
+import { contactNumberRoutes } from "./modules/contactNumber/contactNumber.route";
 import { nidRoutes } from "./modules/nid/nid.route";
 import { adminRoutes } from "./modules/admin/admin.route";
 import { branchRoutes } from "./modules/branch/branch.route";
@@ -38,7 +39,6 @@ app.get("/", (req: Request, res: Response) => {
   res.send(`Welcome to the eKYC Demo Backend!`);
 });
 
-// Database health check: confirms the Turso connection works.
 app.get("/health/db", async (req: Request, res: Response) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -49,6 +49,7 @@ app.get("/health/db", async (req: Request, res: Response) => {
   }
 });
 
+app.use("/api/v1/contactNumber", contactNumberRoutes);
 app.use("/api/v1/nid", nidRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/branch", branchRoutes);

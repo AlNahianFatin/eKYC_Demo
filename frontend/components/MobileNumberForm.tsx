@@ -8,6 +8,7 @@ import { CustomButton } from "./CustomButton";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "./ui/input-otp";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
+import { ContactNumberAction } from "@/app/_actions/ContactNumberAction";
 
 const MobileNumberForm = () => {
   const router = useRouter();
@@ -19,7 +20,7 @@ const MobileNumberForm = () => {
 
   const isNumberValid = /^01\d{9}$/.test(number);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!number) {
@@ -40,9 +41,37 @@ const MobileNumberForm = () => {
 
     setLoading(true);
 
-    toast.success("OTP sent");
+    try {
+      // const formData = new FormData();
 
-    router.push(`/verify-account?number=${encodeURIComponent(number)}`);
+      // formData.append("contactNumber", number.trim());
+      // console.log(formData)
+
+      // const result = await ContactNumberAction(formData);
+
+      const result = await ContactNumberAction(number.trim());
+
+      if (!result.success) {
+        setNumberError(result.message);
+        toast.error(result.message);
+        return;
+      }
+
+      toast.success("OTP sent");
+
+      router.push(`/verify-account?number=${encodeURIComponent(number)}`);
+    }
+    catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again later";
+
+      setNumberError(message);
+      toast.error(message);
+
+      setLoading(false);
+    }
   };
 
   return (
@@ -62,10 +91,10 @@ const MobileNumberForm = () => {
             <p className="text-gray-50">+88</p>
 
             <InputOTP maxLength={11} pattern={REGEXP_ONLY_DIGITS} value={number} onChange={(value) => {
-              setNumber(value);
+              setNumber(value.trim());
               setNumberError("");
 
-              if (number.length > 0 && !number.startsWith("01")) {
+              if (value.length >= 2 && !value.startsWith("01")) {
                 setNumberError("Mobile number must start with 01");
                 return;
               }
