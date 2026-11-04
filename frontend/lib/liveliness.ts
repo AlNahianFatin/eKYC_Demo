@@ -1,106 +1,104 @@
-export type ChallengeType =
-    | "blink"
-    | "turn_left"
-    | "turn_right"
-    | "smile"
-    | "open_mouth";
+export type ChallengeType = "blink" | "turn_left" | "turn_right";
+// | "smile"
+// | "open_mouth";
 
 export const ALL_CHALLENGES: readonly ChallengeType[] = [
-    "blink",
-    "turn_left",
-    "turn_right",
-    "smile",
-    "open_mouth",
+  "blink",
+  "turn_left",
+  "turn_right",
+  // "smile",
+  // "open_mouth",
 ];
 
 export const CHALLENGE_PROMPTS: Record<ChallengeType, string> = {
-    blink: "Blink your eyes",
-    turn_left: "Turn your head to the left",
-    turn_right: "Turn your head to the right",
-    smile: "Smile",
-    open_mouth: "Open your mouth",
+  blink: "Blink your eyes",
+  turn_left: "Turn your head to the left",
+  turn_right: "Turn your head to the right",
+  // smile: "Smile",
+  // open_mouth: "Open your mouth",
 };
 
 export const LIVELINESS_CONFIG = {
-    challengeCount: 3,
-    maxAttempts: 3,
-    challengeTimeoutMs: 8000,
-    alignHoldMs: 800,
-    neutralHoldMs: 300,
-    faceLostResetMs: 2000,
-    multiFaceFailMs: 1000,
-    faceSize: { min: 0.35, max: 0.85 },
-    centerTolerance: { x: 0.14, y: 0.16 },
-    minBrightness: 50,
-    blink: { closed: 0.55, open: 0.25 },
-    smile: { on: 0.55, off: 0.3, holdMs: 300 },
-    jawOpen: { on: 0.5, off: 0.2, holdMs: 300 },
-    turn: { on: 0.16, neutral: 0.07, holdMs: 250 },
+  challengeCount: 3,
+  maxAttempts: 3,
+  challengeTimeoutMs: 8000,
+  alignHoldMs: 800,
+  neutralHoldMs: 300,
+  faceLostResetMs: 2000,
+  multiFaceFailMs: 1000,
+  faceSize: { min: 0.35, max: 0.85 },
+  centerTolerance: { x: 0.14, y: 0.16 },
+  minBrightness: 50,
+  blink: { closed: 0.55, open: 0.25 },
+  // smile: { on: 0.55, off: 0.3, holdMs: 300 },
+  // jawOpen: { on: 0.5, off: 0.2, holdMs: 300 },
+  turn: { on: 0.16, neutral: 0.07, holdMs: 250 },
 } as const;
 
 function randomInt(max: number): number {
-    const buf = new Uint32Array(1);
-    globalThis.crypto.getRandomValues(buf);
-    return buf[0] % max;
+  const buf = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(buf);
+  return buf[0] % max;
 }
 
 export function generateChallenges(
-    count: number = LIVELINESS_CONFIG.challengeCount,
+  count: number = LIVELINESS_CONFIG.challengeCount,
 ): ChallengeType[] {
-    for (let attempt = 0; attempt < 50; attempt++) {
-        const out: ChallengeType[] = [];
-        while (out.length < count) {
-            const next = ALL_CHALLENGES[randomInt(ALL_CHALLENGES.length)];
-            if (out[out.length - 1] !== next && !out.includes(next)) {
-                out.push(next);
-            }
-        }
-        const hasNonTurn = out.some((c) => !c.startsWith("turn_"));
-        if (hasNonTurn) return out;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const out: ChallengeType[] = [];
+    while (out.length < count) {
+      const next = ALL_CHALLENGES[randomInt(ALL_CHALLENGES.length)];
+      if (out[out.length - 1] !== next && !out.includes(next)) {
+        out.push(next);
+      }
     }
-    return ["blink", "turn_left", "smile"].slice(0, count) as ChallengeType[];
+    const hasNonTurn = out.some((c) => !c.startsWith("turn_"));
+    if (hasNonTurn) return out;
+  }
+  return ["blink", "turn_left"].slice(0, count) as ChallengeType[];
+  // return ["blink", "turn_left", "smile"].slice(0, count) as ChallengeType[];
 }
 
 export function isChallengeList(value: unknown): value is ChallengeType[] {
-    return (
-        Array.isArray(value) &&
-        value.length > 0 &&
-        value.every((v) => ALL_CHALLENGES.includes(v as ChallengeType))
-    );
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((v) => ALL_CHALLENGES.includes(v as ChallengeType))
+  );
 }
 
 export interface Point {
-    x: number;
-    y: number;
+  x: number;
+  y: number;
 }
 
 export interface BlendshapeCategory {
-    categoryName: string;
-    score: number;
+  categoryName: string;
+  score: number;
 }
 
 export interface FrameSignals {
-    faceCount: number;
-    cx: number;
-    cy: number;
-    size: number;
-    yaw: number;
-    blink: number;
-    smile: number;
-    jawOpen: number;
-    brightness: number;
+  faceCount: number;
+  cx: number;
+  cy: number;
+  size: number;
+  yaw: number;
+  blink: number;
+  // smile: number;
+  // jawOpen: number;
+  brightness: number;
 }
 
 export const EMPTY_SIGNALS: FrameSignals = {
-    faceCount: 0,
-    cx: 0.5,
-    cy: 0.5,
-    size: 0,
-    yaw: 0,
-    blink: 0,
-    smile: 0,
-    jawOpen: 0,
-    brightness: 255,
+  faceCount: 0,
+  cx: 0.5,
+  cy: 0.5,
+  size: 0,
+  yaw: 0,
+  blink: 0,
+  // smile: 0,
+  // jawOpen: 0,
+  brightness: 255,
 };
 
 const NOSE_TIP = 1;
@@ -108,58 +106,57 @@ const FACE_EDGE_A = 234;
 const FACE_EDGE_B = 454;
 
 function score(cats: BlendshapeCategory[] | undefined, name: string): number {
-    return cats?.find((c) => c.categoryName === name)?.score ?? 0;
+  return cats?.find((c) => c.categoryName === name)?.score ?? 0;
 }
 
 export function extractSignals(
-    faces: Point[][],
-    blendshapes: { categories: BlendshapeCategory[] }[] | undefined,
-    frameWidth: number,
-    frameHeight: number,
-    brightness: number,
+  faces: Point[][],
+  blendshapes: { categories: BlendshapeCategory[] }[] | undefined,
+  frameWidth: number,
+  frameHeight: number,
+  brightness: number,
 ): FrameSignals {
-    if (faces.length === 0) {
-        return { ...EMPTY_SIGNALS, brightness };
-    }
+  if (faces.length === 0) {
+    return { ...EMPTY_SIGNALS, brightness };
+  }
 
-    const lm = faces[0];
-    let minX = 1;
-    let maxX = 0;
-    let minY = 1;
-    let maxY = 0;
-    for (const p of lm) {
-        if (p.x < minX) minX = p.x;
-        if (p.x > maxX) maxX = p.x;
-        if (p.y < minY) minY = p.y;
-        if (p.y > maxY) maxY = p.y;
-    }
+  const lm = faces[0];
+  let minX = 1;
+  let maxX = 0;
+  let minY = 1;
+  let maxY = 0;
+  for (const p of lm) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
 
-    const shortSide = Math.min(frameWidth, frameHeight);
-    const size =
-        Math.max((maxX - minX) * frameWidth, (maxY - minY) * frameHeight) /
-        shortSide;
+  const shortSide = Math.min(frameWidth, frameHeight);
+  const size =
+    Math.max((maxX - minX) * frameWidth, (maxY - minY) * frameHeight) /
+    shortSide;
 
-    const a = lm[FACE_EDGE_A];
-    const b = lm[FACE_EDGE_B];
-    const lo = Math.min(a.x, b.x);
-    const hi = Math.max(a.x, b.x);
-    const yaw = hi - lo > 1e-6 ? (lm[NOSE_TIP].x - lo) / (hi - lo) - 0.5 : 0;
+  const a = lm[FACE_EDGE_A];
+  const b = lm[FACE_EDGE_B];
+  const lo = Math.min(a.x, b.x);
+  const hi = Math.max(a.x, b.x);
+  const yaw = hi - lo > 1e-6 ? (lm[NOSE_TIP].x - lo) / (hi - lo) - 0.5 : 0;
 
-    const cats = blendshapes?.[0]?.categories;
-    return {
-        faceCount: faces.length,
-        cx: (minX + maxX) / 2,
-        cy: (minY + maxY) / 2,
-        size,
-        yaw,
-        blink:
-            (score(cats, "eyeBlinkLeft") + score(cats, "eyeBlinkRight")) / 2,
-        smile:
-            (score(cats, "mouthSmileLeft") + score(cats, "mouthSmileRight")) /
-            2,
-        jawOpen: score(cats, "jawOpen"),
-        brightness,
-    };
+  const cats = blendshapes?.[0]?.categories;
+  return {
+    faceCount: faces.length,
+    cx: (minX + maxX) / 2,
+    cy: (minY + maxY) / 2,
+    size,
+    yaw,
+    blink: (score(cats, "eyeBlinkLeft") + score(cats, "eyeBlinkRight")) / 2,
+    // smile:
+    //     (score(cats, "mouthSmileLeft") + score(cats, "mouthSmileRight")) /
+    //     2,
+    // jawOpen: score(cats, "jawOpen"),
+    brightness,
+  };
 }
 
 export type Phase = "align" | "challenge" | "neutral" | "done" | "failed";
@@ -167,287 +164,290 @@ export type Phase = "align" | "challenge" | "neutral" | "done" | "failed";
 export type FailReason = "timeout" | "multiple_faces";
 
 export type SessionEvent =
-    | { type: "aligned" }
-    | {
-          type: "challenge_passed";
-          challenge: ChallengeType;
-          index: number;
-          atMs: number;
-      }
-    | { type: "restart" }
-    | { type: "completed"; durationMs: number }
-    | { type: "failed"; reason: FailReason };
+  | { type: "aligned" }
+  | {
+      type: "challenge_passed";
+      challenge: ChallengeType;
+      index: number;
+      atMs: number;
+    }
+  | { type: "restart" }
+  | { type: "completed"; durationMs: number }
+  | { type: "failed"; reason: FailReason };
 
 export interface Snapshot {
-    phase: Phase;
-    index: number;
-    challenge: ChallengeType | null;
-    message: string;
-    warning: string | null;
-    progress: number;
-    failReason: FailReason | null;
-    events: SessionEvent[];
+  phase: Phase;
+  index: number;
+  challenge: ChallengeType | null;
+  message: string;
+  warning: string | null;
+  progress: number;
+  failReason: FailReason | null;
+  events: SessionEvent[];
 }
 
 export class LivelinessSession {
-    private phase: Phase = "align";
-    private index = 0;
-    private phaseStart = 0;
-    private sessionStart = 0;
-    private holdSince: number | null = null;
-    private lostSince: number | null = null;
-    private multiSince: number | null = null;
-    private blinkClosedSeen = false;
-    private failReason: FailReason | null = null;
+  private phase: Phase = "align";
+  private index = 0;
+  private phaseStart = 0;
+  private sessionStart = 0;
+  private holdSince: number | null = null;
+  private lostSince: number | null = null;
+  private multiSince: number | null = null;
+  private blinkClosedSeen = false;
+  private failReason: FailReason | null = null;
 
-    constructor(
-        readonly challenges: ChallengeType[],
-        private readonly cfg = LIVELINESS_CONFIG,
-    ) {}
+  constructor(
+    readonly challenges: ChallengeType[],
+    private readonly cfg = LIVELINESS_CONFIG,
+  ) {}
 
-    update(s: FrameSignals, now: number): Snapshot {
-        const events: SessionEvent[] = [];
+  update(s: FrameSignals, now: number): Snapshot {
+    const events: SessionEvent[] = [];
 
-        if (this.phase === "done" || this.phase === "failed") {
-            return this.snap(events, null, 1);
-        }
-
-        if (
-            (this.phase === "challenge" || this.phase === "neutral") &&
-            now - this.phaseStart > this.cfg.challengeTimeoutMs
-        ) {
-            return this.fail("timeout", events);
-        }
-
-        if (s.faceCount > 1) {
-            this.multiSince ??= now;
-            if (now - this.multiSince > this.cfg.multiFaceFailMs) {
-                return this.fail("multiple_faces", events);
-            }
-            this.holdSince = null;
-            return this.snap(events, "Only one face should be visible", 0);
-        }
-        this.multiSince = null;
-
-        if (s.faceCount === 0) {
-            this.lostSince ??= now;
-            this.holdSince = null;
-            if (now - this.lostSince > this.cfg.faceLostResetMs) {
-                this.restart();
-                events.push({ type: "restart" });
-            }
-            return this.snap(events, "We can't see your face", 0);
-        }
-        this.lostSince = null;
-
-        switch (this.phase) {
-            case "align":
-                return this.updateAlign(s, now, events);
-            case "neutral":
-                return this.updateNeutral(s, now, events);
-            default:
-                return this.updateChallenge(s, now, events);
-        }
+    if (this.phase === "done" || this.phase === "failed") {
+      return this.snap(events, null, 1);
     }
 
-    private updateAlign(
-        s: FrameSignals,
-        now: number,
-        events: SessionEvent[],
-    ): Snapshot {
-        const hint = this.framingHint(s) ?? this.neutralHint(s);
-        if (hint) {
-            this.holdSince = null;
-            return this.snap(events, hint, 0);
-        }
-
-        this.holdSince ??= now;
-        const progress = (now - this.holdSince) / this.cfg.alignHoldMs;
-        if (progress >= 1) {
-            this.sessionStart = now;
-            events.push({ type: "aligned" });
-            this.startChallenge(0, now);
-            return this.snap(events, null, 0);
-        }
-        return this.snap(events, null, progress);
+    if (
+      (this.phase === "challenge" || this.phase === "neutral") &&
+      now - this.phaseStart > this.cfg.challengeTimeoutMs
+    ) {
+      return this.fail("timeout", events);
     }
 
-    private updateNeutral(
-        s: FrameSignals,
-        now: number,
-        events: SessionEvent[],
-    ): Snapshot {
-        if (this.neutralHint(s)) {
-            this.holdSince = null;
-            return this.snap(events, null, 0);
-        }
-        this.holdSince ??= now;
-        const progress = (now - this.holdSince) / this.cfg.neutralHoldMs;
-        if (progress >= 1) {
-            this.startChallenge(this.index, now);
-            return this.snap(events, null, 0);
-        }
-        return this.snap(events, null, progress);
+    if (s.faceCount > 1) {
+      this.multiSince ??= now;
+      if (now - this.multiSince > this.cfg.multiFaceFailMs) {
+        return this.fail("multiple_faces", events);
+      }
+      this.holdSince = null;
+      return this.snap(events, "Only one face should be visible", 0);
+    }
+    this.multiSince = null;
+
+    if (s.faceCount === 0) {
+      this.lostSince ??= now;
+      this.holdSince = null;
+      if (now - this.lostSince > this.cfg.faceLostResetMs) {
+        this.restart();
+        events.push({ type: "restart" });
+      }
+      return this.snap(events, "We can't see your face", 0);
+    }
+    this.lostSince = null;
+
+    switch (this.phase) {
+      case "align":
+        return this.updateAlign(s, now, events);
+      case "neutral":
+        return this.updateNeutral(s, now, events);
+      default:
+        return this.updateChallenge(s, now, events);
+    }
+  }
+
+  private updateAlign(
+    s: FrameSignals,
+    now: number,
+    events: SessionEvent[],
+  ): Snapshot {
+    const hint = this.framingHint(s) ?? this.neutralHint(s);
+    if (hint) {
+      this.holdSince = null;
+      return this.snap(events, hint, 0);
     }
 
-    private updateChallenge(
-        s: FrameSignals,
-        now: number,
-        events: SessionEvent[],
-    ): Snapshot {
-        const challenge = this.challenges[this.index];
-        const { done, progress } = this.evaluate(challenge, s, now);
+    this.holdSince ??= now;
+    const progress = (now - this.holdSince) / this.cfg.alignHoldMs;
+    if (progress >= 1) {
+      this.sessionStart = now;
+      events.push({ type: "aligned" });
+      this.startChallenge(0, now);
+      return this.snap(events, null, 0);
+    }
+    return this.snap(events, null, progress);
+  }
 
-        if (!done) return this.snap(events, null, progress);
+  private updateNeutral(
+    s: FrameSignals,
+    now: number,
+    events: SessionEvent[],
+  ): Snapshot {
+    if (this.neutralHint(s)) {
+      this.holdSince = null;
+      return this.snap(events, null, 0);
+    }
+    this.holdSince ??= now;
+    const progress = (now - this.holdSince) / this.cfg.neutralHoldMs;
+    if (progress >= 1) {
+      this.startChallenge(this.index, now);
+      return this.snap(events, null, 0);
+    }
+    return this.snap(events, null, progress);
+  }
 
-        events.push({
-            type: "challenge_passed",
-            challenge,
-            index: this.index,
-            atMs: now - this.sessionStart,
-        });
+  private updateChallenge(
+    s: FrameSignals,
+    now: number,
+    events: SessionEvent[],
+  ): Snapshot {
+    const challenge = this.challenges[this.index];
+    const { done, progress } = this.evaluate(challenge, s, now);
 
-        this.index += 1;
-        this.holdSince = null;
+    if (!done) return this.snap(events, null, progress);
 
-        if (this.index >= this.challenges.length) {
-            this.phase = "done";
-            events.push({
-                type: "completed",
-                durationMs: now - this.sessionStart,
-            });
-            return this.snap(events, null, 1);
-        }
+    events.push({
+      type: "challenge_passed",
+      challenge,
+      index: this.index,
+      atMs: now - this.sessionStart,
+    });
 
-        this.phase = "neutral";
-        this.phaseStart = now;
-        return this.snap(events, null, 0);
+    this.index += 1;
+    this.holdSince = null;
+
+    if (this.index >= this.challenges.length) {
+      this.phase = "done";
+      events.push({
+        type: "completed",
+        durationMs: now - this.sessionStart,
+      });
+      return this.snap(events, null, 1);
     }
 
-    private evaluate(
-        challenge: ChallengeType,
-        s: FrameSignals,
-        now: number,
-    ): { done: boolean; progress: number } {
-        const { cfg } = this;
+    this.phase = "neutral";
+    this.phaseStart = now;
+    return this.snap(events, null, 0);
+  }
 
-        if (challenge === "blink") {
-            if (s.blink >= cfg.blink.closed) this.blinkClosedSeen = true;
-            const done = this.blinkClosedSeen && s.blink <= cfg.blink.open;
-            return { done, progress: this.blinkClosedSeen ? 0.6 : 0 };
-        }
+  private evaluate(
+    challenge: ChallengeType,
+    s: FrameSignals,
+    now: number,
+  ): { done: boolean; progress: number } {
+    const { cfg } = this;
 
-        let active = false;
-        let holdMs: number = cfg.smile.holdMs;
-        if (challenge === "turn_left") {
-            active = s.yaw >= cfg.turn.on;
-            holdMs = cfg.turn.holdMs;
-        } else if (challenge === "turn_right") {
-            active = s.yaw <= -cfg.turn.on;
-            holdMs = cfg.turn.holdMs;
-        } else if (challenge === "smile") {
-            active = s.smile >= cfg.smile.on;
-            holdMs = cfg.smile.holdMs;
-        } else {
-            active = s.jawOpen >= cfg.jawOpen.on;
-            holdMs = cfg.jawOpen.holdMs;
-        }
-
-        if (!active) {
-            this.holdSince = null;
-            return { done: false, progress: 0 };
-        }
-        this.holdSince ??= now;
-        const progress = Math.min((now - this.holdSince) / holdMs, 1);
-        return { done: progress >= 1, progress };
+    if (challenge === "blink") {
+      if (s.blink >= cfg.blink.closed) this.blinkClosedSeen = true;
+      const done = this.blinkClosedSeen && s.blink <= cfg.blink.open;
+      return { done, progress: this.blinkClosedSeen ? 0.6 : 0 };
     }
 
-    private framingHint(s: FrameSignals): string | null {
-        const { cfg } = this;
-        if (s.brightness < cfg.minBrightness) {
-            return "Too dark. Move to a brighter place";
-        }
-        if (s.size < cfg.faceSize.min) return "Move closer";
-        if (s.size > cfg.faceSize.max) return "Move back a little";
-        if (
-            Math.abs(s.cx - 0.5) > cfg.centerTolerance.x ||
-            Math.abs(s.cy - 0.5) > cfg.centerTolerance.y
-        ) {
-            return "Center your face in the oval";
-        }
-        return null;
+    let active = false;
+    let holdMs: number = cfg.turn.holdMs;
+    // let holdMs: number = cfg.smile.holdMs;
+    if (challenge === "turn_left") {
+      active = s.yaw >= cfg.turn.on;
+      holdMs = cfg.turn.holdMs;
+    } else if (challenge === "turn_right") {
+      active = s.yaw <= -cfg.turn.on;
+      holdMs = cfg.turn.holdMs;
+    }
+    // else if (challenge === "smile") {
+    //     active = s.smile >= cfg.smile.on;
+    //     holdMs = cfg.smile.holdMs;
+    // }
+    // else {
+    //     active = s.jawOpen >= cfg.jawOpen.on;
+    //     holdMs = cfg.jawOpen.holdMs;
+    // }
+
+    if (!active) {
+      this.holdSince = null;
+      return { done: false, progress: 0 };
+    }
+    this.holdSince ??= now;
+    const progress = Math.min((now - this.holdSince) / holdMs, 1);
+    return { done: progress >= 1, progress };
+  }
+
+  private framingHint(s: FrameSignals): string | null {
+    const { cfg } = this;
+    if (s.brightness < cfg.minBrightness) {
+      return "Too dark. Move to a brighter place";
+    }
+    if (s.size < cfg.faceSize.min) return "Move closer";
+    if (s.size > cfg.faceSize.max) return "Move back a little";
+    if (
+      Math.abs(s.cx - 0.5) > cfg.centerTolerance.x ||
+      Math.abs(s.cy - 0.5) > cfg.centerTolerance.y
+    ) {
+      return "Center your face in the oval";
+    }
+    return null;
+  }
+
+  private neutralHint(s: FrameSignals): string | null {
+    const { cfg } = this;
+    if (Math.abs(s.yaw) > cfg.turn.neutral) return "Look straight ahead";
+    if (s.blink > cfg.blink.open) return "Keep your eyes open";
+    // if (s.smile > cfg.smile.off || s.jawOpen > cfg.jawOpen.off) {
+    //     return "Relax your face";
+    // }
+    return null;
+  }
+
+  private startChallenge(index: number, now: number) {
+    this.phase = "challenge";
+    this.index = index;
+    this.phaseStart = now;
+    this.holdSince = null;
+    this.blinkClosedSeen = false;
+  }
+
+  private restart() {
+    this.phase = "align";
+    this.index = 0;
+    this.holdSince = null;
+    this.blinkClosedSeen = false;
+    this.lostSince = null;
+  }
+
+  private fail(reason: FailReason, events: SessionEvent[]): Snapshot {
+    this.phase = "failed";
+    this.failReason = reason;
+    events.push({ type: "failed", reason });
+    return this.snap(events, null, 0);
+  }
+
+  private snap(
+    events: SessionEvent[],
+    warning: string | null,
+    progress: number,
+  ): Snapshot {
+    const challenge =
+      this.phase === "done" || this.phase === "failed"
+        ? null
+        : (this.challenges[this.index] ?? null);
+
+    let message: string;
+    switch (this.phase) {
+      case "align":
+        message = "Look straight at the camera";
+        break;
+      case "challenge":
+        message = CHALLENGE_PROMPTS[challenge as ChallengeType];
+        break;
+      case "neutral":
+        message = "Good. Now relax and look straight ahead";
+        break;
+      case "done":
+        message = "Verification complete";
+        break;
+      default:
+        message = "Verification failed";
     }
 
-    private neutralHint(s: FrameSignals): string | null {
-        const { cfg } = this;
-        if (Math.abs(s.yaw) > cfg.turn.neutral) return "Look straight ahead";
-        if (s.blink > cfg.blink.open) return "Keep your eyes open";
-        if (s.smile > cfg.smile.off || s.jawOpen > cfg.jawOpen.off) {
-            return "Relax your face";
-        }
-        return null;
-    }
-
-    private startChallenge(index: number, now: number) {
-        this.phase = "challenge";
-        this.index = index;
-        this.phaseStart = now;
-        this.holdSince = null;
-        this.blinkClosedSeen = false;
-    }
-
-    private restart() {
-        this.phase = "align";
-        this.index = 0;
-        this.holdSince = null;
-        this.blinkClosedSeen = false;
-        this.lostSince = null;
-    }
-
-    private fail(reason: FailReason, events: SessionEvent[]): Snapshot {
-        this.phase = "failed";
-        this.failReason = reason;
-        events.push({ type: "failed", reason });
-        return this.snap(events, null, 0);
-    }
-
-    private snap(
-        events: SessionEvent[],
-        warning: string | null,
-        progress: number,
-    ): Snapshot {
-        const challenge =
-            this.phase === "done" || this.phase === "failed"
-                ? null
-                : (this.challenges[this.index] ?? null);
-
-        let message: string;
-        switch (this.phase) {
-            case "align":
-                message = "Look straight at the camera";
-                break;
-            case "challenge":
-                message = CHALLENGE_PROMPTS[challenge as ChallengeType];
-                break;
-            case "neutral":
-                message = "Good. Now relax and look straight ahead";
-                break;
-            case "done":
-                message = "Verification complete";
-                break;
-            default:
-                message = "Verification failed";
-        }
-
-        return {
-            phase: this.phase,
-            index: this.index,
-            challenge,
-            message,
-            warning,
-            progress: Math.max(0, Math.min(progress, 1)),
-            failReason: this.failReason,
-            events,
-        };
-    }
+    return {
+      phase: this.phase,
+      index: this.index,
+      challenge,
+      message,
+      warning,
+      progress: Math.max(0, Math.min(progress, 1)),
+      failReason: this.failReason,
+      events,
+    };
+  }
 }
