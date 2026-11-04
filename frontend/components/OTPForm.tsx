@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
+import { EnterOtpZodSchema } from "@/validations/otpValidation";
 
 interface OTPFormProps {
   contactNumber: string;
@@ -49,7 +50,10 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
 
-  const isOtpValid = /^\d{6}$/.test(otp);
+  const otpValidation = EnterOtpZodSchema.safeParse({
+    otp,
+  });
+  const isOtpValid = otpValidation.success;
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -64,13 +68,18 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
       return;
     }
 
-    if (!isOtpValid) {
-      setOtpError("Please enter the valid 6 digit OTP");
+    const validation = EnterOtpZodSchema.safeParse({ otp });
+
+    if (!validation.success) {
+      const message = validation.error.issues[0]?.message ??
+        "Please enter the correct 6-digits OTP sent to your mobile number";
+
+      setOtpError(message);
+      toast.error(message);
       return;
     }
 
     setOtpError("");
-
     setLoading(true);
 
     // Demo only: this does not verify the OTP with a server.
@@ -141,7 +150,7 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
           </CustomButton>
         </div>
       </form>
-      
+
     </div>
   );
 };

@@ -23,11 +23,7 @@ declare global {
 export const auth = () => {
   // export const auth = (...requiredRoles: Role[]) => {
   return catchAsync(async (req: Request, res: Response, next: NextFunction) => {
-    console.log(
-      "---------------------------",
-      req.cookies,
-      req.cookies?.accessToken,
-    );
+
     const token = req.cookies.accessToken
       ? req.cookies.accessToken
       : req.headers.authorization?.startsWith("Bearer ")
@@ -65,8 +61,8 @@ export const auth = () => {
     });
 
     if (!user)
-      throw new Error(
-        "Forbidden. You don't have permission to access this resource.",
+      throw new AppError(httpStatus.NOT_FOUND,
+        "You don't have permission to access this resource.",
       );
 
     req.user = {

@@ -4,7 +4,7 @@ export const AddContactNumberZodSchema = z.object({
   contactNumber: z
     .string()
     .length(11, "Please provide a valid 11-digits mobile number")
-    .refine((val) => val === "" || /^(?:\+?880|0)1[3-9]\d{8}$/.test(val), {
+    .refine((val) => val === "" || /^01[3-9]\d{8}$/.test(val), {
       message: "Please provide a valid Bangladeshi mobile number",
     }),
 });

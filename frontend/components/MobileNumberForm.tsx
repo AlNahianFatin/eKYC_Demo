@@ -9,51 +9,64 @@ import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "./ui/i
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { ContactNumberAction } from "@/app/_actions/ContactNumberAction";
+import { AddContactNumberZodSchema } from "@/validations/contactNumberValidation";
 
 const MobileNumberForm = () => {
   const router = useRouter();
 
-  const [number, setNumber] = useState("");
-  const [numberError, setNumberError] = useState("");
+  const [contactNumber, setContactNumber] = useState("");
+  const [contactNumberError, setContactNumberError] = useState("");
 
   const [loading, setLoading] = useState(false);
 
-  const isNumberValid = /^01\d{9}$/.test(number);
+  // const isNumberValid = /^01\d{9}$/.test(number);
+  const numberValidation = AddContactNumberZodSchema.safeParse({
+    contactNumber,
+  });
+  const isNumberValid = numberValidation.success;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!number) {
-      setNumberError("Mobile number is required to proceed");
+    if (!contactNumber) {
+      setContactNumberError("Mobile number is required to proceed");
       return;
     }
 
-    if (!isNumberValid) {
-      setNumberError(
-        number.startsWith("01")
-          ? "Please enter a valid 11 digit mobile number"
-          : "Mobile number must start with 01",
-      );
+    const validation = AddContactNumberZodSchema.safeParse({ contactNumber });
+
+    if (!validation.success) {
+      const message = validation.error.issues[0]?.message ??
+        "Please provide a valid mobile number.";
+
+      setContactNumberError(message);
+      toast.error(message);
       return;
     }
 
-    setNumberError("");
+    // if (!isNumberValid) {
+    //   setNumberError(
+    //     number.startsWith("01")
+    //       ? "Please enter a valid 11 digit mobile number"
+    //       : "Mobile number must start with 01",
+    //   );
+    //   return;
+    // }
 
+    setContactNumberError("");
     setLoading(true);
 
     try {
-      const result = await ContactNumberAction(number.trim());
+      const result = await ContactNumberAction(contactNumber.trim());
 
       if (!result.success) {
-        setNumberError(result.message);
+        setContactNumberError(result.message);
         toast.error(result.message);
         return;
       }
 
       toast.success("OTP sent");
-
       router.push(`/verify-account`);
-      // router.push(`/verify-account?number=${encodeURIComponent(number)}`);
     }
     catch (error: unknown) {
       const message =
@@ -61,9 +74,8 @@ const MobileNumberForm = () => {
           ? error.message
           : "Something went wrong. Please try again later";
 
-      setNumberError(message);
+      setContactNumberError(message);
       toast.error(message);
-
       setLoading(false);
     }
   };
@@ -84,22 +96,22 @@ const MobileNumberForm = () => {
 
             <p className="text-gray-50">+88</p>
 
-            <InputOTP maxLength={11} pattern={REGEXP_ONLY_DIGITS} value={number} onChange={(value) => {
-              setNumber(value.trim());
-              setNumberError("");
+            <InputOTP maxLength={11} pattern={REGEXP_ONLY_DIGITS} value={contactNumber} onChange={(value) => {
+              setContactNumber(value.trim());
+              setContactNumberError("");
 
               if (value.length >= 1 && !value.startsWith("0")) {
-                setNumberError("Mobile number must start with 0");
+                setContactNumberError("Mobile number must start with 0");
                 return;
               }
 
               if (value.length >= 2 && !value.startsWith("01")) {
-                setNumberError("Mobile number must start with 01");
+                setContactNumberError("Mobile number must start with 01");
                 return;
               }
 
               if (value.length >= 3 && (value.startsWith("010") || value.startsWith("011") || value.startsWith("012"))) {
-                setNumberError("Please provide a valid Bangladeshi mobile number");
+                setContactNumberError("Please provide a valid Bangladeshi mobile number");
                 return;
               }
             }}>
@@ -121,10 +133,10 @@ const MobileNumberForm = () => {
               </InputOTPGroup>
             </InputOTP>
           </div>
-          <p className="text-end text-gray-500 text-lg">{number.length}/11</p>
+          <p className="text-end text-gray-500 text-lg">{contactNumber.length}/11</p>
         </div>
-        {numberError && (
-          <p className="text-red-600 text-center mb-5">{numberError}</p>
+        {contactNumberError && (
+          <p className="text-red-600 text-center mb-5">{contactNumberError}</p>
         )}
 
         <div className="flex justify-center">
