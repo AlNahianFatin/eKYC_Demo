@@ -124,13 +124,13 @@ export const NidUploadAction = async (
   }
 
   const res = await fetch(
-    `${BACKEND_URL}/nid/upload`,
+    `${BACKEND_URL}/nid/uploadNidImages`,
     // `${BACKEND_URL}/nid/upload/${encodeURIComponent(applicationId)}`,
     {
+      method: "POST",
       headers: {
         Cookie: `accessToken=${accessToken}`,
       },
-      method: "POST",
       body: payload,
       cache: "no-store",
     },

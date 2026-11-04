@@ -1,9 +1,7 @@
-import { randomUUID } from "node:crypto";
 import path from "node:path";
 import Tesseract, { PSM } from "tesseract.js";
 import { prisma } from "../../lib/prisma";
 import type {
-  BangladeshNidMockResponse,
   NidUploadRequest,
   OcrFields,
 } from "./nid.interface";
@@ -14,8 +12,7 @@ import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError";
-import { jwtUtils } from "../../utils/jwt";
-import type { SignOptions } from "jsonwebtoken";
+import { verifyNidWithGovernment } from "./government-api-client";
 
 function extractFields(text: string): OcrFields {
   const parsed = parseNidText(text);
@@ -320,7 +317,7 @@ async function isKnownNid(nidNumber: string): Promise<boolean> {
   return record !== null;
 }
 
-async function createNidRecord(
+async function uploadNidImages(
   applicationId: string,
   payload: NidUploadRequest,
 ) {
@@ -366,13 +363,23 @@ async function createNidRecord(
       "Could not scan your NID card. Please clean your camera and NID card and try again",
     );
 
-  const user = await prisma.nidRecord.findUnique({
-    where: {
-      nationalId: nidNumber,
-    },
-  });
+  // const user = await prisma.nidRecord.findUnique({
+  //   where: {
+  //     nationalId: nidNumber,
+  //   },
+  // });
 
-  if (!user)
+  // if (!user)
+  //   throw new AppError(
+  //     httpStatus.NOT_ACCEPTABLE,
+  //     "NID record not found! You can not open an account with us",
+  //   );
+
+  const governmentResponse =
+  await verifyNidWithGovernment(nidNumber);
+  // const governmentResponse = await governmentResponseService.getNidRecord(nidNumber);
+
+  if (!governmentResponse)
     throw new AppError(
       httpStatus.NOT_ACCEPTABLE,
       "NID record not found! You can not open an account with us",
@@ -444,55 +451,6 @@ async function createNidRecord(
     },
   );
 
-  const userPresentAddress = {
-    house: user.presentHouse,
-    road: user.presentRoad,
-    postOffice: user.presentPostOffice,
-    district: user.presentDistrict,
-    country: user.country,
-  };
-
-  const userPermanentAddress = {
-    house: user.permanentHouse,
-    road: user.permanentRoad,
-    postOffice: user.permanentPostOffice,
-    district: user.permanentDistrict,
-    country: user.country,
-  };
-
-  const governmentResponse: BangladeshNidMockResponse = {
-    // success: true,
-    // code: 200,
-    // message: "Demo NID lookup completed",
-    // data: {
-    verified: true,
-    status: "VERIFIED_DEMO",
-    source: "LOCAL_MOCK_DATABASE",
-    // applicationId,
-    person: {
-      nameEn: fields.nameEn ?? null,
-      // nameBn: fields.nameBn ?? null,
-      // nationalId: nidNumber,
-      dateOfBirth: fields.dateOfBirth ? new Date(fields.dateOfBirth) : null,
-      // fatherName: fields.fatherName ?? null,
-      // motherName: fields.motherName ?? null,
-      photo: user.photo,
-      presentAddress: userPresentAddress ?? null,
-      permanentAddress: userPermanentAddress ?? null,
-      // nidPhoto: {
-      //   userNidFrontImage: {
-      //     frontNidImagePublicId: nidFrontImageUploadResult.public_id,
-      //     frontNidImage: nidFrontImageUploadResult.secure_url,
-      //   },
-      //   userNidBackImage: {
-      //     backNidImagePublicId: nidBackImageUploadResult.public_id,
-      //     backNidImage: nidBackImageUploadResult.secure_url,
-      //   },
-      // },
-      // },
-    },
-  };
-
   const application = await prisma.application.update({
     where: { id: applicationId },
     data: {
@@ -503,19 +461,19 @@ async function createNidRecord(
 
       fatherName: fields.fatherName ?? null,
       motherName: fields.motherName ?? null,
-      photo: user.photo,
+      photo: governmentResponse.photo,
 
-      presentHouse: user.presentHouse ?? null,
-      presentRoad: user.presentRoad ?? null,
-      presentPostOffice: user.presentPostOffice ?? null,
-      presentDistrict: user.presentDistrict ?? null,
+      presentHouse: governmentResponse.presentAddress.house ?? null,
+      presentRoad: governmentResponse.presentAddress.road ?? null,
+      presentPostOffice: governmentResponse.presentAddress.postOffice ?? null,
+      presentDistrict: governmentResponse.presentAddress.district ?? null,
 
-      permanentHouse: user.presentHouse ?? null,
-      permanentRoad: user.presentRoad ?? null,
-      permanentPostOffice: user.presentPostOffice ?? null,
-      permanentDistrict: user.presentDistrict ?? null,
+      permanentHouse: governmentResponse.permanentAddress.house ?? null,
+      permanentRoad: governmentResponse.permanentAddress.road ?? null,
+      permanentPostOffice: governmentResponse.permanentAddress.postOffice ?? null,
+      permanentDistrict: governmentResponse.permanentAddress.district ?? null,
 
-      country: user.country ?? null,
+      country: governmentResponse.country ?? null,
 
       frontNidImagePublicId: nidFrontImageUploadResult.public_id ?? null,
       frontNidImage: nidFrontImageUploadResult.secure_url ?? null,
@@ -523,7 +481,7 @@ async function createNidRecord(
       backNidImage: nidBackImageUploadResult.secure_url ?? null,
       ocrText,
       mockApiResponse: JSON.stringify(governmentResponse),
-      nationalId: user.nationalId,
+      nationalId: nidNumber,
     },
     select: { id: true, createdAt: true },
   });
@@ -540,49 +498,26 @@ async function createNidRecord(
       governmentResponse,
     );
 
-  // const jwtPayload = {
-  //   applicationId,
-  //   contactNumber: number,
-  //   // name: user.name,
-  //   // email: user.email,
-  //   // role: user.role,
-  // };
-
-  // const accessToken = jwtUtils.createToken(
-  //   jwtPayload,
-  //   config.jwt_access_secret as string,
-  //   config.jwt_access_expires_in as SignOptions,
-  // );
-
-  // const refreshToken = jwtUtils.createToken(
-  //   jwtPayload,
-  //   config.jwt_refresh_secret as string,
-  //   config.jwt_refresh_expires_in as SignOptions,
-  // );
-
-  // return { accessToken, refreshToken };
-
-  // return { application, ocr: fields, rawText: ocrText, response };
-  return { governmentResponse, applicationId };
+  return application;
 }
 
-async function getNidRecord(id: string) {
-  const record = await prisma.nidRecord.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      applicationId: true,
-      frontMimeType: true,
-      frontFileName: true,
-      backMimeType: true,
-      backFileName: true,
-      ocrText: true,
-      mockApiResponse: true,
-      createdAt: true,
-    },
-  });
-  return record;
-}
+// async function getNidRecord(id: string) {
+//   const record = await prisma.nidRecord.findUnique({
+//     where: { id },
+//     select: {
+//       id: true,
+//       applicationId: true,
+//       frontMimeType: true,
+//       frontFileName: true,
+//       backMimeType: true,
+//       backFileName: true,
+//       ocrText: true,
+//       mockApiResponse: true,
+//       createdAt: true,
+//     },
+//   });
+//   return record;
+// }
 
 // async function getNidImage(id: string, side: "front" | "back") {
 //   return prisma.application.findUnique({
@@ -595,7 +530,7 @@ async function getNidRecord(id: string) {
 // }
 
 export const nidService = {
-  createNidRecord,
-  getNidRecord,
+  uploadNidImages,
+  // getNidRecord,
   // getNidImage,
 };

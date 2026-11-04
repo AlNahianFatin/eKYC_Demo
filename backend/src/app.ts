@@ -11,9 +11,9 @@ import { notFound } from "./middlewares/notFound";
 import { globalErrorHandler } from "./middlewares/globalErrorHandler";
 import { contactNumberRoutes } from "./modules/contactNumber/contactNumber.route";
 import { nidRoutes } from "./modules/nid/nid.route";
-import { adminRoutes } from "./modules/admin/admin.route";
 import { branchRoutes } from "./modules/branch/branch.route";
 import { authRoutes } from "./modules/auth/auth.route";
+import { governmentResponseRoutes } from "./modules/governmentResponse/governmentResponse.route";
 
 const app: Application = express();
 
@@ -52,7 +52,8 @@ app.get("/health/db", async (req: Request, res: Response) => {
 
 app.use("/api/v1/contactNumber", contactNumberRoutes);
 app.use("/api/v1/nid", nidRoutes);
-app.use("/api/v1/admin", adminRoutes);
+app.use("/api/v1/governmentResponse", governmentResponseRoutes);
+// app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/branch", branchRoutes);
 app.use("/api/v1/auth", authRoutes);
 

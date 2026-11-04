@@ -5,6 +5,7 @@ import type { NextFunction, Request, Response } from "express";
 import { nidRecordIdSchema, nidUploadBodySchema } from "./nid.validation";
 import type { NidUploadRequest } from "./nid.interface";
 import { AppError } from "../../utils/AppError";
+import { sendResponse } from "../../utils/sendResponse";
 
 async function uploadNidImages(
   req: Request,
@@ -34,9 +35,9 @@ async function uploadNidImages(
     // Multer .fields() stores files in req.files.
     const files = req.files as
       | {
-          frontImage?: Express.Multer.File[];
-          backImage?: Express.Multer.File[];
-        }
+        frontImage?: Express.Multer.File[];
+        backImage?: Express.Multer.File[];
+      }
       | undefined;
 
     const frontImage = files?.frontImage?.[0];
@@ -66,13 +67,14 @@ async function uploadNidImages(
       backImage,
     };
 
-    const result = await nidService.createNidRecord(
+    const result = await nidService.uploadNidImages(
       applicationId,
       payload as unknown as NidUploadRequest,
     );
 
-    res.status(httpStatus.OK).json({
+    sendResponse(res, {
       success: true,
+      statusCode: httpStatus.CREATED,
       message: "NID images verified successfully",
       data: result,
     });
@@ -81,39 +83,39 @@ async function uploadNidImages(
   }
 }
 
-async function getNidRecord(req: Request, res: Response, next: NextFunction) {
-  try {
-    const parsed = nidRecordIdSchema.safeParse(req.params);
+// async function getNidRecord(req: Request, res: Response, next: NextFunction) {
+//   try {
+//     const parsed = nidRecordIdSchema.safeParse(req.params);
 
-    if (!parsed.success) {
-      res.status(httpStatus.BAD_REQUEST).json({
-        success: false,
-        message: "Invalid record id",
-      });
-      return;
-    }
+//     if (!parsed.success) {
+//       res.status(httpStatus.BAD_REQUEST).json({
+//         success: false,
+//         message: "Invalid record id",
+//       });
+//       return;
+//     }
 
-    const record = await nidService.getNidRecord(parsed.data.id);
+//     const record = await nidService.getNidRecord(parsed.data.id);
 
-    if (!record) {
-      res.status(httpStatus.NOT_FOUND).json({
-        success: false,
-        message: "NID record not found",
-      });
-      return;
-    }
+//     if (!record) {
+//       res.status(httpStatus.NOT_FOUND).json({
+//         success: false,
+//         message: "NID record not found",
+//       });
+//       return;
+//     }
 
-    res.json({
-      success: true,
-      data: {
-        ...record,
-        mockApiResponse: JSON.parse(record.mockApiResponse),
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-}
+//     res.json({
+//       success: true,
+//       data: {
+//         ...record,
+//         mockApiResponse: JSON.parse(record.mockApiResponse),
+//       },
+//     });
+//   } catch (error) {
+//     next(error);
+//   }
+// }
 
 // async function getNidImage(req: Request, res: Response, next: NextFunction) {
 //   try {
@@ -162,6 +164,6 @@ async function getNidRecord(req: Request, res: Response, next: NextFunction) {
 
 export const nidController = {
   uploadNidImages,
-  getNidRecord,
+  // getNidRecord,
   // getNidImage,
 };
