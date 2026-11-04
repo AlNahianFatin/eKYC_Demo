@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-export default function AuthRedirectToast() {
+export default function RedirectToast() {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();

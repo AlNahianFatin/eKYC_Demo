@@ -372,12 +372,11 @@ async function createNidRecord(
     },
   });
 
-  if (!user) {
+  if (!user)
     throw new AppError(
-      httpStatus.NOT_FOUND,
-      "Your profile not found. Please try uploading your NID again",
+      httpStatus.NOT_ACCEPTABLE,
+      "NID record not found! You can not open an account with us",
     );
-  }
 
   const customer = await prisma.application.findUnique({
     where: {
@@ -388,7 +387,7 @@ async function createNidRecord(
   if (!customer)
     throw new AppError(
       httpStatus.NOT_FOUND,
-      "Your account could not be found! Please complete the account opening process step by step",
+      "Your account could not be found! Please start the account opening process from the beginning",
     );
 
   const nidFrontImageUploadResult = await new Promise<UploadApiResponse>(

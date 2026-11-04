@@ -4,6 +4,7 @@ import httpStatus from "http-status";
 import type { NextFunction, Request, Response } from "express";
 import { nidRecordIdSchema, nidUploadBodySchema } from "./nid.validation";
 import type { NidUploadRequest } from "./nid.interface";
+import { AppError } from "../../utils/AppError";
 
 async function uploadNidImages(
   req: Request,
@@ -11,7 +12,8 @@ async function uploadNidImages(
   next: NextFunction,
 ) {
   try {
-    const applicationId = req.params.applicationId as string;
+    const applicationId = req.user?.applicationId as string;
+    // const applicationId = req.params.applicationId as string;
     const body = nidUploadBodySchema.safeParse(req.body);
 
     if (!body.success) {
@@ -22,6 +24,12 @@ async function uploadNidImages(
       });
       return;
     }
+
+    if (!applicationId)
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please complete the account opening process step by step",
+      );
 
     // Multer .fields() stores files in req.files.
     const files = req.files as

@@ -1,10 +1,15 @@
-import AuthGuard from "@/components/auth/auth-guard";
+import { Suspense } from "react";
+import RedirectToast from "@/components/auth/redirect-toast";
 import MobileNumberForm from "@/components/MobileNumberForm";
 import Steps from "@/components/Steps";
 
 const createAccountPage = () => {
   return (
-    <AuthGuard>
+    <>
+      <Suspense fallback={null}>
+        <RedirectToast />
+      </Suspense>
+
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto flex flex-col items-center">
           <Steps stepNumber={1} />
@@ -21,7 +26,7 @@ const createAccountPage = () => {
           </div>
         </div>
       </div>
-    </AuthGuard>
+    </>
   );
 };
 

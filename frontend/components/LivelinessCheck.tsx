@@ -351,8 +351,8 @@ export default function LivenessCheck({
                         {snap.challenge === "turn_right" &&
                             "Turn toward the right side of the screen"}
                         {snap.challenge === "blink" && "Close and open your eyes once"}
-                        {snap.challenge === "smile" && "Show a natural smile"}
-                        {snap.challenge === "open_mouth" && "Open wide, then relax"}
+                        {/* {snap.challenge === "smile" && "Show a natural smile"} */}
+                        {/* {snap.challenge === "open_mouth" && "Open wide, then relax"} */}
                     </p>
                 )}
             </output>

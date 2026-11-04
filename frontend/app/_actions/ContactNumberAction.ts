@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 
 type ContactNumberResponse = {
   success: boolean;
-  statusCode: number;
+  statusCode?: number;
   message: string;
   data: {
     accessToken: string;
@@ -13,7 +13,7 @@ type ContactNumberResponse = {
 };
 
 const BACKEND_URL = (
-  process.env.BACKEND_URL || "http://localhost:5000/api/v1"
+  process.env.BACKEND_URL ?? "http://localhost:5000/api/v1"
 ).replace(/\/$/, "");
 
 export const ContactNumberAction = async (
@@ -30,29 +30,34 @@ export const ContactNumberAction = async (
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      contactNumber,
+      contactNumber: contactNumber.trim(),
     }),
     cache: "no-store",
   });
 
   const result = (await res.json().catch(() => null)) as ContactNumberResponse;
 
-  if (!result || !result.success || !result.data) {
+  if (!res.ok || !result.success || !result.data) {
     throw new Error(result?.message || "Failed to add contact number");
   }
 
   const cookieStore = await cookies();
 
-  cookieStore.set("accessToken", result.data.accessToken, {
+  const cookieOptions = {
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax" as const,
+    path: "/",
+  };
+
+  cookieStore.set("accessToken", result.data.accessToken, {
+    ...cookieOptions,
     maxAge: 60 * 60 * 24,
-    sameSite: "lax",
   });
 
   cookieStore.set("refreshToken", result.data.refreshToken, {
-    httpOnly: true,
+    ...cookieOptions,
     maxAge: 60 * 60 * 24 * 7,
-    sameSite: "lax",
   });
 
   return result;

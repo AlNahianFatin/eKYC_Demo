@@ -25,11 +25,12 @@ const ALLOWED_IMAGE_TYPES = new Set([
 
 type NidSide = "front" | "back";
 
-interface NidFormProps {
-    applicationId: string;
-}
+// interface NidFormProps {
+//     applicationId: string;
+// }
 
-const NidForm = ({ applicationId }: NidFormProps) => {
+const NidForm = () => {
+// const NidForm = ({ applicationId }: NidFormProps) => {
     const router = useRouter();
 
     const [cameraSide, setCameraSide] = useState<NidSide | null>(null);
@@ -47,13 +48,13 @@ const NidForm = ({ applicationId }: NidFormProps) => {
     // const [pending, startTransition] = useTransition();
     const [loading, setLoading] = useState(false);
 
-    useEffect(() => {
-        if (!applicationId) {
-            toast.error("Please complete the account opening process step by step");
-            router.push("/create-account");
-            return;
-        }
-    }, [applicationId, router]);
+    // useEffect(() => {
+    //     if (!applicationId) {
+    //         toast.error("Please complete the account opening process step by step");
+    //         router.push("/create-account");
+    //         return;
+    //     }
+    // }, [applicationId, router]);
 
     useEffect(() => {
         if (!frontImage) {
@@ -86,11 +87,6 @@ const NidForm = ({ applicationId }: NidFormProps) => {
         setError("");
         setSuccess("");
 
-        // if (!applicationId?.trim()) {
-        //     setError("Please enter a valid phone number.");
-        //     return;
-        // }
-
         if (!frontImage || !backImage) {
             setError("Please upload both sides of your NID card.");
             return;
@@ -105,7 +101,8 @@ const NidForm = ({ applicationId }: NidFormProps) => {
 
         // startTransition(async () => {
         try {
-            const result = await NidUploadAction(applicationId, formData);
+            const result = await NidUploadAction(formData);
+            // const result = await NidUploadAction(applicationId, formData);
 
             if (!result.success) {
                 setError(result.message);

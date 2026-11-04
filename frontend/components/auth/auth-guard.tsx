@@ -1,19 +1,19 @@
 "use server"
 
+import Loading from "@/app/loading";
 import { cookies } from "next/headers";
+import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
 import { verifyToken } from "@/utils/jwt";
 
 interface AuthGuardProps {
   children?: ReactNode;
 }
 
-export default async function AuthGuard({
+async function AuthGuardContent({
   children,
 }: AuthGuardProps) {
   const cookieStore = await cookies();
-
   const accessToken = cookieStore.get("accessToken")?.value;
 
   if (!accessToken) {
@@ -30,5 +30,15 @@ export default async function AuthGuard({
     );
   }
 
-  return <>{children}</>;
+  return <>{children}</>
+}
+
+export default async function AuthGuard({
+  children,
+}: AuthGuardProps) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <AuthGuardContent>{children}</AuthGuardContent>
+    </Suspense>
+  )
 }

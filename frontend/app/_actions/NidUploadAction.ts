@@ -1,5 +1,11 @@
 "use server";
 
+import httpStatus from "http-status";
+import { isAccessTokenExist } from "@/service/refreshToken";
+import { redirect } from "next/navigation";
+import { ClearCookies } from "@/service/clearCookies";
+import { verifyToken } from "@/utils/jwt";
+
 type Address = {
   house: string;
   road: string;
@@ -32,7 +38,7 @@ type NidUploadResponse = {
 };
 
 const BACKEND_URL = (
-  process.env.BACKEND_URL || "http://localhost:5000/api/v1"
+  process.env.BACKEND_URL ?? "http://localhost:5000/api/v1"
 ).replace(/\/$/, "");
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -74,13 +80,9 @@ function validateImage(file: File): string | null {
 }
 
 export const NidUploadAction = async (
-  applicationId: string,
+  // applicationId: string,
   formData: FormData,
 ): Promise<NidUploadResponse> => {
-  // if (!number?.trim()) {
-  //   return failure("A valid phone number is required.", 400);
-  // }
-
   const frontImage = formData.get("frontImage");
   const backImage = formData.get("backImage");
 
@@ -99,9 +101,35 @@ export const NidUploadAction = async (
   payload.append("frontImage", frontImage);
   payload.append("backImage", backImage);
 
+  const accessToken = await isAccessTokenExist();
+
+  if (!accessToken || typeof accessToken !== "string") {
+    await ClearCookies();
+
+    redirect(
+      "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
+    );
+  }
+
+  const tokenResult = verifyToken(accessToken);
+
+  if (!tokenResult.success) {
+    console.error("NID upload authentication failed:", tokenResult.error);
+
+    await ClearCookies();
+
+    redirect(
+      "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
+    );
+  }
+
   const res = await fetch(
-    `${BACKEND_URL}/nid/upload/${encodeURIComponent(applicationId)}`,
+    `${BACKEND_URL}/nid/upload`,
+    // `${BACKEND_URL}/nid/upload/${encodeURIComponent(applicationId)}`,
     {
+      headers: {
+        Cookie: `accessToken=${accessToken}`,
+      },
       method: "POST",
       body: payload,
       cache: "no-store",
@@ -110,31 +138,44 @@ export const NidUploadAction = async (
 
   const result = (await res.json().catch(() => null)) as NidUploadResponse;
 
-  if (!result.success || !result || !result.data) {
+  if (!result || !result.success || !result.data) {
+    if (res.status === httpStatus.NOT_FOUND) {
+      redirect(
+        "/create-account?notice=Your%20application%20could%20not%20be%20found!%20Please%20start%20the%20account%20opening%20process%20from%20the%20beginning",
+      );
+    }
+
+    if (res.status === httpStatus.NOT_ACCEPTABLE) {
+      const clearRecordRes = await fetch(
+        `${BACKEND_URL}/auth/clearRecords`,
+        {
+          headers: {
+            Cookie: `accessToken=${accessToken}`,
+          },
+          method: "DELETE",
+          cache: "no-store",
+        },
+      );
+
+      const clearRecordResult = (await clearRecordRes.json().catch(() => null));
+
+      if (!clearRecordResult || !clearRecordResult.success || !clearRecordResult.data) {
+        if (clearRecordRes.status === httpStatus.NOT_FOUND) {
+          redirect(
+            "/create-account?notice=Your%20application%20could%20not%20be%20found!%20Please%20start%20the%20account%20opening%20process%20from%20the%20beginning",
+          );
+        }
+
+        await ClearCookies();
+
+        redirect(
+          "/?notice=NID%20record%20not%20found!%20You%20can%20not%20open%20an%20account%20with%20us",
+        );
+      }
+    }
+
     throw new Error(result?.message || "Failed to upload NID images.");
   }
-
-  // const cookieStore = await cookies();
-
-  // const applicationId = result?.data?.applicationId ?? null;
-
-  // if (!applicationId) {
-  //   throw new Error(
-  //     "Upload succeeded, but the server did not return the expected identifiers. Check the backend response.",
-  //   );
-  // }
-
-  // cookieStore.set("accessToken", result.data.accessToken, {
-  //   httpOnly: true,
-  //   maxAge: 60 * 60 * 24,
-  //   sameSite: "lax",
-  // });
-
-  // cookieStore.set("refreshToken", result.data.refreshToken, {
-  //   httpOnly: true,
-  //   maxAge: 60 * 60 * 24 * 7,
-  //   sameSite: "lax",
-  // });
 
   // sessionStorage.setItem("ekyc:nid-uploaded", "1");
 

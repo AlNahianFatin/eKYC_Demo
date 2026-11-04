@@ -3,7 +3,7 @@ import express, {
   type Request,
   type Response,
 } from "express";
-// import cookieParser from "cookie-parser";
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import config from "./config";
 import { prisma } from "./lib/prisma";
@@ -13,6 +13,7 @@ import { contactNumberRoutes } from "./modules/contactNumber/contactNumber.route
 import { nidRoutes } from "./modules/nid/nid.route";
 import { adminRoutes } from "./modules/admin/admin.route";
 import { branchRoutes } from "./modules/branch/branch.route";
+import { authRoutes } from "./modules/auth/auth.route";
 
 const app: Application = express();
 
@@ -23,17 +24,17 @@ app.use(
   }),
 );
 
-app.use(
-  "/api/payments/confirm",
-  express.raw({ type: "application/json" }),
-  (req, res, next) => {
-    next();
-  },
-);
+// app.use(
+//   "/api/payments/confirm",
+//   express.raw({ type: "application/json" }),
+//   (req, res, next) => {
+//     next();
+//   },
+// );
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-// app.use(cookieParser());
+app.use(cookieParser());
 
 app.get("/", (req: Request, res: Response) => {
   res.send(`Welcome to the eKYC Demo Backend!`);
@@ -53,6 +54,7 @@ app.use("/api/v1/contactNumber", contactNumberRoutes);
 app.use("/api/v1/nid", nidRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/branch", branchRoutes);
+app.use("/api/v1/auth", authRoutes);
 
 app.use(notFound);
 

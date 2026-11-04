@@ -1,38 +1,8 @@
 import AuthGuard from "@/components/auth/auth-guard";
 import NidForm from "@/components/NidForm";
 import Steps from "@/components/Steps";
-import { decodeToken, verifyToken } from "@/utils/jwt";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 
 const UploadNidPage = async () => {
-  const cookieStore = await cookies();
-  const accessToken = cookieStore.get("accessToken")?.value;
-
-  if (!accessToken) {
-    redirect(
-      "/create-account?notice=Please%20complete%20the%20account%20opening%20process%20step%20by%20step",
-    );
-  }
-
-  const result = await verifyToken(accessToken);
-
-  if (!result.success) {
-    redirect(
-      "/create-account?notice=Invalid%20token.%20Please%20start%20start%20the%20account%20opening%20process%20from%20the%20beginning",
-    );
-  }
-
-  const decodedUser = await decodeToken(accessToken);
-
-  if (!decodedUser.success) {
-    redirect(
-      "/create-account?notice=Invalid%20token.%20Please%20start%20start%20the%20account%20opening%20process%20from%20the%20beginning",
-    );
-  }
-
-  const { applicationId } = decodedUser.data;
-
   return (
     <AuthGuard>
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
@@ -53,7 +23,7 @@ const UploadNidPage = async () => {
               Card to continue your account verification.
             </p>
 
-            <NidForm applicationId={applicationId} />
+            <NidForm />
           </div>
         </div>
       </div>
