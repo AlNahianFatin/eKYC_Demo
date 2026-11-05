@@ -136,3 +136,17 @@ export function hasValidImageSignature(
 
   return false;
 }
+
+
+// A separate, tightly limited upload for the post-liveness selfie.
+export const selfieUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 3 * 1024 * 1024,
+    files: 1,
+    fields: 2,
+    fieldSize: 32 * 1024,
+    parts: 3,
+  },
+  fileFilter,
+}).single("selfie");

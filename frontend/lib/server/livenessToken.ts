@@ -74,7 +74,7 @@ export function verifyToken(token: string): LivenessTokenPayload | null {
             return null;
         }
         return payload;
-    } catch(error: any) {
+    } catch(error) {
         console.error(error)
         return null;
     }

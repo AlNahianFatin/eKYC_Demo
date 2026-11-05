@@ -120,7 +120,7 @@ const LivelinessClientPage = () => {
             }
 
             sessionStorage.setItem("ekyc:liveliness-session", data.sessionId);
-            toast.success("Liveliness check completed.");
+            toast.success("Liveliness and face matching completed.");
             setStage("success");
 
             router.push("/product-selection");
@@ -211,10 +211,10 @@ const LivelinessClientPage = () => {
                             <div className="flex flex-col items-center gap-3 py-12">
                                 <FaCheckCircle size={48} color="green" />
                                 <p className="text-lg font-semibold text-gray-900">
-                                    Liveliness check completed
+                                    Identity verification completed
                                 </p>
                                 <p className="text-sm text-gray-500">
-                                    Thank you. Your photo has been submitted for verification.
+                                    Your live selfie matches the photograph on your NID record.
                                 </p>
                             </div>
                         )}

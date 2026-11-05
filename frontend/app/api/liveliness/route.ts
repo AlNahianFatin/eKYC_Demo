@@ -1,11 +1,15 @@
 import httpStatus from "http-status";
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { isChallengeList } from "@/lib/liveliness";
 import { verifyToken } from "@/lib/server/livenessToken";
 
 const MAX_SELFIE_BYTES = 3 * 1024 * 1024;
 const MAX_FRAME_BYTES = 1 * 1024 * 1024;
 const MIN_STEP_MS = 300;
+const BACKEND_URL = (
+  process.env.BACKEND_URL ?? "http://localhost:5000/api/v1"
+).replace(/\/$/, "");
 
 function fail(message: string, status = 400) {
   return NextResponse.json({ ok: false, message }, { status });
@@ -18,13 +22,10 @@ async function isJpeg(file: File, maxBytes: number): Promise<boolean> {
 }
 
 /*
- * TODO(backend) before go-live — the browser can be tampered with, so the
- * real decision MUST be made here:
- *   1. Passive anti-spoofing (PAD) on `selfie` + `frame_*`
- *      (screen/print/mask/deepfake detection).
- *   2. Face match: `selfie` vs the portrait on the NID front image.
- *   3. Single-use session ids (store `sid`, reject replays).
- *   4. Persist the evidence + verdict for audit.
+ * The browser performs randomized MediaPipe landmark challenges. The signed
+ * challenge token is revalidated by the backend before face matching.
+ * Production still requires server-side PAD, single-use session storage,
+ * rate limiting, and an auditable evidence-retention policy.
  */
 
 export async function POST(request: Request) {
@@ -57,13 +58,24 @@ export async function POST(request: Request) {
     durationMs: number;
   };
   try {
-    evidence = JSON.parse(evidenceRaw);
+    const parsed: unknown = JSON.parse(evidenceRaw);
+    if (!parsed || typeof parsed !== "object") {
+      return fail("Invalid evidence", httpStatus.UNAUTHORIZED);
+    }
+    evidence = parsed as {
+      challenges: { type: string; passedAtMs: number }[];
+      durationMs: number;
+    };
   } catch (error) {
     console.error(error);
     return fail("Invalid evidence", httpStatus.UNAUTHORIZED);
   }
 
-  const reported = evidence.challenges?.map((c) => c.type);
+  if (!Array.isArray(evidence.challenges)) {
+    return fail("Invalid evidence", httpStatus.BAD_REQUEST);
+  }
+
+  const reported = evidence.challenges.map((c) => c?.type);
   if (
     !isChallengeList(reported) ||
     reported.length !== session.challenges.length ||
@@ -90,11 +102,51 @@ export async function POST(request: Request) {
     }
   }
 
-  // TODO(backend): call PAD + face-match services here (see above).
+  // The backend repeats the signed-session/evidence checks before accepting
+  // the selfie, then compares it with the government-returned NID portrait.
+  const cookieStore = await cookies();
+  const accessToken = cookieStore.get("accessToken")?.value;
+
+  if (!accessToken) {
+    return fail("Your session has expired. Please start again.", httpStatus.UNAUTHORIZED);
+  }
+
+  const backendForm = new FormData();
+  backendForm.append("selfie", selfie, "selfie.jpg");
+  backendForm.append("sessionToken", token);
+  backendForm.append("evidence", evidenceRaw);
+
+  let backendResponse: Response;
+  try {
+    backendResponse = await fetch(`${BACKEND_URL}/nid/verifyFace`, {
+      method: "POST",
+      headers: {
+        Cookie: `accessToken=${accessToken}`,
+      },
+      body: backendForm,
+      cache: "no-store",
+      signal: AbortSignal.timeout(90000),
+    });
+  } catch (error) {
+    console.error("Face verification backend request failed:", error);
+    return fail("Face verification service is currently unavailable. Please try again.", httpStatus.BAD_GATEWAY);
+  }
+
+  const backendResult = await backendResponse.json().catch(() => null) as
+    | { success?: boolean; message?: string; data?: unknown }
+    | null;
+
+  if (!backendResponse.ok || !backendResult?.success) {
+    return fail(
+      backendResult?.message || "Face verification could not be completed.",
+      backendResponse.status || httpStatus.BAD_GATEWAY,
+    );
+  }
 
   return NextResponse.json({
     ok: true,
     sessionId: session.sid,
-    status: "evidence_accepted",
+    status: "face_match_passed",
+    faceMatch: backendResult.data,
   });
 }

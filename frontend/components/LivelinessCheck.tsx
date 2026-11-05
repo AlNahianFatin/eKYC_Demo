@@ -104,7 +104,6 @@ export default function LivenessCheck({
         probe.width = 64;
         probe.height = 48;
 
-        let selfie: Promise<Blob> | null = null;
         let frames: Promise<Blob>[] = [];
         let passedList: { type: ChallengeType; passedAtMs: number }[] = [];
 
@@ -153,9 +152,7 @@ export default function LivenessCheck({
             const next = session.update(signals, now);
 
             for (const ev of next.events) {
-                if (ev.type === "aligned") {
-                    selfie = captureFrame(video, 1280, 0.92);
-                } else if (ev.type === "challenge_passed") {
+                if (ev.type === "challenge_passed") {
                     frames[ev.index] = captureFrame(video, 640, 0.8);
                     passedList.push({
                         type: ev.challenge,
@@ -163,21 +160,21 @@ export default function LivenessCheck({
                     });
                     setPassed(passedList.length);
                 } else if (ev.type === "restart") {
-                    selfie = null;
                     frames = [];
                     passedList = [];
                     setPassed(0);
                 } else if (ev.type === "completed") {
                     const done = [...passedList];
-                    const selfiePromise = selfie;
+                    // Capture the still selfie from the live camera only after
+                    // every server-issued challenge has passed.
+                    const selfiePromise = captureFrame(video, 1280, 0.92);
                     const framePromises = [...frames];
                     stop();
                     Promise.all([selfiePromise, ...framePromises])
-                        .then(([s, ...f]) => {
-                            if (!s) throw new Error("No selfie captured");
+                        .then(([selfie, ...capturedFrames]) => {
                             callbacks.current.onComplete({
-                                selfie: s,
-                                frames: f as Blob[],
+                                selfie,
+                                frames: capturedFrames as Blob[],
                                 challenges: done,
                                 durationMs: ev.durationMs,
                             });

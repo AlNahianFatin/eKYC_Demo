@@ -83,6 +83,58 @@ async function uploadNidImages(
   }
 }
 
+
+async function verifyFace(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const applicationId = req.user?.applicationId;
+    const selfie = req.file;
+    const sessionToken = req.body?.sessionToken;
+    const evidence = req.body?.evidence;
+
+    if (!applicationId) {
+      throw new AppError(
+        httpStatus.UNAUTHORIZED,
+        "Your account session is invalid. Please start again.",
+      );
+    }
+
+    if (!selfie) {
+      throw new AppError(httpStatus.BAD_REQUEST, "Please submit your captured selfie.");
+    }
+
+    if (!hasValidImageSignature(selfie.buffer, selfie.mimetype)) {
+      throw new AppError(httpStatus.BAD_REQUEST, "The selfie image is invalid.");
+    }
+
+    if (typeof sessionToken !== "string" || typeof evidence !== "string") {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Liveness session proof is missing.",
+      );
+    }
+
+    const result = await nidService.verifyFace(
+      applicationId,
+      selfie,
+      sessionToken,
+      evidence,
+    );
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Liveliness and face matching completed successfully.",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 // async function getNidRecord(req: Request, res: Response, next: NextFunction) {
 //   try {
 //     const parsed = nidRecordIdSchema.safeParse(req.params);
@@ -164,6 +216,7 @@ async function uploadNidImages(
 
 export const nidController = {
   uploadNidImages,
+  verifyFace,
   // getNidRecord,
   // getNidImage,
 };

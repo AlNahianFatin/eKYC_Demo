@@ -10,6 +10,7 @@ import config, { NodeEnvTypes } from "../../config";
 import sharp from "sharp";
 import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
+import { faceVerificationService } from "./faceVerification.service";
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError";
 import { verifyNidWithGovernment } from "./government-api-client";
@@ -529,8 +530,23 @@ async function uploadNidImages(
 //   });
 // }
 
+async function verifyFace(
+  applicationId: string,
+  selfie: Express.Multer.File,
+  sessionToken: string,
+  evidence: string,
+) {
+  return faceVerificationService.verifyFace(
+    applicationId,
+    selfie,
+    sessionToken,
+    evidence,
+  );
+}
+
 export const nidService = {
   uploadNidImages,
+  verifyFace,
   // getNidRecord,
   // getNidImage,
 };

@@ -31,8 +31,8 @@ export const auth = () => {
         : req.headers.authorization;
 
     if (!token)
-      throw new Error(
-        "You are not logged in. Please log in to access this resource",
+      throw new AppError(httpStatus.UNAUTHORIZED,
+        "Token not found! Please follow the account opening process step by step",
       );
 
     if (!config.jwt_access_secret)
@@ -43,14 +43,14 @@ export const auth = () => {
 
     const verifiedToken = jwtUtils.verifyToken(token, config.jwt_access_secret);
 
-    if (!verifiedToken.success) throw new Error(verifiedToken.error);
+    if (!verifiedToken.success) throw new AppError(httpStatus.BAD_REQUEST, verifiedToken.error);
 
     const { applicationId, contactNumber } = verifiedToken.data as JwtPayload;
     // const { id, name, email, role } = verifiedToken.data as JwtPayload;
 
     // if (requiredRoles.length && !requiredRoles.includes(role))
-    //   throw new Error(
-    //     "Forbidden. You don't have permission to access this resource.",
+    //   throw new AppError(httpStatus.FORBIDDEN,
+    //     "You don't have permission to access this resource.",
     //   );
 
     const user = await prisma.application.findUnique({
