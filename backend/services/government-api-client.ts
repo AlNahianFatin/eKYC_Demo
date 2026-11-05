@@ -1,5 +1,6 @@
 import httpStatus from "http-status";
-import { AppError } from "../../utils/AppError";
+import { AppError } from "../src/utils/AppError";
+import config from "../src/config";
 
 interface GovernmentAddress {
     house: string | null;
@@ -21,11 +22,11 @@ export interface GovernmentVerificationResponse {
 }
 
 const GOVERNMENT_API_URL =
-    process.env.GOVERNMENT_API_URL ??
+    config.government_api_url ??
     "http://127.0.0.1:5000/api/v1/government";
 
 const GOVERNMENT_API_KEY =
-    process.env.GOVERNMENT_MOCK_API_KEY;
+    config.government_mock_api_key;
 
 export async function verifyNidWithGovernment(
     nationalId: string,

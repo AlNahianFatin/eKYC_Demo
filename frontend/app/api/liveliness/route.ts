@@ -3,12 +3,13 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { isChallengeList } from "@/lib/liveliness";
 import { verifyToken } from "@/lib/server/livenessToken";
+import config from "@/config";
 
 const MAX_SELFIE_BYTES = 3 * 1024 * 1024;
 const MAX_FRAME_BYTES = 1 * 1024 * 1024;
 const MIN_STEP_MS = 300;
 const BACKEND_URL = (
-  process.env.BACKEND_URL ?? "http://localhost:5000/api/v1"
+  config.backend_url ?? "http://localhost:5000/api/v1"
 ).replace(/\/$/, "");
 
 function fail(message: string, status = 400) {

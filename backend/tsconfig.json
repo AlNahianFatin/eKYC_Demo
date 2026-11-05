@@ -22,7 +22,8 @@
   "include": [
     "src/**/*",
     "generated/**/*",
-    "scripts/**/*.ts"
+    "scripts/**/*.ts",
+    "services/government-api-client.ts"
   ],
   "exclude": []
 }

@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { verifyToken } from "@/utils/jwt";
+import config from "@/config";
 
 export const getNewAccessToken = async () => {
   const cookieStore = await cookies();
@@ -16,7 +17,7 @@ export const getNewAccessToken = async () => {
   }
 
   const res = await fetch(
-    `${process.env.BACKEND_API_URL}/api/auth/refresh-token`,
+    `${config.backend_url}/api/auth/refresh-token`,
     {
       method: "POST",
       headers: {
@@ -47,11 +48,11 @@ export const isAccessTokenExist = async () => {
 
   const decodedAccessToken = accessToken
     ? await verifyToken(accessToken)
-    // ? await verifyToken(accessToken, process.env.JWT_ACCESS_SECRET as string)
+    // ? await verifyToken(accessToken, config.jwt_access_secret as string)
     : null;
 
   const decodedRefreshToken = refreshToken
-    ? await verifyToken(refreshToken, process.env.JWT_REFRESH_SECRET as string)
+    ? await verifyToken(refreshToken, config.jwt_refresh_secret as string)
     : null;
 
   if (!decodedAccessToken?.success && decodedRefreshToken?.success) {

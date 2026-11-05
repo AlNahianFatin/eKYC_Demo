@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { ChallengeType } from "@/lib/liveliness";
+import config, { NodeEnvTypes } from "@/config";
 
 /**
  * Stateless, HMAC-signed liveness session token.
@@ -22,14 +23,14 @@ export interface LivenessTokenPayload {
 const TTL_MS = 5 * 60 * 1000;
 
 function secret(): string {
-    const s = process.env.LIVENESS_SECRET;
+    const s = config.liveliness_secret;
     if (s) 
         return s;
 
-    if (process.env.NODE_ENV === "production") {
+    if (config.node_env === NodeEnvTypes.PRODUCTION) {
         throw new Error("LIVENESS_SECRET is not set");
     }
-    return "dev-only-liveness-secret-change-me";
+    return "dev-only-liveliness-secret-change-me";
 }
 
 function sign(data: string): string {

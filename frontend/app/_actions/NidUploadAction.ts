@@ -5,6 +5,7 @@ import { isAccessTokenExist } from "@/service/refreshToken";
 import { redirect } from "next/navigation";
 import { ClearCookies } from "@/service/clearCookies";
 import { verifyToken } from "@/utils/jwt";
+import config from "@/config";
 
 type Address = {
   house: string;
@@ -38,7 +39,7 @@ type NidUploadResponse = {
 };
 
 const BACKEND_URL = (
-  process.env.BACKEND_URL ?? "http://localhost:5000/api/v1"
+  config.backend_url ?? "http://localhost:5000/api/v1"
 ).replace(/\/$/, "");
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;

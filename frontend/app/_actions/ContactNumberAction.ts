@@ -1,5 +1,6 @@
 "use server";
 
+import config, { NodeEnvTypes } from "@/config";
 import { cookies } from "next/headers";
 
 type ContactNumberResponse = {
@@ -13,7 +14,7 @@ type ContactNumberResponse = {
 };
 
 const BACKEND_URL = (
-  process.env.BACKEND_URL ?? "http://localhost:5000/api/v1"
+  config.backend_url ?? "http://localhost:5000/api/v1"
 ).replace(/\/$/, "");
 
 export const ContactNumberAction = async (
@@ -45,7 +46,7 @@ export const ContactNumberAction = async (
 
   const cookieOptions = {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: config.node_env === NodeEnvTypes.PRODUCTION,
     sameSite: "lax" as const,
     path: "/",
   };

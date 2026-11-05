@@ -17,6 +17,7 @@
 
 "use server";
 
+import config, { NodeEnvTypes } from "@/config";
 import { cookies } from "next/headers";
 
 export async function ClearCookies() {
@@ -24,7 +25,7 @@ export async function ClearCookies() {
 
   cookieStore.set("accessToken", "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: config.node_env === NodeEnvTypes.PRODUCTION,
     sameSite: "lax",
     path: "/",
     expires: new Date(0),
@@ -32,7 +33,7 @@ export async function ClearCookies() {
 
   cookieStore.set("refreshToken", "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: config.node_env === NodeEnvTypes.PRODUCTION,
     sameSite: "lax",
     path: "/",
     expires: new Date(0),

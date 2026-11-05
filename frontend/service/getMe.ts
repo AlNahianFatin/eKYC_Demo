@@ -1,5 +1,6 @@
 "use server";
 
+import config from "@/config";
 import { cookies } from "next/headers";
 
 export const getMe = async () => {
@@ -14,7 +15,7 @@ export const getMe = async () => {
     };
   }
 
-  const res = await fetch(`${process.env.BACKEND_API_URL}/api/auth/me`, {
+  const res = await fetch(`${config.backend_url}/api/auth/me`, {
     headers: {
       Cookie: `accessToken=${accessToken}`,
     },

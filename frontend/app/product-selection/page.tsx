@@ -1,9 +1,10 @@
 import AuthGuard from "@/components/auth/auth-guard";
 import ProductSelectionForm from "@/components/ProductSelectionForm";
 import Steps from "@/components/Steps";
+import config from "@/config";
 
 const ProductSelectionPage = async () => {
-    const backendUrl = process.env.BACKEND_URL;
+    const backendUrl = config.backend_url;
 
     if (!backendUrl) {
         throw new Error("BACKEND_URL is not configured");
