@@ -1,4 +1,5 @@
 import AuthGuard from "@/components/auth/auth-guard";
+import ContactInformationForm from "@/components/ContactInformationForm";
 import ProductSelectionForm from "@/components/ProductSelectionForm";
 import Steps from "@/components/Steps";
 import config from "@/config";
@@ -39,14 +40,15 @@ const ContactInformationPage = async () => {
             </div>
 
             <div className="my-5 mx-3">
-              <p className="text-sm gap-3 sm:text-base font-bold">
+              {/* <p className="text-sm gap-3 sm:text-base font-bold">
                 Permanent Address
               </p>
               <div className="border-2 border-dashed border-emerald-600 rounded-lg p-2 my-2">
                 <p>hiiiii</p>
-              </div>
+              </div> */}
 
-              <ProductSelectionForm branch={result?.data} />
+              {/* <ProductSelectionForm branch={result?.data} /> */}
+              <ContactInformationForm branch={result?.data} />
             </div>
           </div>
         </div>
