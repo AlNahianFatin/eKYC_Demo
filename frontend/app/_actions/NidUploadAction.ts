@@ -147,20 +147,21 @@ export const NidUploadAction = async (
     }
 
     if (res.status === httpStatus.NOT_ACCEPTABLE) {
-      const clearRecordRes = await fetch(
-        `${BACKEND_URL}/auth/clearRecords`,
-        {
-          headers: {
-            Cookie: `accessToken=${accessToken}`,
-          },
-          method: "DELETE",
-          cache: "no-store",
+      const clearRecordRes = await fetch(`${BACKEND_URL}/auth/clearRecords`, {
+        headers: {
+          Cookie: `accessToken=${accessToken}`,
         },
-      );
+        method: "DELETE",
+        cache: "no-store",
+      });
 
-      const clearRecordResult = (await clearRecordRes.json().catch(() => null));
+      const clearRecordResult = await clearRecordRes.json().catch(() => null);
 
-      if (!clearRecordResult || !clearRecordResult.success || !clearRecordResult.data) {
+      if (
+        !clearRecordResult ||
+        !clearRecordResult.success ||
+        !clearRecordResult.data
+      ) {
         if (clearRecordRes.status === httpStatus.NOT_FOUND) {
           redirect(
             "/create-account?notice=Your%20application%20could%20not%20be%20found!%20Please%20start%20the%20account%20opening%20process%20from%20the%20beginning",

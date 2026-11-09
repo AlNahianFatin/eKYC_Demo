@@ -1,4 +1,9 @@
-import { AccountType, OwnershipType, Product, TransactionPlan } from "../../../generated/prisma/enums";
+import type {
+  AccountType,
+  OwnershipType,
+  Product,
+  TransactionPlan,
+} from "../../../generated/prisma/enums";
 
 export interface NidUploadRequest {
   applicationId?: string;
@@ -60,7 +65,7 @@ export interface BangladeshNidMockResponse {
 }
 
 export interface SelectProduct {
-  accountType: AccountType
+  accountType: AccountType;
   transactionPlan: TransactionPlan;
   ownershipType: OwnershipType;
   branchId: number;

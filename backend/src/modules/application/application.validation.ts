@@ -1,5 +1,10 @@
 import { number, z } from "zod";
-import { AccountType, OwnershipType, Product, TransactionPlan } from "../../../generated/prisma/enums";
+import {
+  AccountType,
+  OwnershipType,
+  Product,
+  TransactionPlan,
+} from "../../../generated/prisma/enums";
 
 export const AddContactNumberZodSchema = z.object({
   contactNumber: z
@@ -31,34 +36,21 @@ export const nidUploadBodyZodSchema = z.object({
 
 export const selectProductZodSchema = z.object({
   accountType: z.enum(
-    [
-      AccountType.CURRENT,
-      AccountType.SAVINGS,
-    ],
+    [AccountType.CURRENT, AccountType.SAVINGS],
     "Please enter a valid account type",
   ),
   transactionPlan: z.enum(
-    [
-      TransactionPlan.SIMPLIFIED,
-      TransactionPlan.REGULAR,
-    ],
+    [TransactionPlan.SIMPLIFIED, TransactionPlan.REGULAR],
     "Please enter a valid transaction plan",
   ),
   ownershipType: z.enum(
-    [
-      OwnershipType.INDIVIDUAL,
-      OwnershipType.SHARED,
-    ],
+    [OwnershipType.INDIVIDUAL, OwnershipType.SHARED],
     "Please enter a valid ownership type",
   ),
   branchId: z.coerce.number("Invalid branch ID"),
   currency: z.string().min(1),
   product: z.enum(
-    [
-      Product.PERSONAL_RETAIL,
-      Product.INTEREST_FREE,
-      Product.REGULAR,
-    ],
+    [Product.PERSONAL_RETAIL, Product.INTEREST_FREE, Product.REGULAR],
     "Please enter a valid product type",
   ),
 });

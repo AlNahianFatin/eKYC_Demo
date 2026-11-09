@@ -48,7 +48,10 @@ export default function Home() {
                   </div>
                   <span className="text-gray-500 text-sm px-3 py-1 text-center">
                     Deposit/Withdrawal not exceeding BDT
-                    <span className="font-bold text-green-600"> 1,00,000/-</span>{" "}
+                    <span className="font-bold text-green-600">
+                      {" "}
+                      1,00,000/-
+                    </span>{" "}
                     per month (One Lakh)
                   </span>
                   {[

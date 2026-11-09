@@ -74,9 +74,9 @@ async function uploadNidImages(
     // Multer .fields() stores files in req.files.
     const files = req.files as
       | {
-        frontImage?: Express.Multer.File[];
-        backImage?: Express.Multer.File[];
-      }
+          frontImage?: Express.Multer.File[];
+          backImage?: Express.Multer.File[];
+        }
       | undefined;
 
     const frontImage = files?.frontImage?.[0];
@@ -188,10 +188,7 @@ async function addProduct(req: Request, res: Response, next: NextFunction) {
       );
     }
 
-    const result = await applicationService.addProduct(
-      applicationId,
-      payload
-    );
+    const result = await applicationService.addProduct(applicationId, payload);
 
     sendResponse(res, {
       success: true,
@@ -287,7 +284,7 @@ export const applicationController = {
   AddContactNumber,
   uploadNidImages,
   verifyFace,
-  addProduct
+  addProduct,
   // getNidRecord,
   // getNidImage,
 };

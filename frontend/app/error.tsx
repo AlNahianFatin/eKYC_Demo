@@ -31,7 +31,6 @@ export default function ErrorPage({ error }: ErrorProps) {
       >
         Try again
       </Button>
-
     </main>
   );
 }

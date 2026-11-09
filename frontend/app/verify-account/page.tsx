@@ -40,9 +40,7 @@ async function VerifyAccountContent() {
         <div className="w-full overflow-hidden rounded-3xl border border-gray-100 shadow-xl transition-all duration-300 hover:shadow-2xl">
           <div className="flex flex-col items-center justify-center gap-4 bg-linear-to-r from-emerald-300 to-teal-900 px-6 py-4 text-center text-white sm:flex-row sm:px-10 sm:text-left">
             <div className="flex flex-col items-center justify-center">
-              <h1 className="mt-1 text-2xl font-bold">
-                Verify Your Account
-              </h1>
+              <h1 className="mt-1 text-2xl font-bold">Verify Your Account</h1>
             </div>
           </div>
 

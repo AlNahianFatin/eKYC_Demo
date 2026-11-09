@@ -3,7 +3,10 @@ import { nidUpload, selfieUpload } from "../../middlewares/nidUpload";
 import { applicationController } from "./application.controller";
 import { auth } from "../../middlewares/auth";
 import { validateRequest } from "../../middlewares/validateRequest";
-import { AddContactNumberZodSchema, selectProductZodSchema } from "./application.validation";
+import {
+  AddContactNumberZodSchema,
+  selectProductZodSchema,
+} from "./application.validation";
 
 const router = Router();
 
@@ -27,6 +30,11 @@ router.post(
   applicationController.verifyFace,
 );
 
-router.post("/selectProduct", auth(), validateRequest(selectProductZodSchema), applicationController.addProduct)
+router.post(
+  "/selectProduct",
+  auth(),
+  validateRequest(selectProductZodSchema),
+  applicationController.addProduct,
+);
 
 export const applicationRoutes = router;

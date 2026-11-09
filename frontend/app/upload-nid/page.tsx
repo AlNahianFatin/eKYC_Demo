@@ -19,8 +19,8 @@ const UploadNidPage = async () => {
             </div>
 
             <p className="text-sm text-gray-500 sm:text-base mt-5 m-3 text-center">
-              Please upload clear pictures of both sides of your National Identity
-              Card to continue your account verification.
+              Please upload clear pictures of both sides of your National
+              Identity Card to continue your account verification.
             </p>
 
             <NidForm />

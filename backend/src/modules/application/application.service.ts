@@ -91,7 +91,7 @@ async function uploadNidImages(
   const prevApplication = await prisma.application.findUnique({
     where: { id: applicationId },
     select: {
-      contactNumber: true
+      contactNumber: true,
     },
   });
 
@@ -339,35 +339,51 @@ async function verifyFace(
   };
 }
 
-async function addProduct(
-  applicationId: string,
-  payload: SelectProduct
-) {
+async function addProduct(applicationId: string, payload: SelectProduct) {
   if (!applicationId)
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
     );
 
-  const { accountType, transactionPlan, ownershipType, branchId, currency, product } = payload;
+  const {
+    accountType,
+    transactionPlan,
+    ownershipType,
+    branchId,
+    currency,
+    product,
+  } = payload;
 
   if (!accountType)
     throw new AppError(httpStatus.BAD_REQUEST, "Please select an account type");
 
   if (!transactionPlan)
-    throw new AppError(httpStatus.BAD_REQUEST, "Please select a transaction plan");
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please select a transaction plan",
+    );
 
   if (!ownershipType)
-    throw new AppError(httpStatus.BAD_REQUEST, "Please select an ownership type");
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please select an ownership type",
+    );
 
   if (!branchId)
-    throw new AppError(httpStatus.BAD_REQUEST, "Please select your preferred branch");
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please select your preferred branch",
+    );
 
   if (!currency)
     throw new AppError(httpStatus.BAD_REQUEST, "Please select the currency");
 
   if (!product)
-    throw new AppError(httpStatus.BAD_REQUEST, "Please select a product based on account type");
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please select a product based on account type",
+    );
 
   const application = await prisma.application.findUnique({
     where: { id: applicationId },
@@ -395,8 +411,13 @@ async function addProduct(
   const updatedApplication = await prisma.application.update({
     where: { id: applicationId },
     data: {
-      accountType, transactionPlan, ownershipType, branchId, currency, product
-    }
+      accountType,
+      transactionPlan,
+      ownershipType,
+      branchId,
+      currency,
+      product,
+    },
   });
 
   return updatedApplication;
@@ -406,5 +427,5 @@ export const applicationService = {
   AddContactNumber,
   uploadNidImages,
   verifyFace,
-  addProduct
+  addProduct,
 };

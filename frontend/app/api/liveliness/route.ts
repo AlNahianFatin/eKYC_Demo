@@ -109,7 +109,10 @@ export async function POST(request: Request) {
   const accessToken = cookieStore.get("accessToken")?.value;
 
   if (!accessToken) {
-    return fail("Your session has expired. Please start again.", httpStatus.UNAUTHORIZED);
+    return fail(
+      "Your session has expired. Please start again.",
+      httpStatus.UNAUTHORIZED,
+    );
   }
 
   const backendForm = new FormData();
@@ -130,12 +133,17 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Face verification backend request failed:", error);
-    return fail("Face verification service is currently unavailable. Please try again.", httpStatus.BAD_GATEWAY);
+    return fail(
+      "Face verification service is currently unavailable. Please try again.",
+      httpStatus.BAD_GATEWAY,
+    );
   }
 
-  const backendResult = await backendResponse.json().catch(() => null) as
-    | { success?: boolean; message?: string; data?: unknown }
-    | null;
+  const backendResult = (await backendResponse.json().catch(() => null)) as {
+    success?: boolean;
+    message?: string;
+    data?: unknown;
+  } | null;
 
   if (!backendResponse.ok || !backendResult?.success) {
     return fail(
