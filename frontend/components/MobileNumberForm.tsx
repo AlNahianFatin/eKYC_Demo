@@ -44,15 +44,6 @@ const MobileNumberForm = () => {
       return;
     }
 
-    // if (!isNumberValid) {
-    //   setNumberError(
-    //     number.startsWith("01")
-    //       ? "Please enter a valid 11 digit mobile number"
-    //       : "Mobile number must start with 01",
-    //   );
-    //   return;
-    // }
-
     setContactNumberError("");
     setLoading(true);
 

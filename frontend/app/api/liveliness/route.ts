@@ -119,7 +119,7 @@ export async function POST(request: Request) {
 
   let backendResponse: Response;
   try {
-    backendResponse = await fetch(`${BACKEND_URL}/nid/verifyFace`, {
+    backendResponse = await fetch(`${BACKEND_URL}/application/verifyFace`, {
       method: "POST",
       headers: {
         Cookie: `accessToken=${accessToken}`,

@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { CustomButton } from "./CustomButton";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { useRouter } from "next/navigation";
+import { ProductSelectionAction } from "@/app/_actions/ProductSelectionAction";
 
 interface Branch {
     id: string;
@@ -36,12 +37,20 @@ interface ProductOption {
     value: string;
 }
 
-type AccountType = "current" | "savings";
-type TransactionPlan = "simplified" | "regular";
+type AccountType = "CURRENT" | "SAVINGS";
+
+type TransactionPlan = "SIMPLIFIED" | "REGULAR";
 
 interface ProductSelectionFormProps {
     branch: Branch[];
 }
+
+const CURRENT_PRODUCTS: ProductOption[] = [
+    {
+        text: "PERSONAL RETAIL ACCOUNT - PRA eKYC",
+        value: "PERSONAL_RETAIL",
+    },
+];
 
 const SAVINGS_PRODUCTS: ProductOption[] = [
     {
@@ -51,13 +60,6 @@ const SAVINGS_PRODUCTS: ProductOption[] = [
     {
         text: "REGULAR SAVINGS DEPOSIT (E-CONVENTIONAL)",
         value: "REGULAR",
-    },
-];
-
-const CURRENT_PRODUCTS: ProductOption[] = [
-    {
-        text: "PERSONAL RETAIL ACCOUNT - PRA eKYC",
-        value: "PERSONAL_RETAIL",
     },
 ];
 
@@ -78,30 +80,29 @@ const ProductSelectionForm = ({
     const [selectedProduct, setSelectedProduct] = useState("");
 
     const [accountTypeError, setAccountTypeError] = useState("");
-    const [transactionPlanError, setTransactionPlanError] =
-        useState("");
-
+    const [transactionPlanError, setTransactionPlanError] = useState("");
     const [ownershipTypeError, setOwnershipTypeError] = useState("");
     const [selectedBranchError, setSelectedBranchError] = useState("");
     const [selectedCurrencyError, setSelectedCurrencyError] = useState("");
     const [selectedProductError, setSelectedProductError] = useState("");
 
     const products = useMemo<ProductOption[]>(() => {
-        if (accountType === "savings") {
-            return SAVINGS_PRODUCTS;
-        }
+        switch (accountType) {
+            case "CURRENT":
+                return CURRENT_PRODUCTS;
 
-        if (accountType === "current") {
-            return CURRENT_PRODUCTS;
-        }
+            case "SAVINGS":
+                return SAVINGS_PRODUCTS;
 
-        return [];
+            default:
+                return [];
+        }
     }, [accountType]);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: <ignore incorrect useEffect dependency error>
     useEffect(() => {
         setSelectedProduct("");
-    }, [accountType]);
+        setSelectedProductError("");
+    }, []);
 
     useEffect(() => {
         if (!Array.isArray(branch) || branch.length === 0) {
@@ -111,88 +112,204 @@ const ProductSelectionForm = ({
         }
     }, [branch]);
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleAccountTypeChange = (value: string) => {
+        if (value !== "CURRENT" && value !== "SAVINGS") return;
+
+        setAccountType(value);
+        setAccountTypeError("");
+    };
+
+    const handleTransactionPlanChange = (value: string) => {
+        if (value !== "SIMPLIFIED" && value !== "REGULAR") return;
+
+        setTransactionPlan(value);
+        setTransactionPlanError("");
+    };
+
+    const handleBranchChange = (branchId: string) => {
+        const branchItem = branch.find(
+            (item) => item.id === branchId
+        );
+
+        if (!branchItem) return;
+
+        setSelectedBranch(branchItem);
+        setSelectedBranchError("");
+    };
+
+    const handleSubmit = async (
+        e: React.FormEvent<HTMLFormElement>
+    ) => {
         e.preventDefault();
 
-        if (!accountType)
-            setAccountTypeError("Please select an account type");
+        const errors = {
+            accountType: accountType
+                ? ""
+                : "Please select an account type",
 
-        if (!transactionPlan)
-            setTransactionPlanError("Please select a transaction plan");
+            transactionPlan: transactionPlan
+                ? ""
+                : "Please select a transaction plan",
 
-        if (!ownershipType)
-            setOwnershipTypeError("Please select an ownership type");
+            ownershipType: ownershipType
+                ? ""
+                : "Please select an ownership type",
 
-        if (!selectedBranch)
-            setSelectedBranchError("Please select your preferred branch");
+            selectedBranch: selectedBranch
+                ? ""
+                : "Please select your preferred branch",
 
-        if (!selectedCurrency)
-            setSelectedCurrencyError("Please select the currency");
+            selectedCurrency: selectedCurrency
+                ? ""
+                : "Please select the currency",
 
-        if (!selectedProduct)
-            setSelectedProductError("Please select a product based on account type");
+            selectedProduct: selectedProduct
+                ? ""
+                : "Please select a product based on account type",
+        };
 
-        if (!accountType || !transactionPlan || !ownershipType || !selectedBranch || !selectedCurrency || !selectedProduct)
+        setAccountTypeError(errors.accountType);
+        setTransactionPlanError(errors.transactionPlan);
+        setOwnershipTypeError(errors.ownershipType);
+        setSelectedBranchError(errors.selectedBranch);
+        setSelectedCurrencyError(errors.selectedCurrency);
+        setSelectedProductError(errors.selectedProduct);
+
+        if (Object.values(errors).some((error) => error !== "")) {
             return;
+        }
 
         setLoading(true);
 
-        router.push("/contact-information");
-    }
+        try {
+            const formData = new FormData();
 
-    const dropdownButtonClass = (isSelected: boolean, isError: boolean) =>
-        `min-w-full cursor-pointer justify-between border ${isSelected ? "border-emerald-700" : isError ? "border-red-700" : "border-input"
+            formData.append("accountType", accountType);
+            formData.append("transactionPlan", transactionPlan);
+            formData.append("ownershipType", ownershipType);
+            formData.append("branchId", selectedBranch?.id as string);
+            formData.append("currency", selectedCurrency);
+            formData.append("product", selectedProduct);
+
+            const result = await ProductSelectionAction(formData);
+
+            if (!result.success) {
+                toast.error(result.message);
+                return;
+            }
+
+            toast.success(result.message || "Product selection completed");
+
+            router.push("/contact-information");
+        } catch (error: unknown) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : "Something went wrong. Please try again later";
+
+            toast.error(message);
+        }
+    };
+
+    const dropdownButtonClass = (
+        isSelected: boolean,
+        isError: boolean
+    ) =>
+        `min-w-full cursor-pointer justify-between border ${isSelected
+            ? "border-emerald-700"
+            : isError
+                ? "border-red-700"
+                : "border-input"
         } focus:border-gray-500
-          focus:ring-2 focus:ring-gray-500/20
-          data-[state=open]:border-gray-500`;
+        focus:ring-2 focus:ring-gray-500/20
+        data-[state=open]:border-gray-500`;
 
-    const selectedProductLabel =
-        products.find((item) => item.value === selectedProduct)?.text;
+    const selectedProductLabel = products.find(
+        (item) => item.value === selectedProduct
+    )?.text;
 
     return (
-        <form className="m-3 rounded-2xl border-2 border-dashed border-emerald-600 p-5" onSubmit={handleSubmit}>
-
-            <div className={`py-2 mb-2 ${accountTypeError ? "outline-2 outline-dashed rounded-lg outline-red-500 p-2 mb-5" : ""}`}>
+        <form
+            className="m-3 rounded-2xl border-2 border-dashed border-emerald-600 p-5"
+            onSubmit={handleSubmit}
+        >
+            {/* Account Type */}
+            <div
+                className={`mb-2 py-2 ${accountTypeError
+                    ? "mb-5 rounded-lg p-2 outline-2 outline-dashed outline-red-500"
+                    : ""
+                    }`}
+            >
                 <FieldLegend variant="legend">
                     Select account type
                 </FieldLegend>
-                <RadioGroup value={accountType} onValueChange={(value) => {
-                    setAccountType(value as AccountType);
-                    setAccountTypeError("");
-                }}
-                    className="flex w-full justify-around">
+
+                <RadioGroup
+                    value={accountType}
+                    onValueChange={handleAccountTypeChange}
+                    className="flex w-full justify-around"
+                >
                     <div className="flex items-center gap-3">
-                        <RadioGroupItem value="current" id="current" />
-                        <Label htmlFor="current" className="cursor-pointer text-gray-500 hover:text-black">
+                        <RadioGroupItem
+                            value="CURRENT"
+                            id="CURRENT"
+                        />
+
+                        <Label
+                            htmlFor="CURRENT"
+                            className="cursor-pointer text-gray-500 hover:text-black"
+                        >
                             Current Account (CD)
                         </Label>
                     </div>
 
                     <div className="flex items-center gap-3">
-                        <RadioGroupItem value="savings" id="savings" />
+                        <RadioGroupItem
+                            value="SAVINGS"
+                            id="SAVINGS"
+                        />
 
-                        <Label htmlFor="savings" className="cursor-pointer text-gray-500 hover:text-black">
+                        <Label
+                            htmlFor="SAVINGS"
+                            className="cursor-pointer text-gray-500 hover:text-black"
+                        >
                             Savings Account (SB)
                         </Label>
                     </div>
                 </RadioGroup>
-                {accountTypeError ? (
-                    <p className="pt-2 text-red-500">{accountTypeError}</p>
-                ) : ""}
+
+                {accountTypeError && (
+                    <p className="pt-2 text-red-500">
+                        {accountTypeError}
+                    </p>
+                )}
             </div>
 
-            <div className={`py-2 mb-2 ${transactionPlanError ? "outline-2 outline-dashed rounded-lg outline-red-500 p-2 mb-5" : ""}`}>
+            {/* Transaction Plan */}
+            <div
+                className={`mb-2 py-2 ${transactionPlanError
+                    ? "mb-5 rounded-lg p-2 outline-2 outline-dashed outline-red-500"
+                    : ""
+                    }`}
+            >
                 <FieldLegend variant="legend">
                     Select monthly expected transaction amount
                 </FieldLegend>
-                <RadioGroup value={transactionPlan} onValueChange={(value) => {
-                    setTransactionPlan(value as TransactionPlan);
-                    setTransactionPlanError("");
-                }} className="w-full">
-                    <FieldLabel htmlFor="simplified" className="cursor-pointer">
+
+                <RadioGroup
+                    value={transactionPlan}
+                    onValueChange={handleTransactionPlanChange}
+                    className="w-full"
+                >
+                    <FieldLabel
+                        htmlFor="SIMPLIFIED"
+                        className="cursor-pointer"
+                    >
                         <Field orientation="horizontal">
                             <FieldContent>
-                                <FieldTitle>Simplified Plan</FieldTitle>
+                                <FieldTitle>
+                                    Simplified Plan
+                                </FieldTitle>
 
                                 <FieldDescription>
                                     Deposit/Withdrawal not exceeding BDT
@@ -204,16 +321,21 @@ const ProductSelectionForm = ({
                             </FieldContent>
 
                             <RadioGroupItem
-                                value="simplified"
-                                id="simplified"
+                                value="SIMPLIFIED"
+                                id="SIMPLIFIED"
                             />
                         </Field>
                     </FieldLabel>
 
-                    <FieldLabel htmlFor="regular" className="cursor-pointer">
+                    <FieldLabel
+                        htmlFor="REGULAR"
+                        className="cursor-pointer"
+                    >
                         <Field orientation="horizontal">
                             <FieldContent>
-                                <FieldTitle>Regular Plan</FieldTitle>
+                                <FieldTitle>
+                                    Regular Plan
+                                </FieldTitle>
 
                                 <FieldDescription>
                                     Deposit/Withdrawal not exceeding BDT
@@ -225,27 +347,35 @@ const ProductSelectionForm = ({
                             </FieldContent>
 
                             <RadioGroupItem
-                                value="regular"
-                                id="regular"
+                                value="REGULAR"
+                                id="REGULAR"
                             />
                         </Field>
                     </FieldLabel>
                 </RadioGroup>
-                {transactionPlanError ? (
-                    <p className="pt-2 text-red-500">{transactionPlanError}</p>
-                ) : ""}
+
+                {transactionPlanError && (
+                    <p className="pt-2 text-red-500">
+                        {transactionPlanError}
+                    </p>
+                )}
             </div>
 
+            {/* Ownership Type */}
             <FieldLegend variant="legend" className="mt-5">
                 Select ownership type
             </FieldLegend>
+
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={
                         <Button
                             type="button"
                             variant="outline"
-                            className={dropdownButtonClass(!!ownershipType, !!ownershipTypeError)}
+                            className={dropdownButtonClass(
+                                !!ownershipType,
+                                !!ownershipTypeError
+                            )}
                         >
                             {ownershipType || "Choose ownership type"}
                             <FaChevronDown />
@@ -258,32 +388,51 @@ const ProductSelectionForm = ({
                         <DropdownMenuLabel>
                             Ownership Type
                         </DropdownMenuLabel>
+
                         <DropdownMenuItem
                             onClick={() => {
-                                setOwnershipType("Individual");
+                                setOwnershipType("INDIVIDUAL");
                                 setOwnershipTypeError("");
                             }}
                         >
-                            Individual
+                            INDIVIDUAL
                         </DropdownMenuItem>
+
+                        <DropdownMenuItem
+                            onClick={() => {
+                                setOwnershipType("SHARED");
+                                setOwnershipTypeError("");
+                            }}
+                        >
+                            SHARED
+                        </DropdownMenuItem>
+
                     </DropdownMenuGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
-            {ownershipTypeError ? (
-                <p className="pt-2 text-red-500">{ownershipTypeError}</p>
-            ) : ""}
 
+            {ownershipTypeError && (
+                <p className="pt-2 text-red-500">
+                    {ownershipTypeError}
+                </p>
+            )}
+
+            {/* Preferred Branch */}
             <FieldLegend variant="legend" className="mt-5">
                 Select preferred branch
             </FieldLegend>
+
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={
                         <Button
                             type="button"
                             variant="outline"
-                            className={dropdownButtonClass(!!selectedBranch, !!selectedBranchError)}
                             disabled={!branch || branch.length === 0}
+                            className={dropdownButtonClass(
+                                !!selectedBranch,
+                                !!selectedBranchError
+                            )}
                         >
                             {selectedBranch?.name || "Choose branch"}
                             <FaChevronDown />
@@ -300,10 +449,7 @@ const ProductSelectionForm = ({
                         {branch?.map((item) => (
                             <DropdownMenuItem
                                 key={item.id}
-                                onClick={() => {
-                                    setSelectedBranch(item);
-                                    setSelectedBranchError("");
-                                }}
+                                onClick={() => handleBranchChange(item.id)}
                             >
                                 {item.name}
                             </DropdownMenuItem>
@@ -311,10 +457,14 @@ const ProductSelectionForm = ({
                     </DropdownMenuGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
-            {selectedBranchError ? (
-                <p className="pt-2 text-red-500">{selectedBranchError}</p>
-            ) : ""}
 
+            {selectedBranchError && (
+                <p className="pt-2 text-red-500">
+                    {selectedBranchError}
+                </p>
+            )}
+
+            {/* Currency */}
             <FieldLegend variant="legend" className="mt-5">
                 Currency
             </FieldLegend>
@@ -325,7 +475,10 @@ const ProductSelectionForm = ({
                         <Button
                             type="button"
                             variant="outline"
-                            className={dropdownButtonClass(!!selectedCurrency, !!selectedCurrencyError)}
+                            className={dropdownButtonClass(
+                                !!selectedCurrency,
+                                !!selectedCurrencyError
+                            )}
                         >
                             {selectedCurrency || "Choose currency"}
                             <FaChevronDown />
@@ -350,10 +503,14 @@ const ProductSelectionForm = ({
                     </DropdownMenuGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
-            {selectedCurrencyError ? (
-                <p className="pt-2 text-red-500">{selectedCurrencyError}</p>
-            ) : ""}
 
+            {selectedCurrencyError && (
+                <p className="pt-2 text-red-500">
+                    {selectedCurrencyError}
+                </p>
+            )}
+
+            {/* Product */}
             <FieldLegend variant="legend" className="mt-5">
                 Product
             </FieldLegend>
@@ -365,7 +522,10 @@ const ProductSelectionForm = ({
                             type="button"
                             variant="outline"
                             disabled={!accountType}
-                            className={dropdownButtonClass(!!selectedProduct, !!selectedProductError)}
+                            className={dropdownButtonClass(
+                                !!selectedProduct,
+                                !!selectedProductError
+                            )}
                         >
                             {selectedProductLabel || "Choose product"}
                             <FaChevronDown />
@@ -391,33 +551,34 @@ const ProductSelectionForm = ({
                             </DropdownMenuItem>
                         ))}
 
-                        {
-                            products.length === 0 && (
-                                <DropdownMenuItem disabled className="hover:cursor-not-allowed">
-                                    Select an account type first
-                                </DropdownMenuItem>
-                            )
-                        }
+                        {products.length === 0 && (
+                            <DropdownMenuItem disabled>
+                                Select an account type first
+                            </DropdownMenuItem>
+                        )}
                     </DropdownMenuGroup>
                 </DropdownMenuContent>
             </DropdownMenu>
-            {
-                selectedProductError ? (
-                    <p className="pt-2 text-red-500">{selectedProductError}</p>
-                ) : ""
-            }
 
+            {selectedProductError && (
+                <p className="pt-2 text-red-500">
+                    {selectedProductError}
+                </p>
+            )}
+
+            {/* Submit */}
             <div className="mt-5 flex justify-center">
-                <CustomButton disabled={loading}
-                    className='text-lg px-8 py-4'
-                    preChildren=
-                    {
-                        loading && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
+                <CustomButton
+                    disabled={loading}
+                    className="px-8 py-4 text-lg"
+                    preChildren={
+                        loading && (
+                            <AiOutlineLoading3Quarters className="mr-3 size-6 animate-spin" />
+                        )
                     }
-                    text={loading ? "Proceeding..." : "Proceed"}>
-                </CustomButton>
+                    text={loading ? "Proceeding..." : "Proceed"}
+                />
             </div>
-
         </form>
     );
 };

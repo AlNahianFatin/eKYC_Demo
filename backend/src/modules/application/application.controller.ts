@@ -1,11 +1,50 @@
-import { nidService } from "./nid.service";
+import { applicationService } from "./application.service";
 import { hasValidImageSignature } from "../../middlewares/nidUpload";
 import httpStatus from "http-status";
 import type { NextFunction, Request, Response } from "express";
-import { nidRecordIdSchema, nidUploadBodySchema } from "./nid.validation";
-import type { NidUploadRequest } from "./nid.interface";
+import { nidUploadBodyZodSchema } from "./application.validation";
+import type { NidUploadRequest, SelectProduct } from "./application.interface";
 import { AppError } from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
+
+async function AddContactNumber(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const contactNumber = req.body?.contactNumber as string;
+
+    if (!contactNumber)
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please provide a contact number first",
+      );
+
+    const result = await applicationService.AddContactNumber(contactNumber);
+
+    res.cookie("accessToken", result.accessToken, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "none",
+      maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
+    });
+    res.cookie("refreshToken", result.refreshToken, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "none",
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+    });
+
+    res.status(httpStatus.OK).json({
+      success: true,
+      message: "Contact number added successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
 
 async function uploadNidImages(
   req: Request,
@@ -15,7 +54,7 @@ async function uploadNidImages(
   try {
     const applicationId = req.user?.applicationId as string;
     // const applicationId = req.params.applicationId as string;
-    const body = nidUploadBodySchema.safeParse(req.body);
+    const body = nidUploadBodyZodSchema.safeParse(req.body);
 
     if (!body.success) {
       res.status(httpStatus.BAD_REQUEST).json({
@@ -67,7 +106,7 @@ async function uploadNidImages(
       backImage,
     };
 
-    const result = await nidService.uploadNidImages(
+    const result = await applicationService.uploadNidImages(
       applicationId,
       payload as unknown as NidUploadRequest,
     );
@@ -83,12 +122,7 @@ async function uploadNidImages(
   }
 }
 
-
-async function verifyFace(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) {
+async function verifyFace(req: Request, res: Response, next: NextFunction) {
   try {
     const applicationId = req.user?.applicationId;
     const selfie = req.file;
@@ -103,11 +137,17 @@ async function verifyFace(
     }
 
     if (!selfie) {
-      throw new AppError(httpStatus.BAD_REQUEST, "Please submit your captured selfie.");
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please submit your captured selfie.",
+      );
     }
 
     if (!hasValidImageSignature(selfie.buffer, selfie.mimetype)) {
-      throw new AppError(httpStatus.BAD_REQUEST, "The selfie image is invalid.");
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "The selfie image is invalid.",
+      );
     }
 
     if (typeof sessionToken !== "string" || typeof evidence !== "string") {
@@ -117,7 +157,7 @@ async function verifyFace(
       );
     }
 
-    const result = await nidService.verifyFace(
+    const result = await applicationService.verifyFace(
       applicationId,
       selfie,
       sessionToken,
@@ -128,6 +168,35 @@ async function verifyFace(
       success: true,
       statusCode: httpStatus.OK,
       message: "Liveliness and face matching completed successfully.",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function addProduct(req: Request, res: Response, next: NextFunction) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+
+    const payload = req.body as SelectProduct;
+
+    if (!payload) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please select all the fields first to proceed",
+      );
+    }
+
+    const result = await applicationService.addProduct(
+      applicationId,
+      payload
+    );
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Selected products added successfully",
       data: result,
     });
   } catch (error) {
@@ -214,9 +283,11 @@ async function verifyFace(
 //   }
 // }
 
-export const nidController = {
+export const applicationController = {
+  AddContactNumber,
   uploadNidImages,
   verifyFace,
+  addProduct
   // getNidRecord,
   // getNidImage,
 };

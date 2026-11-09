@@ -125,7 +125,7 @@ export const NidUploadAction = async (
   }
 
   const res = await fetch(
-    `${BACKEND_URL}/nid/uploadNidImages`,
+    `${BACKEND_URL}/application/uploadNidImages`,
     // `${BACKEND_URL}/nid/upload/${encodeURIComponent(applicationId)}`,
     {
       method: "POST",

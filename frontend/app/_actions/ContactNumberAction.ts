@@ -25,7 +25,7 @@ export const ContactNumberAction = async (
     throw new Error("A valid contact number is required");
   }
 
-  const res = await fetch(`${BACKEND_URL}/contactNumber`, {
+  const res = await fetch(`${BACKEND_URL}/application/addContactNumber`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

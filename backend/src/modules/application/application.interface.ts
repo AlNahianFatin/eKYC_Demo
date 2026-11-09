@@ -1,3 +1,5 @@
+import { AccountType, OwnershipType, Product, TransactionPlan } from "../../../generated/prisma/enums";
+
 export interface NidUploadRequest {
   applicationId?: string;
   frontImage: Express.Multer.File;
@@ -14,7 +16,7 @@ export interface OcrFields {
   address?: string;
 }
 
-interface address {
+interface Address {
   house: string;
   road: string;
   postOffice: string;
@@ -41,8 +43,8 @@ export interface BangladeshNidMockResponse {
     // presentAddress: string | null;
     // permanentAddress: string | null;
     photo: string;
-    presentAddress: address | null;
-    permanentAddress: address | null;
+    presentAddress: Address | null;
+    permanentAddress: Address | null;
     // nidPhoto: {
     //   userNidFrontImage: {
     //     frontNidImagePublicId: string | null;
@@ -55,4 +57,13 @@ export interface BangladeshNidMockResponse {
     // };
   };
   // };
+}
+
+export interface SelectProduct {
+  accountType: AccountType
+  transactionPlan: TransactionPlan;
+  ownershipType: OwnershipType;
+  branchId: number;
+  currency: string;
+  product: Product;
 }

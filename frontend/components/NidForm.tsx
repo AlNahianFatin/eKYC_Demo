@@ -25,12 +25,7 @@ const ALLOWED_IMAGE_TYPES = new Set([
 
 type NidSide = "front" | "back";
 
-// interface NidFormProps {
-//     applicationId: string;
-// }
-
 const NidForm = () => {
-// const NidForm = ({ applicationId }: NidFormProps) => {
     const router = useRouter();
 
     const [cameraSide, setCameraSide] = useState<NidSide | null>(null);
@@ -45,16 +40,7 @@ const NidForm = () => {
 
     const [success, setSuccess] = useState("");
 
-    // const [pending, startTransition] = useTransition();
     const [loading, setLoading] = useState(false);
-
-    // useEffect(() => {
-    //     if (!applicationId) {
-    //         toast.error("Please complete the account opening process step by step");
-    //         router.push("/create-account");
-    //         return;
-    //     }
-    // }, [applicationId, router]);
 
     useEffect(() => {
         if (!frontImage) {

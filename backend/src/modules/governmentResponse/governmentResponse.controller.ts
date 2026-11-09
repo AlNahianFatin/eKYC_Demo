@@ -29,7 +29,10 @@ async function getNidRecord(req: Request, res: Response, next: NextFunction) {
     const nationalId = req.params?.nationalId as string;
 
     if (!nationalId || typeof nationalId !== "string")
-      throw new AppError(httpStatus.BAD_REQUEST, "Please provide a national ID number first!");
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please provide a national ID number first!",
+      );
 
     const result = await governmentResponseService.getNidRecord(nationalId);
 
@@ -65,7 +68,11 @@ const updateNidRecord = catchAsync(async (req: Request, res: Response) => {
 
   const payload = req.body;
 
-  const result = await governmentResponseService.updateNidRecord(id, payload, photo);
+  const result = await governmentResponseService.updateNidRecord(
+    id,
+    payload,
+    photo,
+  );
 
   sendResponse(res, {
     success: true,
@@ -94,5 +101,5 @@ export const governmentResponseController = {
   addNidRecord,
   getNidRecord,
   updateNidRecord,
-  deleteNidRecord
+  deleteNidRecord,
 };

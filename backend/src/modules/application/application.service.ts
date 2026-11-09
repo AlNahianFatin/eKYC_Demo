@@ -1,13 +1,73 @@
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError";
-import type { NidUploadRequest } from "./nid.interface";
-import { BACK_SEARCH_ATTEMPTS, BACK_SIDE_ATTEMPTS, extractFields, NUMBER_ATTEMPTS, readCardSide, withOcrWorker } from "../../utils/ocrTextExtraction";
+import type { NidUploadRequest, SelectProduct } from "./application.interface";
+import {
+  BACK_SEARCH_ATTEMPTS,
+  BACK_SIDE_ATTEMPTS,
+  extractFields,
+  NUMBER_ATTEMPTS,
+  readCardSide,
+  withOcrWorker,
+} from "../../utils/ocrTextExtraction";
 import { verifyNidWithGovernment } from "../../../services/government-api-client";
 import { prisma } from "../../lib/prisma";
 import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import config, { NodeEnvTypes } from "../../config";
-import { downloadGovernmentPhoto, runFaceSdk, verifyLivenessProof } from "../../utils/faceVerification";
+import {
+  downloadGovernmentPhoto,
+  runFaceSdk,
+  verifyLivenessProof,
+} from "../../utils/faceVerification";
+import { jwtUtils } from "../../utils/jwt";
+import type { SignOptions } from "jsonwebtoken";
+
+async function AddContactNumber(contactNumber: string) {
+  contactNumber = contactNumber.trim();
+
+  if (!contactNumber)
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please enter a valid contact number to continue",
+    );
+
+  const customer = await prisma.application.findUnique({
+    where: {
+      contactNumber,
+    },
+  });
+
+  if (customer)
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "You have already applied for an account with us. Please wait for the application to be processed",
+    );
+
+  const application = await prisma.application.create({
+    data: {
+      contactNumber,
+    },
+  });
+
+  const jwtPayload = {
+    applicationId: application.id,
+    contactNumber,
+  };
+
+  const accessToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_access_secret as string,
+    config.jwt_access_expires_in as SignOptions,
+  );
+
+  const refreshToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_refresh_secret as string,
+    config.jwt_refresh_expires_in as SignOptions,
+  );
+
+  return { accessToken, refreshToken };
+}
 
 async function isKnownNid(nidNumber: string): Promise<boolean> {
   const record = await prisma.nidRecord.findUnique({
@@ -27,6 +87,20 @@ async function uploadNidImages(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
     );
+
+  const prevApplication = await prisma.application.findUnique({
+    where: { id: applicationId },
+    select: {
+      contactNumber: true
+    },
+  });
+
+  if (!prevApplication?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
 
   const { front, back } = await withOcrWorker(async (worker) => {
     const frontSide = await readCardSide(worker, payload.frontImage.buffer, {
@@ -64,8 +138,7 @@ async function uploadNidImages(
       "Could not scan your NID card. Please clean your camera and NID card and try again",
     );
 
-  const governmentResponse =
-    await verifyNidWithGovernment(nidNumber);
+  const governmentResponse = await verifyNidWithGovernment(nidNumber);
   // const governmentResponse = await governmentResponseService.getNidRecord(nidNumber);
 
   if (!governmentResponse)
@@ -159,7 +232,8 @@ async function uploadNidImages(
 
       permanentHouse: governmentResponse.permanentAddress.house ?? null,
       permanentRoad: governmentResponse.permanentAddress.road ?? null,
-      permanentPostOffice: governmentResponse.permanentAddress.postOffice ?? null,
+      permanentPostOffice:
+        governmentResponse.permanentAddress.postOffice ?? null,
       permanentDistrict: governmentResponse.permanentAddress.district ?? null,
 
       country: governmentResponse.country ?? null,
@@ -198,13 +272,6 @@ async function verifyFace(
   sessionToken: string,
   evidence: string,
 ) {
-  // return faceVerificationService.verifyFace(
-  //   applicationId,
-  //   selfie,
-  //   sessionToken,
-  //   evidence,
-  // );
-
   verifyLivenessProof(sessionToken, evidence);
 
   if (!selfie?.buffer?.length || selfie.size > MAX_SELFIE_BYTES) {
@@ -214,15 +281,23 @@ async function verifyFace(
   const application = await prisma.application.findUnique({
     where: { id: applicationId },
     select: {
+      contactNumber: true,
       photo: true,
       nationalId: true,
     },
   });
 
+  if (!application?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
+
   if (!application?.nationalId || !application.photo) {
     throw new AppError(
       httpStatus.CONFLICT,
-      "Complete NID verification before submitting your selfie.",
+      "Complete NID verification before submitting your selfie",
     );
   }
 
@@ -264,7 +339,72 @@ async function verifyFace(
   };
 }
 
-export const nidService = {
+async function addProduct(
+  applicationId: string,
+  payload: SelectProduct
+) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const { accountType, transactionPlan, ownershipType, branchId, currency, product } = payload;
+
+  if (!accountType)
+    throw new AppError(httpStatus.BAD_REQUEST, "Please select an account type");
+
+  if (!transactionPlan)
+    throw new AppError(httpStatus.BAD_REQUEST, "Please select a transaction plan");
+
+  if (!ownershipType)
+    throw new AppError(httpStatus.BAD_REQUEST, "Please select an ownership type");
+
+  if (!branchId)
+    throw new AppError(httpStatus.BAD_REQUEST, "Please select your preferred branch");
+
+  if (!currency)
+    throw new AppError(httpStatus.BAD_REQUEST, "Please select the currency");
+
+  if (!product)
+    throw new AppError(httpStatus.BAD_REQUEST, "Please select a product based on account type");
+
+  const application = await prisma.application.findUnique({
+    where: { id: applicationId },
+    select: {
+      contactNumber: true,
+      photo: true,
+      nationalId: true,
+    },
+  });
+
+  if (!application?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
+
+  if (!application?.nationalId || !application.photo) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete NID verification before submitting your selfie",
+    );
+  }
+
+  const updatedApplication = await prisma.application.update({
+    where: { id: applicationId },
+    data: {
+      accountType, transactionPlan, ownershipType, branchId, currency, product
+    }
+  });
+
+  return updatedApplication;
+}
+
+export const applicationService = {
+  AddContactNumber,
   uploadNidImages,
   verifyFace,
+  addProduct
 };

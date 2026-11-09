@@ -13,3 +13,24 @@ enum BloodGroup {
     OPos
     ONeg
 }
+
+enum AccountType {
+    CURRENT
+    SAVINGS
+}
+
+enum TransactionPlan {
+    SIMPLIFIED
+    REGULAR
+}
+
+enum OwnershipType {
+    INDIVIDUAL
+    SHARED
+}
+
+enum Product {
+    PERSONAL_RETAIL
+    INTEREST_FREE
+    REGULAR
+}

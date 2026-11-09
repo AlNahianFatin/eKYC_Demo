@@ -1,5 +1,5 @@
 model branch {
-    id            String @id @default(uuid())
+    id            Int    @id @default(autoincrement())
     name          String
     contactNumber String
 
@@ -7,6 +7,8 @@ model branch {
     road       String
     postOffice String
     district   String
+
+    applications application[]
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt

@@ -5,7 +5,6 @@ import type {
   AddNidRecordPayload,
   BangladeshNidMockResponse,
   UpdateNidRecordPayload,
-
 } from "./governmentResponse.interface";
 import { extractNidNumber, parseNidText } from "../../lib/nid.ocr-parser";
 import config, { NodeEnvTypes } from "../../config";
@@ -87,7 +86,10 @@ const addNidRecord = async (
 
 async function getNidRecord(nationalId: string) {
   if (!nationalId || typeof nationalId !== "string")
-    throw new AppError(httpStatus.BAD_REQUEST, "Please provide a national ID number first!");
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please provide a national ID number first!",
+    );
 
   const user = await prisma.nidRecord.findUnique({
     where: { nationalId },
@@ -106,15 +108,11 @@ async function getNidRecord(nationalId: string) {
       permanentPostOffice: true,
       permanentDistrict: true,
 
-      country: true
+      country: true,
     },
   });
 
-  if (!user)
-    throw new AppError(
-      httpStatus.NOT_FOUND,
-      "NID record not found!",
-    );
+  if (!user) throw new AppError(httpStatus.NOT_FOUND, "NID record not found!");
 
   const userPresentAddress = {
     house: user.presentHouse,
@@ -136,7 +134,7 @@ async function getNidRecord(nationalId: string) {
     photo: user.photo,
     presentAddress: userPresentAddress ?? null,
     permanentAddress: userPermanentAddress ?? null,
-    country: user.country ?? null
+    country: user.country ?? null,
   };
 
   return data;
@@ -196,9 +194,9 @@ const updateNidRecord = async (
 
         ...(photoUpdateResult
           ? {
-            photo: photoUpdateResult.secure_url,
-            photoPublicId: photoUpdateResult.public_id,
-          }
+              photo: photoUpdateResult.secure_url,
+              photoPublicId: photoUpdateResult.public_id,
+            }
           : {}),
       },
     });
@@ -265,5 +263,5 @@ export const governmentResponseService = {
   addNidRecord,
   getNidRecord,
   updateNidRecord,
-  deleteNidRecord
+  deleteNidRecord,
 };
