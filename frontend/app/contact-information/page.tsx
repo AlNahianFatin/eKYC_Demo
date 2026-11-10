@@ -1,28 +1,21 @@
 import AuthGuard from "@/components/auth/auth-guard";
 import ContactInformationForm from "@/components/ContactInformationForm";
-import ProductSelectionForm from "@/components/ProductSelectionForm";
 import Steps from "@/components/Steps";
-import config from "@/config";
+import { getNidAddressesAction } from "../_actions/ContactInformationAction";
+
+type NidAddressesResponse = {
+  success: boolean;
+  statusCode?: number;
+  message: string;
+  data: {
+    nidPermanentAddress: string,
+    nidPresentAddress: string,
+    nidCountry: string,
+  } | null;
+};
 
 const ContactInformationPage = async () => {
-  const backendUrl = config.backend_url;
-
-  if (!backendUrl) {
-    throw new Error("BACKEND_URL is not configured");
-  }
-
-  const res = await fetch(`${backendUrl.replace(/\/$/, "")}/branch`, {
-    next: {
-      revalidate: 60 * 60 * 24,
-      tags: ["branches"],
-    },
-  });
-
-  if (res.status !== 200) {
-    throw new Error(`Failed to fetch branches. Status: ${res.status}`);
-  }
-
-  const result = await res.json();
+  const result: NidAddressesResponse = await getNidAddressesAction();
 
   return (
     <AuthGuard>
@@ -40,15 +33,8 @@ const ContactInformationPage = async () => {
             </div>
 
             <div className="my-5 mx-3">
-              {/* <p className="text-sm gap-3 sm:text-base font-bold">
-                Permanent Address
-              </p>
-              <div className="border-2 border-dashed border-emerald-600 rounded-lg p-2 my-2">
-                <p>hiiiii</p>
-              </div> */}
-
-              {/* <ProductSelectionForm branch={result?.data} /> */}
-              <ContactInformationForm branch={result?.data} />
+              <ContactInformationForm nidPermanentAddress={result.data?.nidPermanentAddress ?? ""}
+                nidPresentAddress={result.data?.nidPresentAddress ?? ""} />
             </div>
           </div>
         </div>

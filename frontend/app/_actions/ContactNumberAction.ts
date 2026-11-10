@@ -17,7 +17,7 @@ const BACKEND_URL = (
   config.backend_url ?? "http://localhost:5000/api/v1"
 ).replace(/\/$/, "");
 
-export const ContactNumberAction = async (
+export const submitContactNumberAction = async (
   contactNumber: string,
   // formData: FormData,
 ): Promise<ContactNumberResponse> => {

@@ -4,6 +4,7 @@ import { applicationController } from "./application.controller";
 import { auth } from "../../middlewares/auth";
 import { validateRequest } from "../../middlewares/validateRequest";
 import {
+  addContactInfoZodSchema,
   AddContactNumberZodSchema,
   selectProductZodSchema,
 } from "./application.validation";
@@ -35,6 +36,15 @@ router.post(
   auth(),
   validateRequest(selectProductZodSchema),
   applicationController.addProduct,
+);
+
+router.get("/getAddresses", auth(), applicationController.getAddresses);
+
+router.post(
+  "/addContactInformation",
+  auth(),
+  validateRequest(addContactInfoZodSchema),
+  applicationController.addContactInformation,
 );
 
 export const applicationRoutes = router;

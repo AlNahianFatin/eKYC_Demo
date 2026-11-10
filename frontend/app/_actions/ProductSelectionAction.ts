@@ -20,7 +20,7 @@ const BACKEND_URL = (
   config.backend_url ?? "http://localhost:5000/api/v1"
 ).replace(/\/$/, "");
 
-export const ProductSelectionAction = async (
+export const submitProductSelectionAction = async (
   // contactNumber: string,
   formData: FormData,
 ): Promise<ProductSelectionResponse> => {
@@ -66,7 +66,7 @@ export const ProductSelectionAction = async (
   const tokenResult = verifyToken(accessToken);
 
   if (!tokenResult.success) {
-    console.error("NID upload authentication failed:", tokenResult.error);
+    console.error("Product selection authentication failed:", tokenResult.error);
 
     await ClearCookies();
 

@@ -34,3 +34,19 @@ enum Product {
     INTEREST_FREE
     REGULAR
 }
+
+enum MailingAddress {
+    PERMANENT
+    PRESENT
+}
+
+enum BangladeshDivision {
+    Dhaka
+    Chittagong
+    Rajshahi
+    Khulna
+    Barisal
+    Sylhet
+    Rangpur
+    Mymensingh
+}

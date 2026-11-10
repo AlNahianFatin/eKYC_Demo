@@ -1,6 +1,8 @@
-import { number, z } from "zod";
+import { z } from "zod";
 import {
   AccountType,
+  BangladeshDivision,
+  MailingAddress,
   OwnershipType,
   Product,
   TransactionPlan,
@@ -53,4 +55,49 @@ export const selectProductZodSchema = z.object({
     [Product.PERSONAL_RETAIL, Product.INTEREST_FREE, Product.REGULAR],
     "Please enter a valid product type",
   ),
+});
+
+export const addContactInfoZodSchema = z.object({
+  permanentAddress: z
+    .string("Permanent address must be valid address")
+    .min(5, "Please enter valid permanent address"),
+  permanentCountry: z
+    .string("Permanent country must be valid country")
+    .min(5, "Please select valid permanent country"),
+  permanentDivision: z
+    .enum(BangladeshDivision, "Permanent division must be valid bangladeshi division"),
+  permanentDistrict: z
+    .string("Permanent district must be valid district")
+    .min(2, "Please select valid permanent district"),
+  permanentSubDistrict: z
+    .string("Permanent subdistrict must be valid subdistrict")
+    .min(5, "Please select valid permanent subdistrict"),
+  permanentPostOffice: z
+    .string("Permanent post office must be valid post office")
+    .min(5, "Please select valid permanent post office"),
+  permanentPostalCode: z
+    .coerce.number("Please select a valid post office"),
+
+  presentAddress: z
+    .string("Present address must be valid address")
+    .min(5, "Please enter valid present address"),
+  presentCountry: z
+    .string("Present country must be valid country")
+    .min(5, "Please select valid present country"),
+  presentDivision: z
+    .enum(BangladeshDivision, "Present division must be valid bangladeshi division"),
+  presentDistrict: z
+    .string("Present district must be valid district")
+    .min(2, "Please select valid present district"),
+  presentSubDistrict: z
+    .string("Present subdistrict must be valid subdistrict")
+    .min(5, "Please select valid present subdistrict"),
+  presentPostOffice: z
+    .string("Present post office must be valid post office")
+    .min(5, "Please select valid present post office"),
+  presentPostalCode: z
+    .coerce.number("Please select a valid post office"),
+
+
+  preferredMailingAddress: z.enum(MailingAddress, "Please select either 'PERMANENT' or 'PRESENT' address as your preferred mailing address")
 });

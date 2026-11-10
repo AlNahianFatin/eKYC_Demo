@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError";
-import type { BangladeshNidMockResponse, NidUploadRequest, SelectProduct } from "./application.interface";
+import type { BangladeshNidMockResponse, ContactInformation, NidUploadRequest, SelectProduct } from "./application.interface";
 import {
   BACK_SEARCH_ATTEMPTS,
   BACK_SIDE_ATTEMPTS,
@@ -239,10 +239,10 @@ async function uploadNidImages(
       //   governmentResponse.permanentAddress?.postOffice ?? null,
       // permanentDistrict: governmentResponse.permanentAddress?.district ?? null,
 
-      nidResponsePresentAddress: presentAddress ?? null,
-      nidResponsePermanentAddress: permanentAddress ?? null,
+      nidPresentAddress: presentAddress ?? null,
+      nidPermanentAddress: permanentAddress ?? null,
 
-      nidResponseCountry: governmentResponse.country ?? "Bangladesh",
+      nidCountry: governmentResponse.country ?? "Bangladesh",
 
       frontNidImagePublicId: nidFrontImageUploadResult.public_id ?? null,
       frontNidImage: nidFrontImageUploadResult.secure_url ?? null,
@@ -436,9 +436,120 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
   return updatedApplication;
 }
 
+async function getAddresses(applicationId: string) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const application = await prisma.application.findUnique({
+    where: { id: applicationId },
+  });
+
+  if (!application?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
+
+  if (!application?.nationalId || !application.photo) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete NID verification before submitting your selfie",
+    );
+  }
+
+  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete product selection before submitting your contact information",
+    );
+  }
+
+  return { nidPermanentAddress: application.nidPermanentAddress, nidPresentAddress: application.nidPresentAddress, nidCountry: application.nidCountry };
+}
+
+async function addContactInformation(applicationId: string, payload: ContactInformation) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const {
+    permanentAddress,
+    permanentCountry,
+    permanentDivision,
+    permanentDistrict,
+    permanentSubDistrict,
+    permanentPostOffice,
+    permanentPostalCode,
+    presentAddress,
+    presentCountry,
+    presentDivision,
+    presentDistrict,
+    presentSubDistrict,
+    presentPostOffice,
+    presentPostalCode,
+    preferredMailingAddress
+  } = payload;
+
+  const application = await prisma.application.findUnique({
+    where: { id: applicationId },
+  });
+
+  if (!application?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
+
+  if (!application?.nationalId || !application.photo) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete NID verification before submitting your selfie",
+    );
+  }
+
+  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete product selection before submitting your contact information",
+    );
+  }
+
+  const updatedApplication = await prisma.application.update({
+    where: { id: applicationId },
+    data: {
+      permanentAddress,
+      permanentCountry,
+      permanentDivision,
+      permanentDistrict,
+      permanentSubDistrict,
+      permanentPostOffice,
+      permanentPostalCode,
+      presentAddress,
+      presentCountry,
+      presentDivision,
+      presentDistrict,
+      presentSubDistrict,
+      presentPostOffice,
+      presentPostalCode,
+      mailingAddress: preferredMailingAddress
+    },
+  });
+
+  return updatedApplication;
+}
+
 export const applicationService = {
   AddContactNumber,
   uploadNidImages,
   verifyFace,
   addProduct,
+  getAddresses,
+  addContactInformation
 };

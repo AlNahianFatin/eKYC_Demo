@@ -80,7 +80,7 @@ function validateImage(file: File): string | null {
   return null;
 }
 
-export const NidUploadAction = async (
+export const uploadNidImagesAction = async (
   // applicationId: string,
   formData: FormData,
 ): Promise<NidUploadResponse> => {

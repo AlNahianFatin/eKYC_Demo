@@ -3,7 +3,7 @@ import { hasValidImageSignature } from "../../middlewares/nidUpload";
 import httpStatus from "http-status";
 import type { NextFunction, Request, Response } from "express";
 import { nidUploadBodyZodSchema } from "./application.validation";
-import type { NidUploadRequest, SelectProduct } from "./application.interface";
+import type { ContactInformation, NidUploadRequest, SelectProduct } from "./application.interface";
 import { AppError } from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
 
@@ -74,9 +74,9 @@ async function uploadNidImages(
     // Multer .fields() stores files in req.files.
     const files = req.files as
       | {
-          frontImage?: Express.Multer.File[];
-          backImage?: Express.Multer.File[];
-        }
+        frontImage?: Express.Multer.File[];
+        backImage?: Express.Multer.File[];
+      }
       | undefined;
 
     const frontImage = files?.frontImage?.[0];
@@ -201,6 +201,49 @@ async function addProduct(req: Request, res: Response, next: NextFunction) {
   }
 }
 
+async function getAddresses(req: Request, res: Response, next: NextFunction) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+
+    const result = await applicationService.getAddresses(applicationId);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Permanent and present addresses retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function addContactInformation(req: Request, res: Response, next: NextFunction) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+
+    const payload = req.body as ContactInformation;
+
+    if (!payload) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please fill up all the fields first to proceed",
+      );
+    }
+
+    const result = await applicationService.addContactInformation(applicationId, payload);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Contact information submitted successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 // async function getNidRecord(req: Request, res: Response, next: NextFunction) {
 //   try {
 //     const parsed = nidRecordIdSchema.safeParse(req.params);
@@ -285,6 +328,8 @@ export const applicationController = {
   uploadNidImages,
   verifyFace,
   addProduct,
+  getAddresses,
+  addContactInformation
   // getNidRecord,
   // getNidImage,
 };

@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import { CustomButton } from "./CustomButton";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { useRouter } from "next/navigation";
-import { ProductSelectionAction } from "@/app/_actions/ProductSelectionAction";
+import { submitProductSelectionAction } from "@/app/_actions/ProductSelectionAction";
 
 interface Branch {
     id: string;
@@ -191,7 +191,7 @@ const ProductSelectionForm = ({
             formData.append("currency", selectedCurrency);
             formData.append("product", selectedProduct);
 
-            const result = await ProductSelectionAction(formData);
+            const result = await submitProductSelectionAction(formData);
 
             if (!result.success) {
                 toast.error(result.message);

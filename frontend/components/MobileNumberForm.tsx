@@ -8,7 +8,7 @@ import { CustomButton } from "./CustomButton";
 import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "./ui/input-otp";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
-import { ContactNumberAction } from "@/app/_actions/ContactNumberAction";
+import { submitContactNumberAction } from "@/app/_actions/ContactNumberAction";
 import { AddContactNumberZodSchema } from "@/validations/contactNumberValidation";
 
 const MobileNumberForm = () => {
@@ -48,7 +48,7 @@ const MobileNumberForm = () => {
     setLoading(true);
 
     try {
-      const result = await ContactNumberAction(contactNumber.trim());
+      const result = await submitContactNumberAction(contactNumber.trim());
 
       if (!result.success) {
         setContactNumberError(result.message);

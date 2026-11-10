@@ -12,7 +12,7 @@ import { FaUpload } from "react-icons/fa";
 import { toast } from "sonner";
 import CameraCapture from "@/components/CameraCapture";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
-import { NidUploadAction } from "@/app/_actions/NidUploadAction";
+import { uploadNidImagesAction } from "@/app/_actions/NidUploadAction";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -87,7 +87,7 @@ const NidForm = () => {
 
         // startTransition(async () => {
         try {
-            const result = await NidUploadAction(formData);
+            const result = await uploadNidImagesAction(formData);
             // const result = await NidUploadAction(applicationId, formData);
 
             if (!result.success) {

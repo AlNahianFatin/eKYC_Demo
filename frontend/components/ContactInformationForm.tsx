@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { FormEvent } from "react";
 import { FaChevronDown } from "react-icons/fa";
-
+import { AiOutlineLoading3Quarters } from "react-icons/ai";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,12 +15,15 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
     Field,
-    FieldGroup,
     FieldLabel,
+    FieldLegend,
 } from "@/components/ui/field";
-
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { CustomButton } from "./CustomButton";
 import {
     COUNTRY,
     DIVISIONS,
@@ -27,658 +32,685 @@ import {
     type BangladeshDivision,
     type PostOfficeOption,
 } from "@/lib/bangladesh-location";
+import { submitContactInformationAction } from "@/app/_actions/ContactInformationAction";
+import { useRouter } from "next/navigation";
 
-import { toast } from "sonner";
-import { Checkbox } from "./ui/checkbox";
+interface AddressState {
+    area: string;
+    division: BangladeshDivision | "";
+    district: string;
+    postOffice: PostOfficeOption | null;
+}
 
-export interface ContactAddress {
-    country: string;
+interface AddressErrors {
+    area: string;
     division: string;
     district: string;
     postOffice: string;
-    thana: string;
-    postalCode: string;
-    permanentArea: string;
+}
+
+type MailingAddress = "PERMANENT" | "PRESENT" | "";
+
+interface ContactAddressPayload {
+    permanentAddress: string;
+    permanentCountry: string;
+    permanentDivision: string;
+    permanentDistrict: string;
+    permanentSubDistrict: string;
+    permanentPostOffice: string;
+    permanentPostalCode: number;
+
+    presentAddress: string;
+    presentCountry: string;
+    presentDivision: string;
+    presentDistrict: string;
+    presentSubDistrict: string;
+    presentPostOffice: string;
+    presentPostalCode: number;
+
+    preferredMailingAddress: MailingAddress;
 }
 
 interface ContactInformationFormProps {
     nidPermanentAddress?: string;
-    onAddressSubmit?: (
-        address: ContactAddress
-    ) => Promise<void> | void;
+    nidPresentAddress?: string;
 }
 
-const ContactInformationForm = ({
-    nidPermanentAddress = "",
-    onAddressSubmit,
-}: ContactInformationFormProps) => {
+interface AddressFieldsProps {
+    title: string;
+    prefix: string;
+    nidAddress?: string;
+    value: AddressState;
+    errors: AddressErrors;
+    disabled?: boolean;
+    onChange: (value: AddressState) => void;
+    onErrorChange: (field: keyof AddressErrors) => void;
+}
 
-    const [loading, setLoading] = useState(false);
+const createEmptyAddress = (): AddressState => ({
+    area: "",
+    division: "",
+    district: "",
+    postOffice: null,
+});
 
-    const [selectedDivision, setSelectedDivision] =
-        useState<BangladeshDivision | "">("");
+const createEmptyErrors = (): AddressErrors => ({
+    area: "",
+    division: "",
+    district: "",
+    postOffice: "",
+});
 
-    const [selectedDistrict, setSelectedDistrict] =
-        useState("");
-
-    const [selectedPostOffice, setSelectedPostOffice] =
-        useState<PostOfficeOption | null>(null);
-
-    const [permanentArea, setPermanentArea] = useState("");
-
+const AddressFields = ({
+    title,
+    prefix,
+    nidAddress = "",
+    value,
+    errors,
+    disabled = false,
+    onChange,
+    onErrorChange,
+}: AddressFieldsProps) => {
     const districts = useMemo(
-        () => getDistricts(selectedDivision),
-        [selectedDivision]
+        () => getDistricts(value.division),
+        [value.division]
     );
 
     const postOffices = useMemo(
-        () => getPostOffices(
-            selectedDivision,
-            selectedDistrict
-        ),
-        [selectedDivision, selectedDistrict]
+        () => getPostOffices(value.division, value.district),
+        [value.division, value.district]
     );
 
-    const handleDivisionChange = (
-        division: BangladeshDivision
-    ) => {
-        setSelectedDivision(division);
-
-        setSelectedDistrict("");
-        setSelectedPostOffice(null);
+    const updateAddress = (updates: Partial<AddressState>) => {
+        onChange({
+            ...value,
+            ...updates,
+        });
     };
 
-    const handleDistrictChange = (district: string) => {
-        setSelectedDistrict(district);
+    const dropdownButtonClass = (
+        selected: boolean,
+        error: boolean
+    ) =>
+        `w-full min-w-0 cursor-pointer justify-between border ${error
+            ? "border-red-600 focus:border-red-600"
+            : selected
+                ? "border-emerald-700"
+                : "border-input"
+        } focus:ring-2 focus:ring-gray-500/20
+        data-[state=open]:border-gray-500`;
 
-        setSelectedPostOffice(null);
+    return (
+        <section className="my-5 rounded-lg border-2 border-dashed border-emerald-600 p-5">
+            <p className="mb-4 text-sm font-bold sm:text-base">
+                {title}
+            </p>
+
+            {/* NID Address */}
+            <Field>
+                <FieldLabel htmlFor={`${prefix}-nid-address`}>
+                    NID {title}
+                </FieldLabel>
+
+                <Input
+                    id={`${prefix}-nid-address`}
+                    value={nidAddress}
+                    disabled
+                    readOnly
+                />
+            </Field>
+
+            {/* House / Road / Block / Village */}
+            <Field className="mt-3">
+                <FieldLabel htmlFor={`${prefix}-area`}>
+                    House / Road / Block / Village
+                </FieldLabel>
+
+                <Input
+                    id={`${prefix}-area`}
+                    type="text"
+                    placeholder="Enter your house, road, block or village"
+                    value={value.area}
+                    disabled={disabled}
+                    aria-invalid={!!errors.area}
+                    className={
+                        errors.area
+                            ? "border-red-600 focus-visible:border-red-600 focus-visible:ring-red-500/20"
+                            : ""
+                    }
+                    onChange={(e) => {
+                        updateAddress({ area: e.target.value });
+
+                        if (e.target.value.trim()) {
+                            onErrorChange("area");
+                        }
+                    }}
+                />
+
+                {errors.area && (
+                    <p className="pt-1 text-sm text-red-500">
+                        {errors.area}
+                    </p>
+                )}
+            </Field>
+
+            {/* Country, Division, District */}
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {/* Country */}
+                <Field>
+                    <FieldLabel htmlFor={`${prefix}-country`}>
+                        Country
+                    </FieldLabel>
+
+                    <Input
+                        id={`${prefix}-country`}
+                        value={COUNTRY}
+                        disabled
+                        readOnly
+                    />
+                </Field>
+
+                {/* Division */}
+                <Field>
+                    <FieldLabel htmlFor={`${prefix}-division`}>
+                        Division
+                    </FieldLabel>
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <Button
+                                    id={`${prefix}-division`}
+                                    type="button"
+                                    variant="outline"
+                                    disabled={disabled}
+                                    className={dropdownButtonClass(
+                                        !!value.division,
+                                        !!errors.division
+                                    )}
+                                >
+                                    <span className="truncate">
+                                        {value.division || "Choose division"}
+                                    </span>
+
+                                    <FaChevronDown />
+                                </Button>
+                            }
+                        />
+
+                        <DropdownMenuContent className="max-h-60 w-64 overflow-y-auto">
+                            <DropdownMenuGroup>
+                                <DropdownMenuLabel>
+                                    Available Divisions
+                                </DropdownMenuLabel>
+
+                                {DIVISIONS.map((division) => (
+                                    <DropdownMenuItem
+                                        key={division}
+                                        onClick={() => {
+                                            updateAddress({
+                                                division,
+                                                district: "",
+                                                postOffice: null,
+                                            });
+
+                                            onErrorChange("division");
+                                            onErrorChange("district");
+                                            onErrorChange("postOffice");
+                                        }}
+                                    >
+                                        {division}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    {errors.division && (
+                        <p className="pt-1 text-sm text-red-500">
+                            {errors.division}
+                        </p>
+                    )}
+                </Field>
+
+                {/* District */}
+                <Field>
+                    <FieldLabel htmlFor={`${prefix}-district`}>
+                        District
+                    </FieldLabel>
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <Button
+                                    id={`${prefix}-district`}
+                                    type="button"
+                                    variant="outline"
+                                    disabled={disabled || !value.division}
+                                    className={dropdownButtonClass(
+                                        !!value.district,
+                                        !!errors.district
+                                    )}
+                                >
+                                    <span className="truncate">
+                                        {value.district || "Choose district"}
+                                    </span>
+
+                                    <FaChevronDown />
+                                </Button>
+                            }
+                        />
+
+                        <DropdownMenuContent className="max-h-60 w-64 overflow-y-auto">
+                            <DropdownMenuGroup>
+                                <DropdownMenuLabel>
+                                    Available Districts
+                                </DropdownMenuLabel>
+
+                                {districts.map((district) => (
+                                    <DropdownMenuItem
+                                        key={district}
+                                        onClick={() => {
+                                            updateAddress({
+                                                district,
+                                                postOffice: null,
+                                            });
+
+                                            onErrorChange("district");
+                                            onErrorChange("postOffice");
+                                        }}
+                                    >
+                                        {district}
+                                    </DropdownMenuItem>
+                                ))}
+
+                                {districts.length === 0 && (
+                                    <DropdownMenuItem disabled>
+                                        No districts available
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    {errors.district && (
+                        <p className="pt-1 text-sm text-red-500">
+                            {errors.district}
+                        </p>
+                    )}
+                </Field>
+            </div>
+
+            {/* Post Office and Postal Code */}
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {/* Post Office */}
+                <Field>
+                    <FieldLabel htmlFor={`${prefix}-post-office`}>
+                        Post Office
+                    </FieldLabel>
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger
+                            render={
+                                <Button
+                                    id={`${prefix}-post-office`}
+                                    type="button"
+                                    variant="outline"
+                                    disabled={disabled || !value.district}
+                                    className={dropdownButtonClass(
+                                        !!value.postOffice,
+                                        !!errors.postOffice
+                                    )}
+                                >
+                                    <span className="truncate">
+                                        {value.postOffice?.name ||
+                                            "Choose post office"}
+                                    </span>
+
+                                    <FaChevronDown />
+                                </Button>
+                            }
+                        />
+
+                        <DropdownMenuContent className="max-h-60 w-72 overflow-y-auto">
+                            <DropdownMenuGroup>
+                                <DropdownMenuLabel>
+                                    Available Post Offices
+                                </DropdownMenuLabel>
+
+                                {postOffices.map((office) => (
+                                    <DropdownMenuItem
+                                        key={`${office.id}-${office.name}-${office.thana}`}
+                                        onClick={() => {
+                                            updateAddress({
+                                                postOffice: office,
+                                            });
+
+                                            onErrorChange("postOffice");
+                                        }}
+                                    >
+                                        <div className="flex flex-col">
+                                            <span>{office.name}</span>
+
+                                            <span className="text-xs text-muted-foreground">
+                                                {office.thana} · {office.postalCode}
+                                            </span>
+                                        </div>
+                                    </DropdownMenuItem>
+                                ))}
+
+                                {postOffices.length === 0 && (
+                                    <DropdownMenuItem disabled>
+                                        No post offices available
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+
+                    {errors.postOffice && (
+                        <p className="pt-1 text-sm text-red-500">
+                            {errors.postOffice}
+                        </p>
+                    )}
+                </Field>
+
+                {/* Postal Code */}
+                <Field>
+                    <FieldLabel htmlFor={`${prefix}-postal-code`}>
+                        Postal Code
+                    </FieldLabel>
+
+                    <Input
+                        id={`${prefix}-postal-code`}
+                        type="text"
+                        value={value.postOffice?.postalCode || ""}
+                        placeholder="---"
+                        disabled
+                        readOnly
+                    />
+                </Field>
+            </div>
+        </section>
+    );
+};
+
+const ContactInformationForm = ({
+    nidPermanentAddress = "",
+    nidPresentAddress = "",
+}: ContactInformationFormProps) => {
+    const router = useRouter();
+
+    const [loading, setLoading] = useState(false);
+
+    const [permanentAddress, setPermanentAddress] =
+        useState<AddressState>(createEmptyAddress);
+
+    const [presentAddress, setPresentAddress] =
+        useState<AddressState>(createEmptyAddress);
+
+    const [permanentErrors, setPermanentErrors] =
+        useState<AddressErrors>(createEmptyErrors);
+
+    const [presentErrors, setPresentErrors] =
+        useState<AddressErrors>(createEmptyErrors);
+
+    const [sameAsPermanent, setSameAsPermanent] = useState(false);
+
+    const [mailingAddress, setMailingAddress] =
+        useState<MailingAddress>("");
+
+    const [mailingAddressError, setMailingAddressError] = useState("");
+
+    const effectivePresentAddress = sameAsPermanent
+        ? permanentAddress
+        : presentAddress;
+
+    const clearPermanentError = (field: keyof AddressErrors) => {
+        setPermanentErrors((previous) => ({
+            ...previous,
+            [field]: "",
+        }));
     };
 
-    const handlePostOfficeChange = (
-        office: PostOfficeOption
-    ) => {
-        setSelectedPostOffice(office);
+    const clearPresentError = (field: keyof AddressErrors) => {
+        setPresentErrors((previous) => ({
+            ...previous,
+            [field]: "",
+        }));
     };
 
-    const handleSubmit = async (
-        e: React.FormEvent<HTMLFormElement>
-    ) => {
+    const validateAddress = (address: AddressState): AddressErrors => ({
+        area: address.area.trim()
+            ? ""
+            : "Please enter your house, road, block or village",
+
+        division: address.division
+            ? ""
+            : "Please select your division",
+
+        district: address.district
+            ? ""
+            : "Please select your district",
+
+        postOffice: address.postOffice
+            ? ""
+            : "Please select your post office",
+    });
+
+    const hasAddressErrors = (errors: AddressErrors) =>
+        Object.values(errors).some((error) => error !== "");
+
+    const handleSameAsPermanentChange = (checked: boolean) => {
+        setSameAsPermanent(checked);
+
+        if (checked) {
+            setPresentErrors(createEmptyErrors());
+        }
+    };
+
+    const handleMailingAddressChange = (value: string) => {
+        if (value !== "PERMANENT" && value !== "PRESENT") {
+            return;
+        }
+
+        setMailingAddress(value);
+        setMailingAddressError("");
+    };
+
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
-        if (!selectedDivision) {
-            toast.error("Please select your division");
+        const permanentValidation = validateAddress(permanentAddress);
+
+        const presentValidation = sameAsPermanent
+            ? createEmptyErrors()
+            : validateAddress(presentAddress);
+
+        setPermanentErrors(permanentValidation);
+        setPresentErrors(presentValidation);
+
+        const hasMailingAddressError = !mailingAddress;
+
+        setMailingAddressError(
+            hasMailingAddressError
+                ? "Please select your preferred mailing address"
+                : ""
+        );
+
+        if (
+            hasAddressErrors(permanentValidation) ||
+            hasAddressErrors(presentValidation) ||
+            hasMailingAddressError
+        ) {
             return;
         }
 
-        if (!selectedDistrict) {
-            toast.error("Please select your district");
-            return;
-        }
+        const permanentPostOffice = permanentAddress.postOffice as PostOfficeOption;
+        const present = effectivePresentAddress;
+        const presentPostOffice = present.postOffice as PostOfficeOption;
 
-        if (!selectedPostOffice) {
-            toast.error("Please select your post office");
-            return;
-        }
+        const payload: ContactAddressPayload = {
+            permanentAddress: permanentAddress.area.trim(),
+            permanentCountry: COUNTRY,
+            permanentDivision: permanentAddress.division,
+            permanentDistrict: permanentAddress.district,
+            permanentSubDistrict: permanentPostOffice.thana,
+            permanentPostOffice: permanentPostOffice.name,
+            permanentPostalCode: Number(permanentPostOffice.postalCode),
 
-        if (!permanentArea.trim()) {
-            toast.error("Please enter your house, road, block or village");
-            return;
-        }
+            presentAddress: present.area.trim(),
+            presentCountry: COUNTRY,
+            presentDivision: present.division,
+            presentDistrict: present.district,
+            presentSubDistrict: presentPostOffice.thana,
+            presentPostOffice: presentPostOffice.name,
+            presentPostalCode: Number(presentPostOffice.postalCode),
 
-        const address: ContactAddress = {
-            country: COUNTRY,
-            division: selectedDivision,
-            district: selectedDistrict,
-            postOffice: selectedPostOffice.name,
-            thana: selectedPostOffice.thana,
-            postalCode: selectedPostOffice.postalCode,
-            permanentArea: permanentArea.trim(),
+            preferredMailingAddress: mailingAddress,
         };
-
-        if (!onAddressSubmit) {
-            toast.error("Address submission handler is not configured");
-            return;
-        }
 
         setLoading(true);
 
         try {
-            await onAddressSubmit(address);
-            toast.success("Permanent address submitted successfully");
+            const result = await submitContactInformationAction(payload);
+
+            if (!result.success) {
+                toast.error(result.message);
+                return;
+            }
+
+            toast.success(result.message || "Product selection completed");
+
+            router.push("/personal-information");
         } catch (error: unknown) {
-            toast.error(
+            const message =
                 error instanceof Error
                     ? error.message
-                    : "Failed to submit permanent address"
-            );
-        } finally {
-            setLoading(false);
+                    : "Something went wrong. Please try again later";
+
+            toast.error(message);
         }
     };
 
-    const dropdownButtonClass = (
-        isSelected: boolean
-    ) =>
-        `w-full min-w-0 cursor-pointer justify-between border ${isSelected
-            ? "border-emerald-700"
-            : "border-input"
-        } focus:border-gray-500
-        focus:ring-2 focus:ring-gray-500/20
-        data-[state=open]:border-gray-500`;
-
     return (
-        <form onSubmit={handleSubmit}>
-            <div className="p-3">
+        <form
+            onSubmit={handleSubmit}
+        >
+            {/* PERMANENT ADDRESS */}
+            <AddressFields
+                title="Permanent Address"
+                prefix="permanent"
+                nidAddress={nidPermanentAddress}
+                value={permanentAddress}
+                errors={permanentErrors}
+                onChange={setPermanentAddress}
+                onErrorChange={clearPermanentError}
+            />
 
-                <p className="text-sm font-bold sm:text-base">
-                    Permanent Address
-                </p>
+            <hr className="my-5" />
 
-                <div className="my-5 rounded-lg border-2 border-dashed border-emerald-600 p-5">
+            {/* PRESENT ADDRESS */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="text-sm font-bold sm:text-base">
+                    Present Address
+                </span>
 
-                    <Field>
-                        <FieldLabel htmlFor="nid-permanent-address">
-                            NID Permanent Address
-                        </FieldLabel>
+                <div className="flex items-center gap-2">
+                    <Checkbox
+                        id="same-as-permanent"
+                        checked={sameAsPermanent}
+                        onCheckedChange={(checked) =>
+                            handleSameAsPermanentChange(checked === true)
+                        }
+                    />
 
-                        <Input
-                            id="nid-permanent-address"
-                            type="text"
-                            value={nidPermanentAddress}
-                            placeholder="NID permanent address"
-                            disabled
+                    <Label
+                        htmlFor="same-as-permanent"
+                        className="cursor-pointer"
+                    >
+                        Same as Permanent Address
+                    </Label>
+                </div>
+            </div>
+
+            <AddressFields
+                title="Present Address"
+                prefix="present"
+                nidAddress={nidPresentAddress}
+                value={effectivePresentAddress}
+                errors={presentErrors}
+                disabled={sameAsPermanent}
+                onChange={setPresentAddress}
+                onErrorChange={clearPresentError}
+            />
+
+            <hr className="my-5" />
+
+            {/* PREFERRED MAILING ADDRESS */}
+            <div
+                className={`my-5 rounded-lg border-2 border-dashed p-5 ${mailingAddressError
+                    ? "border-red-500"
+                    : "border-emerald-600"
+                    }`}
+            >
+                <FieldLegend variant="legend">
+                    Preferred Mailing Address
+                </FieldLegend>
+
+                <RadioGroup
+                    value={mailingAddress}
+                    onValueChange={handleMailingAddressChange}
+                    className="mt-4 flex w-full flex-wrap justify-around gap-4"
+                >
+                    <div className="flex items-center gap-3">
+                        <RadioGroupItem
+                            value="PERMANENT"
+                            id="mailing-permanent"
                         />
-                    </Field>
 
-                    <Field className="mt-3">
-                        <FieldLabel htmlFor="permanent-area">
-                            House / Road / Block / Village
-                        </FieldLabel>
-
-                        <Input
-                            id="permanent-area"
-                            type="text"
-                            placeholder="Enter your permanent area location"
-                            value={permanentArea}
-                            onChange={(e) =>
-                                setPermanentArea(e.target.value)
-                            }
-                        />
-                    </Field>
-
-                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-
-                        <Field>
-                            <FieldLabel htmlFor="country">
-                                Country
-                            </FieldLabel>
-
-                            <Input
-                                id="country"
-                                value={COUNTRY}
-                                disabled
-                                readOnly
-                            />
-                        </Field>
-
-                        <Field>
-                            <FieldLabel htmlFor="division">
-                                Division
-                            </FieldLabel>
-
-                            <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={
-                                        <Button
-                                            id="division"
-                                            type="button"
-                                            variant="outline"
-                                            className={dropdownButtonClass(
-                                                !!selectedDivision
-                                            )}
-                                        >
-                                            <span className="truncate">
-                                                {selectedDivision ||
-                                                    "Choose division"}
-                                            </span>
-                                            <FaChevronDown />
-                                        </Button>
-                                    }
-                                />
-
-                                <DropdownMenuContent className="max-h-60 w-64 overflow-y-auto">
-                                    <DropdownMenuGroup>
-                                        <DropdownMenuLabel>
-                                            Available Divisions
-                                        </DropdownMenuLabel>
-
-                                        {DIVISIONS.map((division) => (
-                                            <DropdownMenuItem
-                                                key={division}
-                                                onClick={() =>
-                                                    handleDivisionChange(division)
-                                                }
-                                            >
-                                                {division}
-                                            </DropdownMenuItem>
-                                        ))}
-                                    </DropdownMenuGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </Field>
-
-                        <Field>
-                            <FieldLabel htmlFor="district">
-                                District
-                            </FieldLabel>
-
-                            <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={
-                                        <Button
-                                            id="district"
-                                            type="button"
-                                            variant="outline"
-                                            disabled={!selectedDivision}
-                                            className={dropdownButtonClass(
-                                                !!selectedDistrict
-                                            )}
-                                        >
-                                            <span className="truncate">
-                                                {selectedDistrict ||
-                                                    "Choose district"}
-                                            </span>
-                                            <FaChevronDown />
-                                        </Button>
-                                    }
-                                />
-
-                                <DropdownMenuContent className="max-h-60 w-64 overflow-y-auto">
-                                    <DropdownMenuGroup>
-                                        <DropdownMenuLabel>
-                                            Available Districts
-                                        </DropdownMenuLabel>
-
-                                        {districts.map((district) => (
-                                            <DropdownMenuItem
-                                                key={district}
-                                                onClick={() =>
-                                                    handleDistrictChange(district)
-                                                }
-                                            >
-                                                {district}
-                                            </DropdownMenuItem>
-                                        ))}
-
-                                        {districts.length === 0 && (
-                                            <DropdownMenuItem disabled>
-                                                Select a division first
-                                            </DropdownMenuItem>
-                                        )}
-                                    </DropdownMenuGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </Field>
-
-                    </div>
-
-                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-
-                        <Field>
-                            <FieldLabel htmlFor="post-office">
-                                Post Office
-                            </FieldLabel>
-
-                            <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={
-                                        <Button
-                                            id="post-office"
-                                            type="button"
-                                            variant="outline"
-                                            disabled={!selectedDistrict}
-                                            className={dropdownButtonClass(
-                                                !!selectedPostOffice
-                                            )}
-                                        >
-                                            <span className="truncate">
-                                                {selectedPostOffice?.name ||
-                                                    "Choose post office"}
-                                            </span>
-                                            <FaChevronDown />
-                                        </Button>
-                                    }
-                                />
-
-                                <DropdownMenuContent className="max-h-60 w-72 overflow-y-auto">
-                                    <DropdownMenuGroup>
-                                        <DropdownMenuLabel>
-                                            Available Post Offices
-                                        </DropdownMenuLabel>
-
-                                        {postOffices.map((office) => (
-                                            <DropdownMenuItem
-                                                key={office.id + office.name + office.thana}
-                                                onClick={() =>
-                                                    handlePostOfficeChange(office)
-                                                }
-                                            >
-                                                <div className="flex flex-col">
-                                                    <span>
-                                                        {office.name}
-                                                    </span>
-
-                                                    <span className="text-xs text-muted-foreground">
-                                                        {office.thana} · {office.postalCode}
-                                                    </span>
-                                                </div>
-                                            </DropdownMenuItem>
-                                        ))}
-
-                                        {postOffices.length === 0 && (
-                                            <DropdownMenuItem disabled>
-                                                No post offices available
-                                            </DropdownMenuItem>
-                                        )}
-                                    </DropdownMenuGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </Field>
-
-                        <Field>
-                            <FieldLabel htmlFor="postal-code">
-                                Postal Code
-                            </FieldLabel>
-
-                            <Input
-                                id="postal-code"
-                                type="text"
-                                value={
-                                    selectedPostOffice?.postalCode || ""
-                                }
-                                placeholder="Automatically populated"
-                                readOnly
-                                disabled
-                            />
-                        </Field>
-
-                    </div>
-
-                    <div className="mt-6 flex justify-center">
-                        <Button
-                            type="submit"
-                            disabled={loading}
-                            className="bg-emerald-700 px-8 hover:bg-emerald-800"
+                        <Label
+                            htmlFor="mailing-permanent"
+                            className="cursor-pointer text-gray-500 hover:text-black"
                         >
-                            {loading
-                                ? "Submitting..."
-                                : "Continue"}
-                        </Button>
+                            PERMANENT ADDRESS
+                        </Label>
                     </div>
 
-                </div>
-
-                <hr className="w-fill h-3" />
-
-                <div className="flex justify-between">
-                    <span className="text-sm font-bold sm:text-base">
-                        Present Address
-                    </span>
-
-                    <FieldGroup className="mx-0 w-56 cursor-pointer">
-                        <Field orientation="horizontal">
-                            <Checkbox id="terms-checkbox-basic" name="terms-checkbox-basic" />
-                            <FieldLabel htmlFor="terms-checkbox-basic">
-                                Same as Permanent Address
-                            </FieldLabel>
-                        </Field>
-                    </FieldGroup>
-                </div>
-
-                <div className="my-5 rounded-lg border-2 border-dashed border-emerald-600 p-5">
-
-                    <Field>
-                        <FieldLabel htmlFor="nid-permanent-address">
-                            NID Permanent Address
-                        </FieldLabel>
-
-                        <Input
-                            id="nid-permanent-address"
-                            type="text"
-                            value={nidPermanentAddress}
-                            placeholder="NID permanent address"
-                            disabled
+                    <div className="flex items-center gap-3">
+                        <RadioGroupItem
+                            value="PRESENT"
+                            id="mailing-present"
                         />
-                    </Field>
 
-                    <Field className="mt-3">
-                        <FieldLabel htmlFor="permanent-area">
-                            House / Road / Block / Village
-                        </FieldLabel>
-
-                        <Input
-                            id="permanent-area"
-                            type="text"
-                            placeholder="Enter your permanent area location"
-                            value={permanentArea}
-                            onChange={(e) =>
-                                setPermanentArea(e.target.value)
-                            }
-                        />
-                    </Field>
-
-                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-
-                        <Field>
-                            <FieldLabel htmlFor="country">
-                                Country
-                            </FieldLabel>
-
-                            <Input
-                                id="country"
-                                value={COUNTRY}
-                                disabled
-                                readOnly
-                            />
-                        </Field>
-
-                        <Field>
-                            <FieldLabel htmlFor="division">
-                                Division
-                            </FieldLabel>
-
-                            <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={
-                                        <Button
-                                            id="division"
-                                            type="button"
-                                            variant="outline"
-                                            className={dropdownButtonClass(
-                                                !!selectedDivision
-                                            )}
-                                        >
-                                            <span className="truncate">
-                                                {selectedDivision ||
-                                                    "Choose division"}
-                                            </span>
-                                            <FaChevronDown />
-                                        </Button>
-                                    }
-                                />
-
-                                <DropdownMenuContent className="max-h-60 w-64 overflow-y-auto">
-                                    <DropdownMenuGroup>
-                                        <DropdownMenuLabel>
-                                            Available Divisions
-                                        </DropdownMenuLabel>
-
-                                        {DIVISIONS.map((division) => (
-                                            <DropdownMenuItem
-                                                key={division}
-                                                onClick={() =>
-                                                    handleDivisionChange(division)
-                                                }
-                                            >
-                                                {division}
-                                            </DropdownMenuItem>
-                                        ))}
-                                    </DropdownMenuGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </Field>
-
-                        <Field>
-                            <FieldLabel htmlFor="district">
-                                District
-                            </FieldLabel>
-
-                            <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={
-                                        <Button
-                                            id="district"
-                                            type="button"
-                                            variant="outline"
-                                            disabled={!selectedDivision}
-                                            className={dropdownButtonClass(
-                                                !!selectedDistrict
-                                            )}
-                                        >
-                                            <span className="truncate">
-                                                {selectedDistrict ||
-                                                    "Choose district"}
-                                            </span>
-                                            <FaChevronDown />
-                                        </Button>
-                                    }
-                                />
-
-                                <DropdownMenuContent className="max-h-60 w-64 overflow-y-auto">
-                                    <DropdownMenuGroup>
-                                        <DropdownMenuLabel>
-                                            Available Districts
-                                        </DropdownMenuLabel>
-
-                                        {districts.map((district) => (
-                                            <DropdownMenuItem
-                                                key={district}
-                                                onClick={() =>
-                                                    handleDistrictChange(district)
-                                                }
-                                            >
-                                                {district}
-                                            </DropdownMenuItem>
-                                        ))}
-
-                                        {districts.length === 0 && (
-                                            <DropdownMenuItem disabled>
-                                                Select a division first
-                                            </DropdownMenuItem>
-                                        )}
-                                    </DropdownMenuGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </Field>
-
-                    </div>
-
-                    <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-
-                        <Field>
-                            <FieldLabel htmlFor="post-office">
-                                Post Office
-                            </FieldLabel>
-
-                            <DropdownMenu>
-                                <DropdownMenuTrigger
-                                    render={
-                                        <Button
-                                            id="post-office"
-                                            type="button"
-                                            variant="outline"
-                                            disabled={!selectedDistrict}
-                                            className={dropdownButtonClass(
-                                                !!selectedPostOffice
-                                            )}
-                                        >
-                                            <span className="truncate">
-                                                {selectedPostOffice?.name ||
-                                                    "Choose post office"}
-                                            </span>
-                                            <FaChevronDown />
-                                        </Button>
-                                    }
-                                />
-
-                                <DropdownMenuContent className="max-h-60 w-72 overflow-y-auto">
-                                    <DropdownMenuGroup>
-                                        <DropdownMenuLabel>
-                                            Available Post Offices
-                                        </DropdownMenuLabel>
-
-                                        {postOffices.map((office) => (
-                                            <DropdownMenuItem
-                                                key={office.id + office.name + office.thana}
-                                                onClick={() =>
-                                                    handlePostOfficeChange(office)
-                                                }
-                                            >
-                                                <div className="flex flex-col">
-                                                    <span>
-                                                        {office.name}
-                                                    </span>
-
-                                                    <span className="text-xs text-muted-foreground">
-                                                        {office.thana} · {office.postalCode}
-                                                    </span>
-                                                </div>
-                                            </DropdownMenuItem>
-                                        ))}
-
-                                        {postOffices.length === 0 && (
-                                            <DropdownMenuItem disabled>
-                                                No post offices available
-                                            </DropdownMenuItem>
-                                        )}
-                                    </DropdownMenuGroup>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
-                        </Field>
-
-                        <Field>
-                            <FieldLabel htmlFor="postal-code">
-                                Postal Code
-                            </FieldLabel>
-
-                            <Input
-                                id="postal-code"
-                                type="text"
-                                value={
-                                    selectedPostOffice?.postalCode || ""
-                                }
-                                placeholder="Automatically populated"
-                                readOnly
-                                disabled
-                            />
-                        </Field>
-
-                    </div>
-
-                    <div className="mt-6 flex justify-center">
-                        <Button
-                            type="submit"
-                            disabled={loading}
-                            className="bg-emerald-700 px-8 hover:bg-emerald-800"
+                        <Label
+                            htmlFor="mailing-present"
+                            className="cursor-pointer text-gray-500 hover:text-black"
                         >
-                            {loading
-                                ? "Submitting..."
-                                : "Continue"}
-                        </Button>
+                            PRESENT ADDRESS
+                        </Label>
                     </div>
+                </RadioGroup>
 
-                </div>
+                {mailingAddressError && (
+                    <p className="pt-2 text-sm text-red-500">
+                        {mailingAddressError}
+                    </p>
+                )}
+            </div>
 
+            {/* SUBMIT */}
+            <div className="mt-5 flex justify-center">
+                <CustomButton
+                    disabled={loading}
+                    className="px-8 py-4 text-lg"
+                    preChildren={
+                        loading && (
+                            <AiOutlineLoading3Quarters className="mr-3 size-6 animate-spin" />
+                        )
+                    }
+                    text={loading ? "Proceeding..." : "Proceed"}
+                />
             </div>
         </form>
     );

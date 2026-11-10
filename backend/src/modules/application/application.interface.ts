@@ -1,5 +1,7 @@
 import type {
   AccountType,
+  BangladeshDivision,
+  MailingAddress,
   OwnershipType,
   Product,
   TransactionPlan,
@@ -69,4 +71,24 @@ export interface SelectProduct {
   branchId: number;
   currency: string;
   product: Product;
+}
+
+export interface ContactInformation {
+  permanentAddress: string;
+  permanentCountry: string;
+  permanentDivision: BangladeshDivision;
+  permanentDistrict: string;
+  permanentSubDistrict: string;
+  permanentPostOffice: string;
+  permanentPostalCode: number;
+
+  presentAddress: string;
+  presentCountry: string;
+  presentDivision: BangladeshDivision;
+  presentDistrict: string;
+  presentSubDistrict: string;
+  presentPostOffice: string;
+  presentPostalCode: number;
+
+  preferredMailingAddress: MailingAddress;
 }
