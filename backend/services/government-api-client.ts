@@ -14,11 +14,11 @@ export interface GovernmentVerificationResponse {
     status: string;
     source: string;
     nameEn: string | null;
-    dateOfBirth: string | null;
-    photo: string;
-    presentAddress: GovernmentAddress;
-    permanentAddress: GovernmentAddress;
-    country: string | null;
+    dateOfBirth: Date | null;
+    photo: string | null;
+    presentAddress: GovernmentAddress | null;
+    permanentAddress: GovernmentAddress | null;
+    country: string | "Bangladesh";
 }
 
 const GOVERNMENT_API_URL =

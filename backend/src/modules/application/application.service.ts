@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError";
-import type { NidUploadRequest, SelectProduct } from "./application.interface";
+import type { BangladeshNidMockResponse, NidUploadRequest, SelectProduct } from "./application.interface";
 import {
   BACK_SEARCH_ATTEMPTS,
   BACK_SIDE_ATTEMPTS,
@@ -138,7 +138,7 @@ async function uploadNidImages(
       "Could not scan your NID card. Please clean your camera and NID card and try again",
     );
 
-  const governmentResponse = await verifyNidWithGovernment(nidNumber);
+  const governmentResponse: BangladeshNidMockResponse = await verifyNidWithGovernment(nidNumber);
   // const governmentResponse = await governmentResponseService.getNidRecord(nidNumber);
 
   if (!governmentResponse)
@@ -213,6 +213,9 @@ async function uploadNidImages(
     },
   );
 
+  const presentAddress = `${governmentResponse.presentAddress?.house}, ${governmentResponse.presentAddress?.road}, ${governmentResponse.presentAddress?.postOffice}, ${governmentResponse.presentAddress?.district}`;
+  const permanentAddress = `${governmentResponse.permanentAddress?.house}, ${governmentResponse.permanentAddress?.road}, ${governmentResponse.permanentAddress?.postOffice}, ${governmentResponse.permanentAddress?.district}`;
+
   const application = await prisma.application.update({
     where: { id: applicationId },
     data: {
@@ -225,18 +228,21 @@ async function uploadNidImages(
       motherName: fields.motherName ?? null,
       photo: governmentResponse.photo,
 
-      presentHouse: governmentResponse.presentAddress.house ?? null,
-      presentRoad: governmentResponse.presentAddress.road ?? null,
-      presentPostOffice: governmentResponse.presentAddress.postOffice ?? null,
-      presentDistrict: governmentResponse.presentAddress.district ?? null,
+      // presentHouse: governmentResponse.presentAddress?.house ?? null,
+      // presentRoad: governmentResponse.presentAddress?.road ?? null,
+      // presentPostOffice: governmentResponse.presentAddress?.postOffice ?? null,
+      // presentDistrict: governmentResponse.presentAddress?.district ?? null,
 
-      permanentHouse: governmentResponse.permanentAddress.house ?? null,
-      permanentRoad: governmentResponse.permanentAddress.road ?? null,
-      permanentPostOffice:
-        governmentResponse.permanentAddress.postOffice ?? null,
-      permanentDistrict: governmentResponse.permanentAddress.district ?? null,
+      // permanentHouse: governmentResponse.permanentAddress?.house ?? null,
+      // permanentRoad: governmentResponse.permanentAddress?.road ?? null,
+      // permanentPostOffice:
+      //   governmentResponse.permanentAddress?.postOffice ?? null,
+      // permanentDistrict: governmentResponse.permanentAddress?.district ?? null,
 
-      country: governmentResponse.country ?? null,
+      nidResponsePresentAddress: presentAddress ?? null,
+      nidResponsePermanentAddress: permanentAddress ?? null,
+
+      nidResponseCountry: governmentResponse.country ?? "Bangladesh",
 
       frontNidImagePublicId: nidFrontImageUploadResult.public_id ?? null,
       frontNidImage: nidFrontImageUploadResult.secure_url ?? null,
@@ -303,6 +309,13 @@ async function verifyFace(
 
   const governmentPhoto = await downloadGovernmentPhoto(application.photo);
   const comparison = await runFaceSdk(selfie.buffer, governmentPhoto);
+
+  if (config.node_env === NodeEnvTypes.DEVELOPMENT)
+    console.log(
+      "\nComparison result: ", comparison,
+      "\nSimilarity response: ", comparison.ok,
+      "\nSimilarity: ", comparison.similarity,
+    );
 
   if (!comparison.ok || typeof comparison.similarity !== "number") {
     throw new AppError(

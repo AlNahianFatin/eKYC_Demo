@@ -22,11 +22,10 @@ export interface OcrFields {
 }
 
 interface Address {
-  house: string;
-  road: string;
-  postOffice: string;
-  district: string;
-  country: string;
+  house: string | null;
+  road: string | null;
+  postOffice: string | null;
+  district: string | null;
 }
 
 export interface BangladeshNidMockResponse {
@@ -38,29 +37,28 @@ export interface BangladeshNidMockResponse {
   status: string;
   source: string;
   // applicationId: string;
-  person: {
-    nameEn: string | null;
-    // nameBn: string | null;
-    // nationalId: string | null;
-    dateOfBirth: Date | null;
-    // fatherName: string | null;
-    // motherName: string | null;
-    // presentAddress: string | null;
-    // permanentAddress: string | null;
-    photo: string;
-    presentAddress: Address | null;
-    permanentAddress: Address | null;
-    // nidPhoto: {
-    //   userNidFrontImage: {
-    //     frontNidImagePublicId: string | null;
-    //     frontNidImage: string | null;
-    //   };
-    //   userNidBackImage: {
-    //     backNidImagePublicId: string | null;
-    //     backNidImage: string | null;
-    //   };
-    // };
-  };
+  nameEn: string | null;
+  // nameBn: string | null;
+  // nationalId: string | null;
+  dateOfBirth: Date | null;
+  // fatherName: string | null;
+  // motherName: string | null;
+  // presentAddress: string | null;
+  // permanentAddress: string | null;
+  photo: string | null;
+  presentAddress: Address | null;
+  permanentAddress: Address | null;
+  country: string | "Bangladesh";
+  // nidPhoto: {
+  //   userNidFrontImage: {
+  //     frontNidImagePublicId: string | null;
+  //     frontNidImage: string | null;
+  //   };
+  //   userNidBackImage: {
+  //     backNidImagePublicId: string | null;
+  //     backNidImage: string | null;
+  //   };
+  // };
   // };
 }
 

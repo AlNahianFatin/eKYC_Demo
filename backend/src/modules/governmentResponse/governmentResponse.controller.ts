@@ -53,6 +53,7 @@ async function getNidRecord(req: Request, res: Response, next: NextFunction) {
       photo: result.photo,
       presentAddress: result.presentAddress ?? null,
       permanentAddress: result.permanentAddress ?? null,
+      country: result.country ?? null
     });
   } catch (error) {
     next(error);

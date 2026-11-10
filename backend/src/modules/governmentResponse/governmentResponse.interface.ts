@@ -48,23 +48,21 @@ export interface UpdateNidRecordPayload {
   birthplace?: string;
 }
 
-interface address {
-  house: string;
-  road: string;
-  postOffice: string;
-  district: string;
-  country: string;
+export interface Address {
+  house: string | null;
+  road: string | null;
+  postOffice: string | null;
+  district: string | null;
 }
 
 export interface BangladeshNidMockResponse {
   verified: boolean;
   status: string;
   source: string;
-  person: {
-    nameEn: string | null;
-    dateOfBirth: Date | null;
-    photo: string;
-    presentAddress: address | null;
-    permanentAddress: address | null;
-  };
+  nameEn: string | null;
+  dateOfBirth: Date | null;
+  photo: string | null;
+  presentAddress: Address | null;
+  permanentAddress: Address | null;
+  country: string | "Bangladesh";
 }

@@ -1,14 +1,9 @@
-import path from "node:path";
-import Tesseract, { PSM } from "tesseract.js";
 import { prisma } from "../../lib/prisma";
 import type {
   AddNidRecordPayload,
-  BangladeshNidMockResponse,
+  Address,
   UpdateNidRecordPayload,
 } from "./governmentResponse.interface";
-import { extractNidNumber, parseNidText } from "../../lib/nid.ocr-parser";
-import config, { NodeEnvTypes } from "../../config";
-import sharp from "sharp";
 import type { UploadApiResponse } from "cloudinary";
 import { cloudinary } from "../../lib/cloudinary";
 import httpStatus from "http-status";
@@ -114,14 +109,14 @@ async function getNidRecord(nationalId: string) {
 
   if (!user) throw new AppError(httpStatus.NOT_FOUND, "NID record not found!");
 
-  const userPresentAddress = {
+  const userPresentAddress: Address = {
     house: user.presentHouse,
     road: user.presentRoad,
     postOffice: user.presentPostOffice,
     district: user.presentDistrict,
   };
 
-  const userPermanentAddress = {
+  const userPermanentAddress: Address = {
     house: user.permanentHouse,
     road: user.permanentRoad,
     postOffice: user.permanentPostOffice,
@@ -131,7 +126,7 @@ async function getNidRecord(nationalId: string) {
   const data = {
     nameEn: user.nameEn ?? null,
     dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth) : null,
-    photo: user.photo,
+    photo: user.photo ?? null,
     presentAddress: userPresentAddress ?? null,
     permanentAddress: userPermanentAddress ?? null,
     country: user.country ?? null,
