@@ -5,12 +5,7 @@ import OTPForm from "@/components/OTPForm";
 import Steps from "@/components/Steps";
 import { verifyToken } from "@/utils/jwt";
 import Loading from "../loading";
-
-// async function resendOTP() {
-//   "use server";
-
-//   redirect("/verify-account");
-// }
+import config from "@/config";
 
 async function VerifyAccountContent() {
   const cookieStore = await cookies();
@@ -23,6 +18,8 @@ async function VerifyAccountContent() {
   }
 
   const result = await verifyToken(accessToken);
+
+  const isMockProject = config.mock_project;
 
   if (!result.success) {
     redirect(
@@ -44,20 +41,11 @@ async function VerifyAccountContent() {
             </div>
           </div>
 
-          <OTPForm contactNumber={contactNumber} />
-
-          {/* <div className="m-5 flex flex-col items-center justify-center">
-            <p className="mt-10">Did not receive the OTP?</p>
-
-            <form action={resendOTP}>
-              <button
-                type="submit"
-                className="mt-3 cursor-pointer rounded-lg border border-red-200 px-2 py-1 text-red-600 hover:bg-red-50"
-              >
-                Resend OTP
-              </button>
-            </form>
-          </div> */}
+          {
+            isMockProject ? 
+            <OTPForm contactNumber={contactNumber} isMockProject={isMockProject} /> :
+            <OTPForm contactNumber={contactNumber} />
+          }
         </div>
       </div>
     </div>

@@ -16,6 +16,8 @@ export default {
     currentNodeEnv === NodeEnvTypes.DEVELOPMENT
       ? NodeEnvTypes.DEVELOPMENT
       : NodeEnvTypes.PRODUCTION,
+  mock_project: process.env.MOCK_PROJECT === "true",
+
   backend_url: process.env.BACKEND_URL,
 
   liveliness_secret: process.env.LIVELINESS_SECRET,

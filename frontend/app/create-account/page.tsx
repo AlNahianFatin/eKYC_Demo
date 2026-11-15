@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import RedirectToast from "@/components/auth/redirect-toast";
 import MobileNumberForm from "@/components/MobileNumberForm";
 import Steps from "@/components/Steps";
+import config from "@/config";
+
+const isMockProject = config.mock_project;
 
 const createAccountPage = () => {
   return (
@@ -22,7 +25,12 @@ const createAccountPage = () => {
                 </h1>
               </div>
             </div>
-            <MobileNumberForm />
+            {/* <MobileNumberForm /> */}
+            {
+              isMockProject ?
+                <MobileNumberForm isMockProject={isMockProject} /> :
+                <MobileNumberForm />
+            }
           </div>
         </div>
       </div>

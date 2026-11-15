@@ -11,7 +11,7 @@ import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { submitContactNumberAction } from "@/app/_actions/ContactNumberAction";
 import { SubmitContactNumberZodSchema } from "@/validations/contactNumberValidation";
 
-const MobileNumberForm = () => {
+const MobileNumberForm = ({ isMockProject = false }: { isMockProject?: boolean }) => {
   const router = useRouter();
 
   const [contactNumber, setContactNumber] = useState("");
@@ -53,7 +53,7 @@ const MobileNumberForm = () => {
 
       toast.success(result.message || "OTP sent");
 
-      if (process.env.NEXT_PUBLIC_MOCK_PROJECT === "true") {
+      if (isMockProject) {
         if (!result.data?.otp) {
           toast.error("OTP not found!");
           return;

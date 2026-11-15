@@ -13,11 +13,12 @@ import { resendOtpAction, verifyContactNumberAction } from "@/app/_actions/Conta
 
 interface OTPFormProps {
   contactNumber: string;
+  isMockProject?: boolean;
 }
 
 const RESEND_COOLDOWN_TIME = 3 * 60;
 
-const OTPForm = ({ contactNumber }: OTPFormProps) => {
+const OTPForm = ({ contactNumber, isMockProject = false }: OTPFormProps) => {
   const router = useRouter();
 
   const [timeLeft, setTimeLeft] = useState(RESEND_COOLDOWN_TIME);
@@ -33,17 +34,17 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
   const paramsOtp = searchParams.get("otp")?.trim() ?? "";
 
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_MOCK_PROJECT === "true") {
+    if (isMockProject) {
       if (!paramsOtp) {
         toast.error("OTP not found!");
 
         router.replace("/create-account");
       }
 
-      toast.success("OTP is logged in console to mock OTP sending via SMS");
+      toast.info("OTP is logged in console to mock OTP sending via SMS");
       console.log("OTP: ", paramsOtp, "\nOTP is logged in console to mock OTP sending via SMS");
     }
-  }, [paramsOtp, router]);
+  }, [isMockProject, paramsOtp, router]);
 
   const maskedContactNumber =
     contactNumber.length > 3
@@ -97,7 +98,7 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
       setTimeLeft(RESEND_COOLDOWN_TIME);
       setResending(false);
 
-      if (process.env.NEXT_PUBLIC_MOCK_PROJECT === "true") {
+      if (isMockProject) {
         if (!result.data?.otp) {
           toast.error("OTP not found!");
           return;

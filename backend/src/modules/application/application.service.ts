@@ -25,7 +25,7 @@ import crypto from "node:crypto";
 
 const OTP_LENGTH = 6
 
-async function AddContactNumber(contactNumber: string) {
+async function SubmitContactNumber(contactNumber: string) {
   contactNumber = contactNumber.trim();
 
   if (!contactNumber)
@@ -648,7 +648,7 @@ async function addContactInformation(applicationId: string, payload: ContactInfo
 }
 
 export const applicationService = {
-  AddContactNumber,
+  SubmitContactNumber,
   VerifyContactNumber,
   resendOtp,
   uploadNidImages,

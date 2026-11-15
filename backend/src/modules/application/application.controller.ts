@@ -7,7 +7,7 @@ import type { ContactInformation, NidUploadRequest, SelectProduct } from "./appl
 import { AppError } from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
 
-async function AddContactNumber(
+async function SubmitContactNumber(
   req: Request,
   res: Response,
   next: NextFunction,
@@ -21,7 +21,7 @@ async function AddContactNumber(
         "Please provide a contact number first",
       );
 
-    const result = await applicationService.AddContactNumber(contactNumber);
+    const result = await applicationService.SubmitContactNumber(contactNumber);
 
     res.cookie("accessToken", result.accessToken, {
       httpOnly: true,
@@ -379,7 +379,7 @@ async function addContactInformation(req: Request, res: Response, next: NextFunc
 // }
 
 export const applicationController = {
-  AddContactNumber,
+  SubmitContactNumber,
   VerifyContactNumber,
   resendOtp,
   uploadNidImages,

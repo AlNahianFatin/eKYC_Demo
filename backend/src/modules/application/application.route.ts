@@ -15,7 +15,7 @@ const router = Router();
 router.post(
   "/SubmitContactNumber",
   validateRequest(SubmitContactNumberZodSchema),
-  applicationController.AddContactNumber,
+  applicationController.SubmitContactNumber,
 );
 
 router.post(
