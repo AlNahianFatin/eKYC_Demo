@@ -9,7 +9,7 @@ import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "./ui/i
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { submitContactNumberAction } from "@/app/_actions/ContactNumberAction";
-import { AddContactNumberZodSchema } from "@/validations/contactNumberValidation";
+import { SubmitContactNumberZodSchema } from "@/validations/contactNumberValidation";
 
 const MobileNumberForm = () => {
   const router = useRouter();
@@ -19,11 +19,8 @@ const MobileNumberForm = () => {
 
   const [loading, setLoading] = useState(false);
 
-  // const isNumberValid = /^01\d{9}$/.test(number);
-  const numberValidation = AddContactNumberZodSchema.safeParse({
-    contactNumber,
-  });
-  const isNumberValid = numberValidation.success;
+  const validation = SubmitContactNumberZodSchema.safeParse({ contactNumber });
+  const isNumberValid = validation.success;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -32,8 +29,6 @@ const MobileNumberForm = () => {
       setContactNumberError("Mobile number is required to proceed");
       return;
     }
-
-    const validation = AddContactNumberZodSchema.safeParse({ contactNumber });
 
     if (!validation.success) {
       const message = validation.error.issues[0]?.message ??
@@ -56,7 +51,19 @@ const MobileNumberForm = () => {
         return;
       }
 
-      toast.success("OTP sent");
+      toast.success(result.message || "OTP sent");
+
+      if (process.env.NEXT_PUBLIC_MOCK_PROJECT) {
+        if (!result.data?.otp) {
+          toast.error("OTP not found!");
+          return;
+        }
+
+        const params = new URLSearchParams({ otp: result.data?.otp });
+        router.push(`/verify-account?${params.toString()}`);
+        return;
+      }
+
       router.push(`/verify-account`);
     }
     catch (error: unknown) {

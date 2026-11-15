@@ -6,9 +6,10 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "./ui/input-otp";
 import { REGEXP_ONLY_DIGITS } from "input-otp"
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { EnterOtpZodSchema } from "@/validations/otpValidation";
+import { verifyContactNumberAction } from "@/app/_actions/ContactNumberAction";
 
 interface OTPFormProps {
   contactNumber: string;
@@ -22,6 +23,22 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
   const [otpError, setOtpError] = useState("");
 
   const [loading, setLoading] = useState(false);
+
+  const searchParams = useSearchParams();
+  const paramsOtp = searchParams.get("otp")?.trim() ?? "";
+
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_MOCK_PROJECT) {
+      if (!paramsOtp) {
+        toast.error("OTP not found!");
+
+        router.replace("/create-account");
+      }
+
+      toast.success("OTP is logged in console to mock OTP sending via SMS");
+      console.log("OTP: ", paramsOtp, "\nOTP is logged in console to mock OTP sending via SMS");
+    }
+  }, [paramsOtp, router]);
 
   const maskedContactNumber =
     contactNumber.length > 3
@@ -50,12 +67,14 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;
 
-  const otpValidation = EnterOtpZodSchema.safeParse({
-    otp,
-  });
-  const isOtpValid = otpValidation.success;
+  const validation = EnterOtpZodSchema.safeParse({ otp });
+  const isOtpValid = validation.success;
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleResend = async () => {
+    router.push("/verify-account");
+  }
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (timeLeft <= 0) {
@@ -67,8 +86,6 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
       setOtpError("Please enter OTP to proceed");
       return;
     }
-
-    const validation = EnterOtpZodSchema.safeParse({ otp });
 
     if (!validation.success) {
       const message = validation.error.issues[0]?.message ??
@@ -82,11 +99,28 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
     setOtpError("");
     setLoading(true);
 
-    // Demo only: this does not verify the OTP with a server.
-    toast.success("OTP verified");
+    try {
+      const result = await verifyContactNumberAction(otp.trim());
 
-    router.push(`/upload-nid`);
-    // router.push(`/upload-nid?number=${encodeURIComponent(contactNumber)}`);
+      if (!result.success) {
+        setOtpError(result.message);
+        toast.error(result.message);
+        return;
+      }
+
+      toast.success(result.message || "OTP verified");
+      router.push(`/upload-nid`);
+    }
+    catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again later";
+
+      setOtpError(message);
+      toast.error(message);
+      setLoading(false);
+    }
   };
 
   return (
@@ -150,6 +184,20 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
           </CustomButton>
         </div>
       </form>
+
+      <div className="m-5 flex flex-col items-center justify-center">
+        <p className="mt-10">Did not receive the OTP?</p>
+
+        {/* <form action={resendOTP}> */}
+        <button
+          type="button"
+          onClick={handleResend}
+          className="mt-3 cursor-pointer rounded-lg border border-red-200 px-2 py-1 text-red-600 hover:bg-red-50"
+        >
+          Resend OTP
+        </button>
+        {/* </form> */}
+      </div>
 
     </div>
   );

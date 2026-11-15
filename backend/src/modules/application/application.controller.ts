@@ -29,6 +29,7 @@ async function AddContactNumber(
       sameSite: "none",
       maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
     });
+
     res.cookie("refreshToken", result.refreshToken, {
       httpOnly: true,
       secure: false,
@@ -40,6 +41,34 @@ async function AddContactNumber(
       success: true,
       message: "Contact number added successfully",
       data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function VerifyContactNumber(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+
+    const otp = req.body?.otp;
+
+    if (!applicationId)
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please provide a contact number first",
+      );
+
+    await applicationService.VerifyContactNumber(applicationId, otp);
+
+    res.status(httpStatus.OK).json({
+      success: true,
+      message: "OTP verified successfully",
+      data: null,
     });
   } catch (error) {
     next(error);
@@ -325,6 +354,7 @@ async function addContactInformation(req: Request, res: Response, next: NextFunc
 
 export const applicationController = {
   AddContactNumber,
+  VerifyContactNumber,
   uploadNidImages,
   verifyFace,
   addProduct,

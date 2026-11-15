@@ -5,16 +5,24 @@ import { auth } from "../../middlewares/auth";
 import { validateRequest } from "../../middlewares/validateRequest";
 import {
   addContactInfoZodSchema,
-  AddContactNumberZodSchema,
+  EnterOtpZodSchema,
   selectProductZodSchema,
+  SubmitContactNumberZodSchema,
 } from "./application.validation";
 
 const router = Router();
 
 router.post(
-  "/AddContactNumber",
-  validateRequest(AddContactNumberZodSchema),
+  "/SubmitContactNumber",
+  validateRequest(SubmitContactNumberZodSchema),
   applicationController.AddContactNumber,
+);
+
+router.post(
+  "/verifyContactNumber",
+  validateRequest(EnterOtpZodSchema),
+  auth(),
+  applicationController.VerifyContactNumber,
 );
 
 router.post(

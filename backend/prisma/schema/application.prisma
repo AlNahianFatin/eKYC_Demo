@@ -61,6 +61,8 @@ model application {
     nationalId String?
     nid        nidRecord? @relation(fields: [nationalId], references: [nationalId], onDelete: Cascade, onUpdate: Cascade)
 
+    temporaryOtp temporaryOtp?
+
     @@index([nationalId])
     @@index([createdAt])
 }

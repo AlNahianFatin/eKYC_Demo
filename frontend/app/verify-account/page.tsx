@@ -6,11 +6,11 @@ import Steps from "@/components/Steps";
 import { verifyToken } from "@/utils/jwt";
 import Loading from "../loading";
 
-async function resendOTP() {
-  "use server";
+// async function resendOTP() {
+//   "use server";
 
-  redirect("/verify-account");
-}
+//   redirect("/verify-account");
+// }
 
 async function VerifyAccountContent() {
   const cookieStore = await cookies();
@@ -46,7 +46,7 @@ async function VerifyAccountContent() {
 
           <OTPForm contactNumber={contactNumber} />
 
-          <div className="m-5 flex flex-col items-center justify-center">
+          {/* <div className="m-5 flex flex-col items-center justify-center">
             <p className="mt-10">Did not receive the OTP?</p>
 
             <form action={resendOTP}>
@@ -57,7 +57,7 @@ async function VerifyAccountContent() {
                 Resend OTP
               </button>
             </form>
-          </div>
+          </div> */}
         </div>
       </div>
     </div>

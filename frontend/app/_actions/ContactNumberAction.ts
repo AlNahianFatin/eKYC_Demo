@@ -1,16 +1,27 @@
 "use server";
 
 import config, { NodeEnvTypes } from "@/config";
+import { ClearCookies } from "@/service/clearCookies";
+import { isAccessTokenExist } from "@/service/refreshToken";
+import { verifyToken } from "@/utils/jwt";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
-type ContactNumberResponse = {
+type SubmitContactNumberResponse = {
   success: boolean;
   statusCode?: number;
   message: string;
   data: {
     accessToken: string;
     refreshToken: string;
+    otp: string
   } | null;
+};
+
+type VerifyContactNumberResponse = {
+  success: boolean;
+  statusCode?: number;
+  message: string;
 };
 
 const BACKEND_URL = (
@@ -20,12 +31,12 @@ const BACKEND_URL = (
 export const submitContactNumberAction = async (
   contactNumber: string,
   // formData: FormData,
-): Promise<ContactNumberResponse> => {
+): Promise<SubmitContactNumberResponse> => {
   if (!contactNumber) {
     throw new Error("A valid contact number is required");
   }
 
-  const res = await fetch(`${BACKEND_URL}/application/addContactNumber`, {
+  const res = await fetch(`${BACKEND_URL}/application/submitContactNumber`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -36,11 +47,10 @@ export const submitContactNumberAction = async (
     cache: "no-store",
   });
 
-  const result = (await res.json().catch(() => null)) as ContactNumberResponse;
+  const result = (await res.json().catch(() => null)) as SubmitContactNumberResponse;
 
-  if (!res.ok || !result.success || !result.data) {
+  if (!res.ok || !result.success || !result.data)
     throw new Error(result?.message || "Failed to add contact number");
-  }
 
   const cookieStore = await cookies();
 
@@ -60,6 +70,58 @@ export const submitContactNumberAction = async (
     ...cookieOptions,
     maxAge: 60 * 60 * 24 * 7,
   });
+
+  return result;
+};
+
+export const verifyContactNumberAction = async (
+  otp: string,
+  // formData: FormData,
+): Promise<VerifyContactNumberResponse> => {
+  if (!otp)
+    throw new Error("A valid otp is required");
+
+  const accessToken = await isAccessTokenExist();
+
+  if (!accessToken || typeof accessToken !== "string") {
+    await ClearCookies();
+
+    redirect(
+      "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
+    );
+  }
+
+  const tokenResult = verifyToken(accessToken);
+
+  if (!tokenResult.success) {
+    console.error("NID upload authentication failed:", tokenResult.error);
+
+    await ClearCookies();
+
+    redirect(
+      "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
+    );
+  }
+
+  const res = await fetch(`${BACKEND_URL}/application/verifyContactNumber`, {
+    method: "POST",
+    // headers: {
+    //   "Content-Type": "application/json",
+    // },
+    headers: {
+      Cookie: `accessToken=${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      otp: otp.trim(),
+    }),
+    cache: "no-store",
+  });
+
+  const result = (await res.json().catch(() => null)) as VerifyContactNumberResponse;
+
+  if (!res.ok || !result.success)
+    throw new Error(result?.message || "Failed to verify contact number");
 
   return result;
 };

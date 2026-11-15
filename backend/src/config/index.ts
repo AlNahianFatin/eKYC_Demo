@@ -20,9 +20,12 @@ export default {
       ? NodeEnvTypes.DEVELOPMENT
       : NodeEnvTypes.PRODUCTION,
   app_url: process.env.APP_URL,
+  mock_project: process.env.MOCK_PROJECT,
+
   cloudinary_cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   cloudinary_api_key: process.env.CLOUDINARY_API_KEY,
   cloudinary_api_secret: process.env.CLOUDINARY_API_SECRET,
+
   jwt_access_secret: process.env.JWT_ACCESS_SECRET,
   jwt_access_expires_in: process.env.JWT_ACCESS_EXPIRES_IN || "1d",
   jwt_refresh_secret: process.env.JWT_REFRESH_SECRET,

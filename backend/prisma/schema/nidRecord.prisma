@@ -19,7 +19,7 @@ model nidRecord {
     permanentPostOffice String
     permanentDistrict   String
 
-    country    String     @default("বাংলাদেশ")
+    country    String     @default("Bangladesh")
     bloodGroup BloodGroup
     gender     Gender
     birthplace String

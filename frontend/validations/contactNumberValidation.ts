@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const AddContactNumberZodSchema = z.object({
+export const SubmitContactNumberZodSchema = z.object({
   contactNumber: z
     .string()
     .length(11, "Please provide a valid 11-digits mobile number")
@@ -17,5 +17,4 @@ export const AddContactNumberZodSchema = z.object({
 //! City Cell - 011 (Already dead)
 //! there is no 012
 //todo we need to confirm from [3-9]
-
 //? Either +880, 880, 0

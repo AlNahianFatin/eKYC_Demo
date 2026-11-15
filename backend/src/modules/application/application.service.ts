@@ -21,6 +21,9 @@ import {
 } from "../../utils/faceVerification";
 import { jwtUtils } from "../../utils/jwt";
 import type { SignOptions } from "jsonwebtoken";
+import crypto from "node:crypto";
+
+const OTP_LENGTH = 6
 
 async function AddContactNumber(contactNumber: string) {
   contactNumber = contactNumber.trim();
@@ -43,10 +46,25 @@ async function AddContactNumber(contactNumber: string) {
       "You have already applied for an account with us. Please wait for the application to be processed",
     );
 
+  const randomOtp = Array.from(
+    { length: OTP_LENGTH },
+    () => crypto.randomInt(0, 10).toString()
+  ).join("");
+
   const application = await prisma.application.create({
     data: {
       contactNumber,
+      temporaryOtp: {
+        create: {
+          otp: randomOtp
+        }
+      }
     },
+    include: {
+      temporaryOtp: {
+        select: { otp: true }
+      }
+    }
   });
 
   const jwtPayload = {
@@ -66,7 +84,53 @@ async function AddContactNumber(contactNumber: string) {
     config.jwt_refresh_expires_in as SignOptions,
   );
 
+  if (config.mock_project)
+    return { accessToken, refreshToken, otp: application.temporaryOtp?.otp };
+
   return { accessToken, refreshToken };
+}
+
+async function VerifyContactNumber(applicationId: string, otp: string) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  if (!otp)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please provide the 6-digit OTP to verify your account",
+    );
+
+  const customer = await prisma.application.findUnique({
+    where: { id: applicationId, },
+    include: {
+      temporaryOtp: {
+        select: { otp: true }
+      }
+    }
+  });
+
+  if (!customer?.temporaryOtp?.otp)
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Provide contact number before verifying your account",
+    );
+
+  if (otp !== customer.temporaryOtp?.otp)
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "OTP does not match! Please recheck and reenter OTP",
+    );
+
+  await prisma.$transaction(async (tx) => {
+    await tx.temporaryOtp.delete({
+      where: {applicationId: applicationId}
+    })
+  })
+
+  return;
 }
 
 async function isKnownNid(nidNumber: string): Promise<boolean> {
@@ -547,6 +611,7 @@ async function addContactInformation(applicationId: string, payload: ContactInfo
 
 export const applicationService = {
   AddContactNumber,
+  VerifyContactNumber,
   uploadNidImages,
   verifyFace,
   addProduct,
