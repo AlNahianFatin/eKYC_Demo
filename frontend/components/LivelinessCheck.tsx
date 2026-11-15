@@ -206,7 +206,7 @@ export default function LivenessCheck({
         const start = async () => {
             try {
                 if (!navigator.mediaDevices?.getUserMedia) {
-                    throw new Error("camera-unsupported");
+                    throw new Error("Camera unsupported!");
                 }
 
                 stream = await navigator.mediaDevices.getUserMedia({

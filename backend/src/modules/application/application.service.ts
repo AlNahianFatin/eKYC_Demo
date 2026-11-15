@@ -165,7 +165,10 @@ async function resendOtp(applicationId: string) {
     data: { otp: randomOtp, },
   });
 
-  return { otp: result.otp };
+  if (config.mock_project)
+    return { otp: result.otp };
+
+  return null;
 }
 
 async function isKnownNid(nidNumber: string): Promise<boolean> {

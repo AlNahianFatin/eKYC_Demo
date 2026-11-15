@@ -53,7 +53,7 @@ const MobileNumberForm = () => {
 
       toast.success(result.message || "OTP sent");
 
-      if (process.env.NEXT_PUBLIC_MOCK_PROJECT) {
+      if (process.env.NEXT_PUBLIC_MOCK_PROJECT === "true") {
         if (!result.data?.otp) {
           toast.error("OTP not found!");
           return;

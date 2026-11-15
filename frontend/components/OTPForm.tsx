@@ -15,7 +15,7 @@ interface OTPFormProps {
   contactNumber: string;
 }
 
-const RESEND_COOLDOWN_TIME = 20;
+const RESEND_COOLDOWN_TIME = 3 * 60;
 
 const OTPForm = ({ contactNumber }: OTPFormProps) => {
   const router = useRouter();
@@ -33,7 +33,7 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
   const paramsOtp = searchParams.get("otp")?.trim() ?? "";
 
   useEffect(() => {
-    if (Boolean(process.env.NEXT_PUBLIC_MOCK_PROJECT) === true) {
+    if (process.env.NEXT_PUBLIC_MOCK_PROJECT === "true") {
       if (!paramsOtp) {
         toast.error("OTP not found!");
 
@@ -97,7 +97,7 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
       setTimeLeft(RESEND_COOLDOWN_TIME);
       setResending(false);
 
-      if (Boolean(process.env.NEXT_PUBLIC_MOCK_PROJECT) === true) {
+      if (process.env.NEXT_PUBLIC_MOCK_PROJECT === "true") {
         if (!result.data?.otp) {
           toast.error("OTP not found!");
           return;
@@ -236,7 +236,6 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
       <div className="m-5 flex flex-col items-center justify-center">
         <p className="mt-10">Did not receive the OTP?</p>
 
-        {/* <form action={resendOTP}> */}
         <CustomButton disabled={timeLeft !== 0 || loading}
           onClick={handleResend}
           className='mt-3 text-lg px-8 py-4 flex'
@@ -246,16 +245,6 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
           }
           text={resending ? "Resending..." : "Resend OTP"}>
         </CustomButton>
-        {/* <CustomButton
-          // text="Resend OTP"
-          type="button"
-          onClick={handleResend}
-          disabled={timeLeft !== 0 || loading}
-          className="mt-3 cursor-pointer rounded-2xl border-2 border-red-300 px-5 py-3 text-red-600 hover:bg-red-100 disabled:bg-gray-100 disabled:text-gray-500 disabled:border-gray-500 shadow-lg disabled:cursor-not-allowed"
-        >
-          Resend OTP
-        </CustomButton> */}
-        {/* </form> */}
       </div>
 
     </div>

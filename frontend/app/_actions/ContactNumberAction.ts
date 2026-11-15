@@ -114,9 +114,6 @@ export const verifyContactNumberAction = async (
 
   const res = await fetch(`${BACKEND_URL}/application/verifyContactNumber`, {
     method: "POST",
-    // headers: {
-    //   "Content-Type": "application/json",
-    // },
     headers: {
       Cookie: `accessToken=${accessToken}`,
       "Content-Type": "application/json",
@@ -160,9 +157,6 @@ export const resendOtpAction = async (): Promise<ResendOtpResponse> => {
 
   const res = await fetch(`${BACKEND_URL}/application/resendOtp`, {
     method: "POST",
-    // headers: {
-    //   "Content-Type": "application/json",
-    // },
     headers: {
       Cookie: `accessToken=${accessToken}`,
       "Content-Type": "application/json",

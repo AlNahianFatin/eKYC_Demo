@@ -7,6 +7,7 @@ interface ButtonProps {
     preChildren?: React.ReactNode;
     postChildren?: React.ReactNode;
     className?: string;
+    // biome-ignore lint/suspicious/noExplicitAny: <dfr>
     onClick?: any
 }
 
@@ -20,7 +21,7 @@ export const CustomButton = ({ text, disabled = false, type = "submit", preChild
                 : "cursor-pointer bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20"
                 }
                 ${className}`}
-                onClick={onClick}
+            onClick={onClick}
         >
             {preChildren}
             <span className="grid">{text}</span>
