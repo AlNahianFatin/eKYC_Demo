@@ -75,6 +75,32 @@ async function VerifyContactNumber(
   }
 }
 
+async function resendOtp(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+
+    if (!applicationId)
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please provide a contact number first",
+      );
+
+    const result = await applicationService.resendOtp(applicationId);
+
+    res.status(httpStatus.OK).json({
+      success: true,
+      message: "OTP resent to your provided mobile number successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function uploadNidImages(
   req: Request,
   res: Response,
@@ -355,6 +381,7 @@ async function addContactInformation(req: Request, res: Response, next: NextFunc
 export const applicationController = {
   AddContactNumber,
   VerifyContactNumber,
+  resendOtp,
   uploadNidImages,
   verifyFace,
   addProduct,

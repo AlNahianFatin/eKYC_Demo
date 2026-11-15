@@ -26,6 +26,12 @@ router.post(
 );
 
 router.post(
+  "/resendOtp",
+  auth(),
+  applicationController.resendOtp,
+);
+
+router.post(
   "/uploadNidImages",
   nidUpload,
   auth(),

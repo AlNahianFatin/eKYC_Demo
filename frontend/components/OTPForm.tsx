@@ -9,26 +9,31 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { EnterOtpZodSchema } from "@/validations/otpValidation";
-import { verifyContactNumberAction } from "@/app/_actions/ContactNumberAction";
+import { resendOtpAction, verifyContactNumberAction } from "@/app/_actions/ContactNumberAction";
 
 interface OTPFormProps {
   contactNumber: string;
 }
 
+const RESEND_COOLDOWN_TIME = 20;
+
 const OTPForm = ({ contactNumber }: OTPFormProps) => {
   const router = useRouter();
 
-  const [timeLeft, setTimeLeft] = useState(180);
+  const [timeLeft, setTimeLeft] = useState(RESEND_COOLDOWN_TIME);
   const [otp, setOtp] = useState("");
   const [otpError, setOtpError] = useState("");
 
-  const [loading, setLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  const loading = verifying || resending;
 
   const searchParams = useSearchParams();
   const paramsOtp = searchParams.get("otp")?.trim() ?? "";
 
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_MOCK_PROJECT) {
+    if (Boolean(process.env.NEXT_PUBLIC_MOCK_PROJECT) === true) {
       if (!paramsOtp) {
         toast.error("OTP not found!");
 
@@ -71,8 +76,51 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
   const isOtpValid = validation.success;
 
   const handleResend = async () => {
-    router.push("/verify-account");
-  }
+    if (timeLeft > 0) {
+      toast.error("Your OTP has not expired yet. You cannot request for a new one.");
+      return;
+    }
+
+    setOtp("");
+    setOtpError("");
+    setResending(true);
+
+    try {
+      const result = await resendOtpAction();
+
+      if (!result.success) {
+        toast.error(result.message);
+        return;
+      }
+
+      toast.success(result.message || "OTP resent");
+      setTimeLeft(RESEND_COOLDOWN_TIME);
+      setResending(false);
+
+      if (Boolean(process.env.NEXT_PUBLIC_MOCK_PROJECT) === true) {
+        if (!result.data?.otp) {
+          toast.error("OTP not found!");
+          return;
+        }
+
+        const params = new URLSearchParams({ otp: result.data?.otp });
+        router.push(`/verify-account?${params.toString()}`);
+        return;
+      }
+
+      router.push(`/verify-account`);
+    }
+    catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again later";
+
+      // setOtpError(message);
+      toast.error(message);
+      setResending(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -97,7 +145,7 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
     }
 
     setOtpError("");
-    setLoading(true);
+    setVerifying(true);
 
     try {
       const result = await verifyContactNumberAction(otp.trim());
@@ -119,7 +167,7 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
 
       setOtpError(message);
       toast.error(message);
-      setLoading(false);
+      setVerifying(false);
     }
   };
 
@@ -178,9 +226,9 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
             className='text-lg px-8 py-4 flex'
             preChildren=
             {
-              loading && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
+              verifying && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
             }
-            text={loading ? "Verifying..." : "Verify"}>
+            text={verifying ? "Verifying..." : "Verify"}>
           </CustomButton>
         </div>
       </form>
@@ -189,13 +237,24 @@ const OTPForm = ({ contactNumber }: OTPFormProps) => {
         <p className="mt-10">Did not receive the OTP?</p>
 
         {/* <form action={resendOTP}> */}
-        <button
+        <CustomButton disabled={timeLeft !== 0 || loading}
+          onClick={handleResend}
+          className='mt-3 text-lg px-8 py-4 flex'
+          preChildren=
+          {
+            resending && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
+          }
+          text={resending ? "Resending..." : "Resend OTP"}>
+        </CustomButton>
+        {/* <CustomButton
+          // text="Resend OTP"
           type="button"
           onClick={handleResend}
-          className="mt-3 cursor-pointer rounded-lg border border-red-200 px-2 py-1 text-red-600 hover:bg-red-50"
+          disabled={timeLeft !== 0 || loading}
+          className="mt-3 cursor-pointer rounded-2xl border-2 border-red-300 px-5 py-3 text-red-600 hover:bg-red-100 disabled:bg-gray-100 disabled:text-gray-500 disabled:border-gray-500 shadow-lg disabled:cursor-not-allowed"
         >
           Resend OTP
-        </button>
+        </CustomButton> */}
         {/* </form> */}
       </div>
 

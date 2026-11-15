@@ -20,7 +20,7 @@ export default {
       ? NodeEnvTypes.DEVELOPMENT
       : NodeEnvTypes.PRODUCTION,
   app_url: process.env.APP_URL,
-  mock_project: process.env.MOCK_PROJECT,
+  mock_project: Boolean(process.env.MOCK_PROJECT),
 
   cloudinary_cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
   cloudinary_api_key: process.env.CLOUDINARY_API_KEY,

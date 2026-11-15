@@ -126,11 +126,46 @@ async function VerifyContactNumber(applicationId: string, otp: string) {
 
   await prisma.$transaction(async (tx) => {
     await tx.temporaryOtp.delete({
-      where: {applicationId: applicationId}
+      where: { applicationId: applicationId }
     })
   })
 
   return;
+}
+
+async function resendOtp(applicationId: string) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const customer = await prisma.application.findUnique({
+    where: { id: applicationId, },
+    include: {
+      temporaryOtp: {
+        select: { otp: true }
+      }
+    }
+  });
+
+  if (!customer?.temporaryOtp?.otp)
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Provide contact number before verifying your account",
+    );
+
+  const randomOtp = Array.from(
+    { length: OTP_LENGTH },
+    () => crypto.randomInt(0, 10).toString()
+  ).join("");
+
+  const result = await prisma.temporaryOtp.update({
+    where: { applicationId },
+    data: { otp: randomOtp, },
+  });
+
+  return { otp: result.otp };
 }
 
 async function isKnownNid(nidNumber: string): Promise<boolean> {
@@ -612,6 +647,7 @@ async function addContactInformation(applicationId: string, payload: ContactInfo
 export const applicationService = {
   AddContactNumber,
   VerifyContactNumber,
+  resendOtp,
   uploadNidImages,
   verifyFace,
   addProduct,
