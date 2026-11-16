@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 3000",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 3000",
     "format:check": "npx @biomejs/biome format ./app",
     "format:fix": "npx @biomejs/biome format --write ./app",
     "lint:check": "npx @biomejs/biome lint ./app",

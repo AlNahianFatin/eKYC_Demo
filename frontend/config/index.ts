@@ -4,14 +4,14 @@ import path from "path";
 dotenv.config({ path: path.join(process.cwd(), ".env") }); //cwd - current working directory (project root directory)
 
 export enum NodeEnvTypes {
-  DEVELOPMENT = "DEVELOPMENT",
-  PRODUCTION = "PRODUCTION",
+  DEVELOPMENT = "development",
+  PRODUCTION = "production",
 }
 
 const currentNodeEnv = process.env.NODE_ENV?.toUpperCase();
 
 export default {
-  port: Number(process.env.PORT) || 5000,
+  port: Number(process.env.PORT) || 3000,
   node_env:
     currentNodeEnv === NodeEnvTypes.DEVELOPMENT
       ? NodeEnvTypes.DEVELOPMENT
