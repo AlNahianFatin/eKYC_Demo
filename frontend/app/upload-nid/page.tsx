@@ -2,7 +2,7 @@ import AuthGuard from "@/components/auth/auth-guard";
 import NidForm from "@/components/NidForm";
 import Steps from "@/components/Steps";
 
-const UploadNidPage = async () => {
+export default async function UploadNidPage() {
   return (
     <AuthGuard>
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
@@ -30,5 +30,3 @@ const UploadNidPage = async () => {
     </AuthGuard>
   );
 };
-
-export default UploadNidPage;

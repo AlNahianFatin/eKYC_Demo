@@ -28,7 +28,7 @@ const steps: Step[] = [
     { number: 6, title: "Contact Information", href: "/contact-information" },
     { number: 7, title: "Personal Information", href: "/personal-information" },
     { number: 8, title: "Account Information", href: "/account-information" },
-    { number: 9, title: "Nominee Information", href: "/account-information" },
+    { number: 9, title: "Nominee Information", href: "/nominee-information" },
     { number: 10, title: "Applicant's Signature", href: "/upload-signature" },
     { number: 11, title: "Account Preview", href: "/account-preview" },
     { number: 12, title: "Confirmation", href: "/complete" },

@@ -1,27 +1,10 @@
 import AuthGuard from "@/components/auth/auth-guard";
 import ProductSelectionForm from "@/components/ProductSelectionForm";
 import Steps from "@/components/Steps";
-import config from "@/config";
+import { getAllBranches, type BranchesResponse } from "../_actions/ProductSelectionAction";
 
-const ProductSelectionPage = async () => {
-  const backendUrl = config.backend_url;
-
-  if (!backendUrl) {
-    throw new Error("BACKEND_URL is not configured");
-  }
-
-  const res = await fetch(`${backendUrl.replace(/\/$/, "")}/branch`, {
-    next: {
-      revalidate: 60 * 60 * 24,
-      tags: ["branches"],
-    },
-  });
-
-  if (res.status !== 200) {
-    throw new Error(`Failed to fetch branches. Status: ${res.status}`);
-  }
-
-  const result = await res.json();
+export default async function ProductSelectionPage() {
+  const result: BranchesResponse = await getAllBranches();
 
   return (
     <AuthGuard>
@@ -43,7 +26,7 @@ const ProductSelectionPage = async () => {
                 Select your account type based on simplified or regular plan.
               </p>
 
-              <ProductSelectionForm branch={result?.data} />
+              <ProductSelectionForm branch={result?.data || null} />
             </div>
           </div>
         </div>
@@ -51,5 +34,3 @@ const ProductSelectionPage = async () => {
     </AuthGuard>
   );
 };
-
-export default ProductSelectionPage;

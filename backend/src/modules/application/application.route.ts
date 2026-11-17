@@ -8,6 +8,7 @@ import {
   EnterOtpZodSchema,
   selectProductZodSchema,
   SubmitContactNumberZodSchema,
+  submitPersonalInfoZodSchema,
 } from "./application.validation";
 
 const router = Router();
@@ -59,6 +60,15 @@ router.post(
   auth(),
   validateRequest(addContactInfoZodSchema),
   applicationController.addContactInformation,
+);
+
+router.get("/getNidPersonalInformation", auth(), applicationController.getNidPersonalInformation);
+
+router.post(
+  "/submitPersonalInformation",
+  auth(),
+  validateRequest(submitPersonalInfoZodSchema),
+  applicationController.submitPersonalInformation,
 );
 
 export const applicationRoutes = router;

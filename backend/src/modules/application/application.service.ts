@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError";
-import type { BangladeshNidMockResponse, ContactInformation, NidUploadRequest, SelectProduct } from "./application.interface";
+import type { BangladeshNidMockResponse, ContactInformation, NidUploadRequest, PersonalInformationPayload, SelectProduct } from "./application.interface";
 import {
   BACK_SEARCH_ATTEMPTS,
   BACK_SIDE_ATTEMPTS,
@@ -328,6 +328,7 @@ async function uploadNidImages(
 
       fatherName: fields.fatherName ?? null,
       motherName: fields.motherName ?? null,
+
       photo: governmentResponse.photo,
 
       // presentHouse: governmentResponse.presentAddress?.house ?? null,
@@ -647,6 +648,134 @@ async function addContactInformation(applicationId: string, payload: ContactInfo
   return updatedApplication;
 }
 
+async function getNidPersonalInformation(applicationId: string) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const application = await prisma.application.findUnique({
+    where: { id: applicationId },
+  });
+
+  if (!application?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
+
+  if (!application?.nationalId || !application.photo) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete NID verification before submitting your selfie",
+    );
+  }
+
+  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete product selection before submitting your contact information",
+    );
+  }
+
+  if (!application.permanentAddress || !application.presentAddress) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact information submission before submitting your personal information",
+    );
+  }
+
+  return {
+    nidNameEn: application.nameEn,
+    nidDateOfBirth: application.dateOfBirth,
+    nidNumber: application.nationalId,
+    contactNumber: application.contactNumber
+  };
+}
+
+async function submitPersonalInformation(applicationId: string, payload: PersonalInformationPayload) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const {
+    nameBn,
+    fatherName,
+    motherName,
+    maritalStatus,
+    spouseName,
+    gender,
+    religion,
+    email,
+    profession,
+    professionType,
+    organizationName,
+    sourceOfFund,
+    monthlyIncome,
+    nationality,
+    residentialStatus,
+  } = payload;
+
+  const application = await prisma.application.findUnique({
+    where: { id: applicationId },
+  });
+
+  if (!application?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
+
+  if (!application?.nationalId || !application.photo) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete NID verification before submitting your selfie",
+    );
+  }
+
+  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete product selection before submitting your contact information",
+    );
+  }
+
+  if (!application.permanentAddress || !application.presentAddress) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact information submission before submitting your personal information",
+    );
+  }
+
+  const updatedApplication = await prisma.application.update({
+    where: { id: applicationId },
+    data: {
+      nameBn,
+      fatherName,
+      motherName,
+      maritalStatus,
+      spouseName,
+      gender,
+      religion,
+      email,
+      profession,
+      professionType,
+      organizationName,
+      sourceOfFund,
+      monthlyIncome,
+      nationality,
+      residentialStatus,
+    },
+  });
+
+  return updatedApplication;
+}
+
 export const applicationService = {
   SubmitContactNumber,
   VerifyContactNumber,
@@ -655,5 +784,7 @@ export const applicationService = {
   verifyFace,
   addProduct,
   getAddresses,
-  addContactInformation
+  addContactInformation,
+  getNidPersonalInformation,
+  submitPersonalInformation,
 };

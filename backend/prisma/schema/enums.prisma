@@ -50,3 +50,51 @@ enum BangladeshDivision {
     Rangpur
     Mymensingh
 }
+
+enum MaritalStatus {
+    SINGLE
+    MARRIED
+    DIVORCED
+}
+
+enum Religion {
+    ISLAM
+    HINDUISM
+    CHRISTIANITY
+    BUDDHISM
+    OTHERS
+}
+
+enum Profession {
+    JOB
+    BUSINESS
+}
+
+enum ProfessionType {
+    GOVERNMENT_EMPLOYEE
+    PRIVATE_EMPLOYEE
+    SELF_EMPLOYED
+    SOLE_PROPRIETOR
+    PARTNERSHIP
+    LIMITED_COMPANY
+    FREELANCER
+}
+
+enum Nationality {
+    BANGLADESHI
+    INDIAN
+    PAKISTANI
+    AMERICAN
+    BRITISH
+    CANADIAN
+    AUSTRALIAN
+    EUROPEAN
+    OTHER
+}
+
+enum ResidentialStatus {
+    RESIDENT
+    TEMPORARY
+    STUDENT_PERMIT
+    WORK_PERMIT
+}

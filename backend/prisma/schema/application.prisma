@@ -29,6 +29,19 @@ model application {
     ocrText               String?
     mockApiResponse       String?
 
+    maritalStatus     MaritalStatus?
+    spouseName        String?
+    gender            Gender?
+    religion          Religion?
+    email             String?
+    profession        Profession?
+    professionType    ProfessionType?
+    organizationName  String?
+    sourceOfFund      String?
+    monthlyIncome     Decimal?
+    nationality       Nationality?
+    residentialStatus ResidentialStatus?
+
     accountType     AccountType?
     transactionPlan TransactionPlan?
     ownershipType   OwnershipType?

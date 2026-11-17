@@ -6,7 +6,7 @@ import config from "@/config";
 
 const isMockProject = config.mock_project;
 
-const createAccountPage = () => {
+export default function createAccountPage() {
   return (
     <>
       <Suspense fallback={null}>
@@ -37,5 +37,3 @@ const createAccountPage = () => {
     </>
   );
 };
-
-export default createAccountPage;

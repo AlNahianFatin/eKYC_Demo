@@ -3,7 +3,7 @@ import { hasValidImageSignature } from "../../middlewares/nidUpload";
 import httpStatus from "http-status";
 import type { NextFunction, Request, Response } from "express";
 import { nidUploadBodyZodSchema } from "./application.validation";
-import type { ContactInformation, NidUploadRequest, SelectProduct } from "./application.interface";
+import type { ContactInformation, NidUploadRequest, PersonalInformationPayload, SelectProduct } from "./application.interface";
 import { AppError } from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
 
@@ -299,6 +299,49 @@ async function addContactInformation(req: Request, res: Response, next: NextFunc
   }
 }
 
+async function getNidPersonalInformation(req: Request, res: Response, next: NextFunction) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+
+    const result = await applicationService.getNidPersonalInformation(applicationId);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "User name (english) and date of birth retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function submitPersonalInformation(req: Request, res: Response, next: NextFunction) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+
+    const payload = req.body as PersonalInformationPayload;
+
+    if (!payload) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please fill up all the fields first to proceed",
+      );
+    }
+
+    const result = await applicationService.submitPersonalInformation(applicationId, payload);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Personal information submitted successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 // async function getNidRecord(req: Request, res: Response, next: NextFunction) {
 //   try {
 //     const parsed = nidRecordIdSchema.safeParse(req.params);
@@ -386,7 +429,9 @@ export const applicationController = {
   verifyFace,
   addProduct,
   getAddresses,
-  addContactInformation
+  addContactInformation,
+  getNidPersonalInformation,
+  submitPersonalInformation,
   // getNidRecord,
   // getNidImage,
 };

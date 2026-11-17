@@ -26,11 +26,7 @@ import { CustomButton } from "./CustomButton";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { useRouter } from "next/navigation";
 import { submitProductSelectionAction } from "@/app/_actions/ProductSelectionAction";
-
-interface Branch {
-    id: string;
-    name: string;
-}
+import type { Branch } from "@/types/Branch.type";
 
 interface ProductOption {
     text: string;
@@ -42,7 +38,7 @@ type AccountType = "CURRENT" | "SAVINGS";
 type TransactionPlan = "SIMPLIFIED" | "REGULAR";
 
 interface ProductSelectionFormProps {
-    branch: Branch[];
+    branch: Branch[] | null;
 }
 
 const CURRENT_PRODUCTS: ProductOption[] = [
@@ -127,7 +123,7 @@ const ProductSelectionForm = ({
     };
 
     const handleBranchChange = (branchId: string) => {
-        const branchItem = branch.find(
+        const branchItem = branch?.find(
             (item) => item.id === branchId
         );
 
@@ -182,16 +178,16 @@ const ProductSelectionForm = ({
         setLoading(true);
 
         try {
-            const formData = new FormData();
+            const payload = {
+                accountType,
+                transactionPlan,
+                ownershipType,
+                branchId: selectedBranch?.id as string,
+                currency: selectedCurrency,
+                product: selectedProduct
+            }
 
-            formData.append("accountType", accountType);
-            formData.append("transactionPlan", transactionPlan);
-            formData.append("ownershipType", ownershipType);
-            formData.append("branchId", selectedBranch?.id as string);
-            formData.append("currency", selectedCurrency);
-            formData.append("product", selectedProduct);
-
-            const result = await submitProductSelectionAction(formData);
+            const result = await submitProductSelectionAction(payload);
 
             if (!result.success) {
                 toast.error(result.message);

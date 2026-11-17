@@ -1,9 +1,16 @@
 import type {
   AccountType,
   BangladeshDivision,
+  Gender,
   MailingAddress,
+  MaritalStatus,
+  Nationality,
   OwnershipType,
   Product,
+  Profession,
+  ProfessionType,
+  Religion,
+  ResidentialStatus,
   TransactionPlan,
 } from "../../../generated/prisma/enums";
 
@@ -91,4 +98,22 @@ export interface ContactInformation {
   presentPostalCode: number;
 
   preferredMailingAddress: MailingAddress;
+}
+
+export interface PersonalInformationPayload {
+  nameBn: string;
+  fatherName: string;
+  motherName: string;
+  maritalStatus: MaritalStatus;
+  spouseName?: string;
+  gender: Gender;
+  religion: Religion;
+  email: string;
+  profession: Profession;
+  professionType: ProfessionType;
+  organizationName: string;
+  sourceOfFund: string;
+  monthlyIncome: string;
+  nationality: Nationality;
+  residentialStatus: ResidentialStatus;
 }

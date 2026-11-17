@@ -14,7 +14,7 @@ type NidAddressesResponse = {
   } | null;
 };
 
-const ContactInformationPage = async () => {
+export default async function ContactInformationPage () {
   const result: NidAddressesResponse = await getNidAddressesAction();
 
   return (
@@ -42,5 +42,3 @@ const ContactInformationPage = async () => {
     </AuthGuard>
   );
 };
-
-export default ContactInformationPage;

@@ -76,20 +76,6 @@ export const getNidAddressesAction = async (): Promise<NidAddressesResponse> => 
         );
     }
 
-    // const res = await fetch(`${BACKEND_URL}/application/get`, {
-    //     method: "POST",
-    //     headers: {
-    //         Cookie: `accessToken=${accessToken}`,
-    //         "Content-Type": "application/json",
-    //     },
-    //     body: JSON.stringify(payload),
-    //     cache: "no-store",
-    // });
-
-    // const result = (await res
-    //     .json()
-    //     .catch(() => null)) as ProductSelectionResponse;
-
     const res = await fetch(`${BACKEND_URL.replace(/\/$/, "")}/application/getAddresses`, {
         headers: {
             Cookie: `accessToken=${accessToken}`,

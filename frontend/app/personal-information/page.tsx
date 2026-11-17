@@ -1,21 +1,22 @@
 import AuthGuard from "@/components/auth/auth-guard";
-import ContactInformationForm from "@/components/ContactInformationForm";
 import Steps from "@/components/Steps";
-import { getNidAddressesAction } from "../_actions/ContactInformationAction";
+import { PersonalInformationForm } from "@/components/PersonalInformationForm";
+import { getNidPersonalInformationAction } from "../_actions/PersonalInformationAction";
 
-type NidAddressesResponse = {
+type NidResponse = {
   success: boolean;
   statusCode?: number;
   message: string;
   data: {
-    nidPermanentAddress: string,
-    nidPresentAddress: string,
-    nidCountry: string,
+    nidNameEn: string,
+    nidDateOfBirth: string,
+    nidNumber: string,
+    contactNumber: string,
   } | null;
 };
 
-const PersonalInformationPage = async () => {
-  const result: NidAddressesResponse = await getNidAddressesAction();
+export default async function PersonalInformationPage ()  {
+  const result: NidResponse = await getNidPersonalInformationAction();
 
   return (
     <AuthGuard>
@@ -33,8 +34,8 @@ const PersonalInformationPage = async () => {
             </div>
 
             <div className="my-5 mx-3">
-              <ContactInformationForm nidPermanentAddress={result.data?.nidPermanentAddress ?? ""}
-                nidPresentAddress={result.data?.nidPresentAddress ?? ""} />
+              <PersonalInformationForm nidNameEn={result.data?.nidNameEn ?? ""}
+                nidDateOfBirth={result.data?.nidDateOfBirth ?? ""} nidNumber={result.data?.nidNumber ?? ""} contactNumber={result.data?.contactNumber ?? ""} />
             </div>
           </div>
         </div>
@@ -42,5 +43,3 @@ const PersonalInformationPage = async () => {
     </AuthGuard>
   );
 };
-
-export default PersonalInformationPage;
