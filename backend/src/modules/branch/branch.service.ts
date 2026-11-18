@@ -15,6 +15,7 @@ const createBranch = async (payload: CreateBranchPayload) => {
       httpStatus.BAD_REQUEST,
       "Please enter all the necessary fields first!",
     );
+    concole.log("------------")
 
   const branch = await prisma.branch.create({
     data: { ...payload },
