@@ -68,6 +68,14 @@ model application {
 
     mailingAddress MailingAddress?
 
+    services                  Json?
+    debitCardName             String?
+    usaCitizen                Boolean?
+    beenInPublicFunctions     Boolean?
+    beenHighOfficial          Boolean?
+    relativeInPublicFunctions Boolean?
+    relativeHighOfficial      Boolean?
+
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 

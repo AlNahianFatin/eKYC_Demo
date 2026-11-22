@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError";
-import type { BangladeshNidMockResponse, ContactInformation, NidUploadRequest, PersonalInformationPayload, SelectProduct } from "./application.interface";
+import type { AccountInformationPayload, BangladeshNidMockResponse, ContactInformation, NidUploadRequest, PersonalInformationPayload, SelectProduct } from "./application.interface";
 import {
   BACK_SEARCH_ATTEMPTS,
   BACK_SIDE_ATTEMPTS,
@@ -22,6 +22,7 @@ import {
 import { jwtUtils } from "../../utils/jwt";
 import type { SignOptions } from "jsonwebtoken";
 import crypto from "node:crypto";
+// import { AccountInformationPayload } from "./application.validation";
 
 const OTP_LENGTH = 6
 
@@ -776,6 +777,79 @@ async function submitPersonalInformation(applicationId: string, payload: Persona
   return updatedApplication;
 }
 
+async function submitAccountInformation(applicationId: string, payload: AccountInformationPayload) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const {
+    services,
+    debitCardName,
+    usaCitizen,
+    beenInPublicFunctions,
+    beenHighOfficial,
+    relativeInPublicFunctions,
+    relativeHighOfficial
+  } = payload;
+
+  const application = await prisma.application.findUnique({
+    where: { id: applicationId },
+  });
+
+  if (!application?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
+
+  if (!application?.nationalId || !application.photo) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete NID verification before submitting your selfie",
+    );
+  }
+
+  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete product selection before submitting your contact information",
+    );
+  }
+
+  if (!application.permanentAddress || !application.presentAddress) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact information submission before submitting your personal information",
+    );
+  }
+  if
+    (!application.nameBn || !application.fatherName || !application.motherName) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete personal information submission before submitting your account information",
+    );
+  }
+
+  const updatedApplication = await prisma.application.update({
+    where: { id: applicationId },
+    data: {
+      services,
+      debitCardName,
+      usaCitizen,
+      beenInPublicFunctions,
+      beenHighOfficial,
+      relativeInPublicFunctions,
+      relativeHighOfficial
+    },
+  });
+  console.log(updatedApplication)
+
+  return updatedApplication;
+}
+
 export const applicationService = {
   SubmitContactNumber,
   VerifyContactNumber,
@@ -787,4 +861,5 @@ export const applicationService = {
   addContactInformation,
   getNidPersonalInformation,
   submitPersonalInformation,
+  submitAccountInformation,
 };

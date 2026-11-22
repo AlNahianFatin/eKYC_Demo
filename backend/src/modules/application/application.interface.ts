@@ -1,4 +1,5 @@
 import type {
+  AccountServices,
   AccountType,
   BangladeshDivision,
   Gender,
@@ -116,4 +117,14 @@ export interface PersonalInformationPayload {
   monthlyIncome: string;
   nationality: Nationality;
   residentialStatus: ResidentialStatus;
+}
+
+export interface AccountInformationPayload {
+  services: AccountServices[];
+  debitCardName?: string;
+  usaCitizen: boolean;
+  beenInPublicFunctions: boolean;
+  beenHighOfficial: boolean;
+  relativeInPublicFunctions: boolean;
+  relativeHighOfficial: boolean;
 }

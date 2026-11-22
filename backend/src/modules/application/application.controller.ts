@@ -3,7 +3,7 @@ import { hasValidImageSignature } from "../../middlewares/nidUpload";
 import httpStatus from "http-status";
 import type { NextFunction, Request, Response } from "express";
 import { nidUploadBodyZodSchema } from "./application.validation";
-import type { ContactInformation, NidUploadRequest, PersonalInformationPayload, SelectProduct } from "./application.interface";
+import type { AccountInformationPayload, ContactInformation, NidUploadRequest, PersonalInformationPayload, SelectProduct } from "./application.interface";
 import { AppError } from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
 
@@ -342,6 +342,32 @@ async function submitPersonalInformation(req: Request, res: Response, next: Next
   }
 }
 
+async function submitAccountInformation(req: Request, res: Response, next: NextFunction) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+
+    const payload = req.body as AccountInformationPayload;
+
+    if (!payload) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please fill up all the fields first to proceed",
+      );
+    }
+
+    const result = await applicationService.submitAccountInformation(applicationId, payload);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Account information submitted successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 // async function getNidRecord(req: Request, res: Response, next: NextFunction) {
 //   try {
 //     const parsed = nidRecordIdSchema.safeParse(req.params);
@@ -432,6 +458,7 @@ export const applicationController = {
   addContactInformation,
   getNidPersonalInformation,
   submitPersonalInformation,
+  submitAccountInformation,
   // getNidRecord,
   // getNidImage,
 };

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  AccountServices,
   AccountType,
   BangladeshDivision,
   MailingAddress,
@@ -116,7 +117,7 @@ export const submitPersonalInfoZodSchema = z
     nameBn: z
       .string()
       .trim()
-      .min(3, "Please enter your name in Bangla")
+      .min(3, "Please enter your name in Bengali")
       .max(100, "Name cannot exceed 100 characters"),
 
     fatherName: z
@@ -131,15 +132,18 @@ export const submitPersonalInfoZodSchema = z
       .min(3, "Please enter your mother's name")
       .max(100, "Mother's name cannot exceed 100 characters"),
 
-    maritalStatus: z.enum(
-      ["SINGLE", "MARRIED", "DIVORCED"],
-      { error: "Please select your marital status" }
-    ),
+    maritalStatus: z
+      .enum(
+        ["SINGLE", "MARRIED", "DIVORCED"],
+        { error: "Please select your marital status" }
+      ),
 
-    spouseName: z.string().trim().max(
-      100,
-      "Spouse name cannot exceed 100 characters"
-    ),
+    spouseName: z
+      .string("Please enter valid spouse name")
+      .trim()
+      .max(100, "Spouse name cannot exceed 100 characters")
+      .optional()
+      .default(""),
 
     gender: z.enum(
       ["MALE", "FEMALE"],
@@ -182,7 +186,6 @@ export const submitPersonalInfoZodSchema = z
     sourceOfFund: z
       .string()
       .trim()
-      .min(1, "Please enter your source of fund")
       .max(150, "Source of fund cannot exceed 150 characters"),
 
     monthlyIncome: z
@@ -259,6 +262,46 @@ export const submitPersonalInfoZodSchema = z
         code: "custom",
         path: ["professionType"],
         message: "Please select a valid profession type",
+      });
+    }
+  });
+
+export const submitAccountInfoZodSchema = z
+  .object({
+    services: z
+      .array(z.enum(AccountServices))
+      .min(1, "Please select at least one service"),
+
+    debitCardName: z
+      .string()
+      .trim()
+      .max(26, "Debit card name cannot exceed 26 characters"),
+
+    usaCitizen: z
+      .boolean("Please select your FATCA declaration")
+    ,
+
+    beenInPublicFunctions: z
+      .boolean("Please select your engagement in prominent public functions"),
+
+    beenHighOfficial: z
+      .boolean("Please select your engagement in international organization"),
+
+    relativeInPublicFunctions: z
+      .boolean("Please select your connection in prominent public functions"),
+
+    relativeHighOfficial: z
+      .boolean("Please select your connection in international organization"),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      data.services.length > 0 &&
+      !data.debitCardName
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["debitCardName"],
+        message: "Please enter your preferred name for the debit card",
       });
     }
   });

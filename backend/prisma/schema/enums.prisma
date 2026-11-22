@@ -98,3 +98,10 @@ enum ResidentialStatus {
     STUDENT_PERMIT
     WORK_PERMIT
 }
+
+enum AccountServices {
+    SMS_BANKING
+    DEBIT_CARD
+    CHEQUE_BOOK
+    E_STATEMENT
+}
