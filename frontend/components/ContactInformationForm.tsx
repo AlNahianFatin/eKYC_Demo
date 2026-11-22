@@ -34,6 +34,7 @@ import {
 } from "@/lib/bangladesh-location";
 import { submitContactInformationAction } from "@/app/_actions/ContactInformationAction";
 import { useRouter } from "next/navigation";
+import { ContactAddressPayload, MailingAddress } from "@/validations/contactInformationValidation";
 
 interface AddressState {
     area: string;
@@ -49,27 +50,27 @@ interface AddressErrors {
     postOffice: string;
 }
 
-type MailingAddress = "PERMANENT" | "PRESENT" | "";
+// type MailingAddress = "PERMANENT" | "PRESENT" | "";
 
-interface ContactAddressPayload {
-    permanentAddress: string;
-    permanentCountry: string;
-    permanentDivision: string;
-    permanentDistrict: string;
-    permanentSubDistrict: string;
-    permanentPostOffice: string;
-    permanentPostalCode: number;
+// interface ContactAddressPayload {
+//     permanentAddress: string;
+//     permanentCountry: string;
+//     permanentDivision: string;
+//     permanentDistrict: string;
+//     permanentSubDistrict: string;
+//     permanentPostOffice: string;
+//     permanentPostalCode: number;
 
-    presentAddress: string;
-    presentCountry: string;
-    presentDivision: string;
-    presentDistrict: string;
-    presentSubDistrict: string;
-    presentPostOffice: string;
-    presentPostalCode: number;
+//     presentAddress: string;
+//     presentCountry: string;
+//     presentDivision: string;
+//     presentDistrict: string;
+//     presentSubDistrict: string;
+//     presentPostOffice: string;
+//     presentPostalCode: number;
 
-    preferredMailingAddress: MailingAddress;
-}
+//     preferredMailingAddress: MailingAddress;
+// }
 
 interface ContactInformationFormProps {
     nidPermanentAddress?: string;

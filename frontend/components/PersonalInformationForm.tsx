@@ -295,7 +295,7 @@ function RowWiseComponent({
                     {secondLabel}
                 </FieldLabel>
 
-                <Input
+                {/* <Input
                     id={secondId}
                     placeholder={secondPlaceholder}
                     value={secondValue}
@@ -304,7 +304,36 @@ function RowWiseComponent({
                     onChange={(event) =>
                         secondOnChange?.(event.target.value)
                     }
-                />
+                /> */}
+
+                {
+                    secondId === "monthlyIncome" &&
+                    <Input
+                        type="number"
+                        id={secondId}
+                        placeholder={secondPlaceholder}
+                        value={secondValue}
+                        disabled={secondDisabled}
+                        aria-invalid={Boolean(secondError)}
+                        onChange={(event) =>
+                            secondOnChange?.(event.target.value)
+                        }
+                    />
+                }
+
+                {
+                    secondId !== "monthlyIncome" &&
+                    <Input
+                        id={secondId}
+                        placeholder={secondPlaceholder}
+                        value={secondValue}
+                        disabled={secondDisabled}
+                        aria-invalid={Boolean(secondError)}
+                        onChange={(event) =>
+                            secondOnChange?.(event.target.value)
+                        }
+                    />
+                }
 
                 {secondError && (
                     <FieldError>{secondError}</FieldError>

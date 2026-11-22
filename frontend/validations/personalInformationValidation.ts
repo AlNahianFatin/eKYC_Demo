@@ -6,7 +6,7 @@ export const SubmitPersonalInformationValidationSchema = z
         nameBn: z
             .string()
             .trim()
-            .min(3, "Please enter your name in Bangla")
+            .min(3, "Please enter your name in Bengali")
             .max(100, "Name cannot exceed 100 characters"),
 
         fatherName: z
@@ -21,15 +21,16 @@ export const SubmitPersonalInformationValidationSchema = z
             .min(3, "Please enter your mother's name")
             .max(100, "Mother's name cannot exceed 100 characters"),
 
-        maritalStatus: z.enum(
-            ["SINGLE", "MARRIED", "DIVORCED"],
-            { error: "Please select your marital status" }
-        ),
+        maritalStatus: z
+            .enum(
+                ["SINGLE", "MARRIED", "DIVORCED"],
+                { error: "Please select your marital status" }
+            ),
 
-        spouseName: z.string().trim().max(
-            100,
-            "Spouse name cannot exceed 100 characters"
-        ),
+        spouseName: z
+            .string()
+            .trim()
+            .max(100, "Spouse name cannot exceed 100 characters"),
 
         gender: z.enum(
             ["MALE", "FEMALE"],
@@ -72,7 +73,6 @@ export const SubmitPersonalInformationValidationSchema = z
         sourceOfFund: z
             .string()
             .trim()
-            .min(1, "Please enter your source of fund")
             .max(150, "Source of fund cannot exceed 150 characters"),
 
         monthlyIncome: z

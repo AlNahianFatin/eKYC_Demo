@@ -4,6 +4,7 @@ import config from "@/config";
 import { ClearCookies } from "@/service/clearCookies";
 import { isAccessTokenExist } from "@/service/refreshToken";
 import { verifyToken } from "@/utils/jwt";
+import type { ContactAddressPayload } from "@/validations/contactInformationValidation";
 import { redirect } from "next/navigation";
 
 type NidAddressesResponse = {
@@ -16,28 +17,6 @@ type NidAddressesResponse = {
         nidCountry: string,
     } | null;
 };
-
-export type MailingAddress = "PERMANENT" | "PRESENT" | "";
-
-export interface ContactAddressPayload {
-    permanentAddress: string;
-    permanentCountry: string;
-    permanentDivision: string;
-    permanentDistrict: string;
-    permanentSubDistrict: string;
-    permanentPostOffice: string;
-    permanentPostalCode: number;
-
-    presentAddress: string;
-    presentCountry: string;
-    presentDivision: string;
-    presentDistrict: string;
-    presentSubDistrict: string;
-    presentPostOffice: string;
-    presentPostalCode: number;
-
-    preferredMailingAddress: MailingAddress;
-}
 
 type ContactInformationResponse = {
     success: boolean;
@@ -126,7 +105,7 @@ export const submitContactInformationAction = async (
         );
     }
 
-    const res = await fetch(`${BACKEND_URL}/application/addContactInformation`, {
+    const res = await fetch(`${BACKEND_URL}/application/submitContactInformation`, {
         method: "POST",
         headers: {
             Cookie: `accessToken=${accessToken}`,
