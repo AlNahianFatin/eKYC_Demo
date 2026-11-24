@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import RedirectToast from "@/components/auth/redirect-toast";
-import MobileNumberForm from "@/components/MobileNumberForm";
+import MobileNumberForm from "@/components/forms/MobileNumberForm";
 import Steps from "@/components/Steps";
 import config from "@/config";
 

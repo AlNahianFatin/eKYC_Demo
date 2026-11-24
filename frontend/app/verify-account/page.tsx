@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import OTPForm from "@/components/OTPForm";
+import OTPForm from "@/components/forms/OTPForm";
 import Steps from "@/components/Steps";
 import { verifyToken } from "@/utils/jwt";
 import Loading from "../loading";

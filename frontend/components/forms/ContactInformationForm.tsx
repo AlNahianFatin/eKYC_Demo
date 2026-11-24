@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { CustomButton } from "./CustomButton";
+import { CustomButton } from "../CustomButton";
 import {
     COUNTRY,
     DIVISIONS,
@@ -34,7 +34,7 @@ import {
 } from "@/lib/bangladesh-location";
 import { submitContactInformationAction } from "@/app/_actions/ContactInformationAction";
 import { useRouter } from "next/navigation";
-import { ContactAddressPayload, MailingAddress } from "@/validations/contactInformationValidation";
+import type { ContactAddressPayload, MailingAddress } from "@/types/ContactInformation.type";
 
 interface AddressState {
     area: string;
@@ -49,28 +49,6 @@ interface AddressErrors {
     district: string;
     postOffice: string;
 }
-
-// type MailingAddress = "PERMANENT" | "PRESENT" | "";
-
-// interface ContactAddressPayload {
-//     permanentAddress: string;
-//     permanentCountry: string;
-//     permanentDivision: string;
-//     permanentDistrict: string;
-//     permanentSubDistrict: string;
-//     permanentPostOffice: string;
-//     permanentPostalCode: number;
-
-//     presentAddress: string;
-//     presentCountry: string;
-//     presentDivision: string;
-//     presentDistrict: string;
-//     presentSubDistrict: string;
-//     presentPostOffice: string;
-//     presentPostalCode: number;
-
-//     preferredMailingAddress: MailingAddress;
-// }
 
 interface ContactInformationFormProps {
     nidPermanentAddress?: string;

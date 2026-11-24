@@ -7,6 +7,7 @@ import type { JwtPayload } from "jsonwebtoken";
 import { prisma } from "../lib/prisma";
 import { AppError } from "../utils/AppError";
 import httpStatus from "http-status";
+import type { Gender } from "../../generated/prisma/enums";
 
 declare global {
   namespace Express {
@@ -14,6 +15,7 @@ declare global {
       user?: {
         applicationId: string;
         contactNumber: string;
+        gender: Gender;
       };
     }
   }
@@ -45,12 +47,13 @@ export const auth = () => {
     if (!verifiedToken.success)
       throw new AppError(httpStatus.BAD_REQUEST, verifiedToken.error);
 
-    const { applicationId, contactNumber } = verifiedToken.data as JwtPayload;
+    const { applicationId, contactNumber, gender } = verifiedToken.data as JwtPayload;
 
     const user = await prisma.application.findUnique({
       where: {
         id: applicationId,
         contactNumber,
+        gender
       },
     });
 
@@ -63,6 +66,7 @@ export const auth = () => {
     req.user = {
       applicationId,
       contactNumber,
+      gender,
     };
 
     next();

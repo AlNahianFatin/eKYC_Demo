@@ -774,7 +774,25 @@ async function submitPersonalInformation(applicationId: string, payload: Persona
     },
   });
 
-  return updatedApplication;
+  const jwtPayload = {
+    applicationId: application.id,
+    contactNumber: application.contactNumber,
+    gender: payload.gender,
+  };
+
+  const accessToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_access_secret as string,
+    config.jwt_access_expires_in as SignOptions,
+  );
+
+  const refreshToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_refresh_secret as string,
+    config.jwt_refresh_expires_in as SignOptions,
+  );
+
+  return { accessToken, refreshToken, ...updatedApplication };
 }
 
 async function submitAccountInformation(applicationId: string, payload: AccountInformationPayload) {
@@ -845,7 +863,6 @@ async function submitAccountInformation(applicationId: string, payload: AccountI
       relativeHighOfficial
     },
   });
-  console.log(updatedApplication)
 
   return updatedApplication;
 }

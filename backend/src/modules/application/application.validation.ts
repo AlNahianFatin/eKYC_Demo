@@ -275,7 +275,8 @@ export const submitAccountInfoZodSchema = z
     debitCardName: z
       .string()
       .trim()
-      .max(26, "Debit card name cannot exceed 26 characters"),
+      .max(26, "Debit card name cannot exceed 26 characters")
+      .optional(),
 
     usaCitizen: z
       .boolean("Please select your FATCA declaration")

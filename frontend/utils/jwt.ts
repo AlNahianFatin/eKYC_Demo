@@ -1,9 +1,11 @@
 import config from "@/config";
+import { Gender } from "@/types/PersonalInformation.type";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 
 export interface AccessTokenPayload extends JwtPayload {
   applicationId: string;
   contactNumber: string;
+  gender?: Gender
 }
 
 type TokenResult =

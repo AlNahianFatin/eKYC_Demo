@@ -1,5 +1,5 @@
 import AuthGuard from "@/components/auth/auth-guard";
-import ContactInformationForm from "@/components/ContactInformationForm";
+import ContactInformationForm from "@/components/forms/ContactInformationForm";
 import Steps from "@/components/Steps";
 import { getNidAddressesAction } from "../_actions/ContactInformationAction";
 

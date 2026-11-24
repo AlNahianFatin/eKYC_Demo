@@ -6,6 +6,7 @@ import { nidUploadBodyZodSchema } from "./application.validation";
 import type { AccountInformationPayload, ContactInformation, NidUploadRequest, PersonalInformationPayload, SelectProduct } from "./application.interface";
 import { AppError } from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
+import config from "../../config";
 
 async function SubmitContactNumber(
   req: Request,
@@ -25,15 +26,15 @@ async function SubmitContactNumber(
 
     res.cookie("accessToken", result.accessToken, {
       httpOnly: true,
-      secure: false,
-      sameSite: "none",
+      secure: config.node_env !== "DEVELOPMENT",
+      sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
       maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
     });
 
     res.cookie("refreshToken", result.refreshToken, {
       httpOnly: true,
-      secure: false,
-      sameSite: "none",
+      secure: config.node_env !== "DEVELOPMENT",
+      sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
       maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
     });
 
@@ -330,6 +331,23 @@ async function submitPersonalInformation(req: Request, res: Response, next: Next
     }
 
     const result = await applicationService.submitPersonalInformation(applicationId, payload);
+
+    res.clearCookie("accessToken");
+    res.clearCookie("refreshToken");
+
+    res.cookie("accessToken", result.accessToken, {
+      httpOnly: true,
+      secure: config.node_env !== "DEVELOPMENT",
+      sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+      maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
+    });
+
+    res.cookie("refreshToken", result.refreshToken, {
+      httpOnly: true,
+      secure: config.node_env !== "DEVELOPMENT",
+      sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+    });
 
     sendResponse(res, {
       success: true,

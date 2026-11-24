@@ -103,7 +103,7 @@ export const verifyContactNumberAction = async (
   const tokenResult = verifyToken(accessToken);
 
   if (!tokenResult.success) {
-    console.error("NID upload authentication failed:", tokenResult.error);
+    console.error("Authentication failed:", tokenResult.error);
 
     await ClearCookies();
 
@@ -146,7 +146,7 @@ export const resendOtpAction = async (): Promise<ResendOtpResponse> => {
   const tokenResult = verifyToken(accessToken);
 
   if (!tokenResult.success) {
-    console.error("NID upload authentication failed:", tokenResult.error);
+    console.error("Authentication failed:", tokenResult.error);
 
     await ClearCookies();
 

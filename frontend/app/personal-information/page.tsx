@@ -1,6 +1,6 @@
 import AuthGuard from "@/components/auth/auth-guard";
 import Steps from "@/components/Steps";
-import { PersonalInformationForm } from "@/components/PersonalInformationForm";
+import { PersonalInformationForm } from "@/components/forms/PersonalInformationForm";
 import { getNidPersonalInformationAction } from "../_actions/PersonalInformationAction";
 
 type NidResponse = {

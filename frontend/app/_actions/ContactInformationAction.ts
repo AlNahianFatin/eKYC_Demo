@@ -3,8 +3,8 @@
 import config from "@/config";
 import { ClearCookies } from "@/service/clearCookies";
 import { isAccessTokenExist } from "@/service/refreshToken";
+import type { ContactAddressPayload } from "@/types/ContactInformation.type";
 import { verifyToken } from "@/utils/jwt";
-import type { ContactAddressPayload } from "@/validations/contactInformationValidation";
 import { redirect } from "next/navigation";
 
 type NidAddressesResponse = {

@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/field";
 import { toast } from "sonner";
 import { type AccountInformationErrors, type AccountInformationFormValues, accountInformationSchema } from "@/validations/accountInformationValidation";
-import { CustomButton } from "./CustomButton";
+import { CustomButton } from "../CustomButton";
 import { Services, type AccountInformationPayload } from "@/types/AccountInformation.type";
 import { submitAccountInformationAction } from "@/app/_actions/AccountInformationAction";
 import { useRouter } from "next/navigation";
@@ -53,20 +53,15 @@ const AccountInformationForm = () => {
             services: checked
                 ? [...prev.services, service]
                 : prev.services.filter((item) => item !== service),
-            ...(service === "DEBIT_CARD" && !checked
-                ? { debitCardName: "" }
-                : {}),
+            // ...(service === "DEBIT_CARD" && !checked
+            //     ? { debitCardName: "" }
+            //     : {}),
         }));
 
         setErrors((prev) => ({
             ...prev,
             services: undefined,
             debitCardName: "",
-            // usaCitizen: false,
-            // beenInPublicFunctions: false,
-            // beenHighOfficial: false,
-            // relativeInPublicFunctions: false,
-            // relativeHighOfficial: false,
         }));
     };
 
@@ -93,9 +88,9 @@ const AccountInformationForm = () => {
         setErrors({});
         const payload: AccountInformationPayload = {
             services: result.data.services,
-            ...(result.data.services.includes(Services.DEBIT_CARD) && {
+            // ...(result.data.services.includes(Services.DEBIT_CARD) && {
                 debitCardName: result.data.debitCardName,
-            }),
+            // }),
             usaCitizen: result.data.usaCitizen,
             beenInPublicFunctions: result.data.beenInPublicFunctions,
             beenHighOfficial: result.data.beenHighOfficial,

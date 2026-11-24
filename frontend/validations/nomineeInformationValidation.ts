@@ -1,0 +1,90 @@
+
+import { z } from "zod";
+import { Documents, Relations } from "@/types/NomineeInformation.type";
+
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_IMAGE_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+];
+
+const imageSchema = z
+    .instanceof(File, { error: "Please upload an image" })
+    .refine(
+        (file) => ALLOWED_IMAGE_TYPES.includes(file.type),
+        "Please select a JPG, JPEG, PNG, or WebP image"
+    )
+    .refine(
+        (file) => file.size <= MAX_FILE_SIZE,
+        "Image size must not exceed 5 MB"
+    );
+
+export const nomineeInformationSchema = z
+    .object({
+        name: z
+            .string("Please enter nominee's valid name")
+            .trim()
+            .min(5, "Nominee's name is required")
+            .max(255, "Nominee's name cannot be greater than 255 characters"),
+
+        dateOfBirth: z
+            .string("Please select valid date of birth")
+            .trim(),
+
+        relation: z
+            .enum(Relations, "Please select a valid relation with the nominee"),
+
+        documentType: z
+            .enum(Documents, "Please select a valid document type"),
+
+        nidNumber: z
+            .string()
+            .length(10, "Please enter the valid 10-digit NID number")
+            .refine((val) => val === "" || /\d{10}$/.test(val), {
+                message: "Please enter the valid 10-digit NID number",
+            }),
+
+        nomineeImage: imageSchema,
+        frontImage: imageSchema,
+        backImage: imageSchema,
+
+        area: z
+            .string("Please enter valid area")
+            .trim()
+            .min(3, "Area cannot be within just 3 characters")
+            .max(255, "Area cannot be greater than 255 characters"),
+
+        division: z
+            .string("Please select nominee's division")
+            .min(1, "Please select nominee's division"),
+
+        district: z
+            .string("Please select nominee's district")
+            .min(1, "Please select nominee's district"),
+
+        postOffice: z
+            .string("Please select nominee's post office")
+            .min(1, "Please select nominee's post office"),
+    })
+// .superRefine((data, ctx) => {
+//     if (
+//         data.services.length > 0 &&
+//         !data.debitCardName
+//     ) {
+//         ctx.addIssue({
+//             code: "custom",
+//             path: ["debitCardName"],
+//             message: "Please enter your preferred name for the debit card",
+//         });
+//     }
+// });
+
+export type NomineeInformationFormValues = z.infer<
+    typeof nomineeInformationSchema
+>;
+
+export type NomineeInformationErrors = Partial<
+    Record<keyof NomineeInformationFormValues, string>
+>;

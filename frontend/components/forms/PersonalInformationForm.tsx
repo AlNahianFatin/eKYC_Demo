@@ -17,7 +17,7 @@ import {
     RadioGroup,
     RadioGroupItem,
 } from "@/components/ui/radio-group";
-import { CustomButton } from "./CustomButton";
+import { CustomButton } from "../CustomButton";
 import {
     type PersonalInformationFormValues,
     type PersonalInformationErrors,
@@ -25,8 +25,8 @@ import {
 } from "@/validations/personalInformationValidation"
 import { type Gender, MaritalStatus, type Nationality, type Profession, type ProfessionType, type Religion, type ResidentialStatus, type SubmitPersonalInformationPayload } from "@/types/PersonalInformation.type";
 import { submitPersonalInformationAction } from "@/app/_actions/PersonalInformationAction";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "./ui/dropdown-menu";
-import { Button } from "./ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { Button } from "../ui/button";
 import { FaChevronDown } from "react-icons/fa";
 
 type FormValues = {

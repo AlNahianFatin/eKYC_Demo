@@ -1,14 +1,12 @@
 import AuthGuard from "@/components/auth/auth-guard";
-import ContactInformationForm from "@/components/ContactInformationForm";
+import NomineeInformationForm from "@/components/forms/NomineeInformationForm";
 import Steps from "@/components/Steps";
 
 export default async function ContactInformationPage() {
-  // const result: NidAddressesResponse = await getNidAddressesAction();
-
   return (
     <AuthGuard>
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto flex flex-col items-center">
+        <div className="max-w-5xl mx-auto flex flex-col items-center">
           <Steps stepNumber={9} />
 
           <div className="w-full rounded-3xl shadow-xl border border-gray-100 overflow-hidden transition-all duration-300 hover:shadow-2xl">
@@ -21,8 +19,7 @@ export default async function ContactInformationPage() {
             </div>
 
             <div className="my-5 mx-3">
-              {/* <ContactInformationForm nidPermanentAddress={result.data?.nidPermanentAddress ?? ""}
-                nidPresentAddress={result.data?.nidPresentAddress ?? ""} /> */}
+              <NomineeInformationForm />
             </div>
           </div>
         </div>

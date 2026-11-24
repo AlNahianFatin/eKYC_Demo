@@ -1,4 +1,4 @@
-import AccountInformationForm from "@/components/AccountInformationForm";
+import AccountInformationForm from "@/components/forms/AccountInformationForm";
 import AuthGuard from "@/components/auth/auth-guard";
 import Steps from "@/components/Steps";
 

@@ -1,5 +1,5 @@
 import AuthGuard from "@/components/auth/auth-guard";
-import NidForm from "@/components/NidForm";
+import NidForm from "@/components/forms/NidForm";
 import Steps from "@/components/Steps";
 
 export default async function UploadNidPage() {

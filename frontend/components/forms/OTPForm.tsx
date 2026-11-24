@@ -1,8 +1,8 @@
 "use client";
 
 import type React from "react";
-import { CustomButton } from "./CustomButton";
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "./ui/input-otp";
+import { CustomButton } from "../CustomButton";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "../ui/input-otp";
 import { REGEXP_ONLY_DIGITS } from "input-otp"
 import { toast } from "sonner";
 import { useEffect, useState } from "react";

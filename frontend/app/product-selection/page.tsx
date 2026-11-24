@@ -1,5 +1,5 @@
 import AuthGuard from "@/components/auth/auth-guard";
-import ProductSelectionForm from "@/components/ProductSelectionForm";
+import ProductSelectionForm from "@/components/forms/ProductSelectionForm";
 import Steps from "@/components/Steps";
 import { getAllBranches, type BranchesResponse } from "../_actions/ProductSelectionAction";
 
