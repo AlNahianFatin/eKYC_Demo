@@ -1,0 +1,32 @@
+model nominee {
+    id Int @id @default(autoincrement())
+
+    name         String
+    dateOfBirth  String
+    relation     NomineeRelations
+    documentType NomineeDocuments
+    nidNumber    String
+
+    nomineeImage          String
+    nomineeImagePublicId  String
+    frontNidImage         String
+    frontNidImagePublicId String
+    backNidImage          String
+    backNidImagePublicId  String
+
+    area       String
+    country    String
+    division   String
+    district   String
+    postOffice String
+    postalCode String
+
+    applicationId String      @unique
+    application   application @relation(fields: [applicationId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    @@index([applicationId])
+    @@index([createdAt])
+}

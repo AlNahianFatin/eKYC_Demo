@@ -2,8 +2,8 @@ import { applicationService } from "./application.service";
 import { hasValidImageSignature } from "../../middlewares/nidUpload";
 import httpStatus from "http-status";
 import type { NextFunction, Request, Response } from "express";
-import { nidUploadBodyZodSchema } from "./application.validation";
-import type { AccountInformationPayload, ContactInformation, NidUploadRequest, PersonalInformationPayload, SelectProduct } from "./application.interface";
+import { nidUploadBodyZodSchema, submitNomineeInfoZodSchema } from "./application.validation";
+import type { AccountInformationPayload, ContactInformation, NidUploadRequest, NomineeInformationPayload, PersonalInformationPayload, SelectProduct } from "./application.interface";
 import { AppError } from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
 import config from "../../config";
@@ -386,6 +386,57 @@ async function submitAccountInformation(req: Request, res: Response, next: NextF
   }
 }
 
+async function submitNomineeInformation(req: Request, res: Response, next: NextFunction) {
+  try {
+    const applicationId = req.user?.applicationId as string; console.log("---------req: ", req.files)
+
+    const files = req.files as {
+      [fieldname: string]: Express.Multer.File[];
+    };
+
+    const nomineeImage = files?.nomineeImage?.[0] ?? null;
+    const frontImage = files?.frontImage?.[0] ?? null;
+    const backImage = files?.backImage?.[0] ?? null;
+
+    const validationData = {
+      nomineeImage,
+      frontImage,
+      backImage,
+      ...req.body
+    };
+
+    const zodValidationResult = submitNomineeInfoZodSchema.safeParse(validationData);
+
+    if (!zodValidationResult.success) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        zodValidationResult.error.issues[0]?.message ?? "Invalid nominee information",
+      );
+    }
+
+    const payload = zodValidationResult.data;
+
+    if (!payload) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please fill up all the fields first to proceed",
+      );
+    }
+
+    const result = await applicationService.submitNomineeInformation(applicationId, nomineeImage, frontImage, backImage, payload);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Nominee information submitted successfully",
+      data: result,
+    });
+  }
+  catch (error) {
+    next(error);
+  }
+}
+
 // async function getNidRecord(req: Request, res: Response, next: NextFunction) {
 //   try {
 //     const parsed = nidRecordIdSchema.safeParse(req.params);
@@ -477,6 +528,7 @@ export const applicationController = {
   getNidPersonalInformation,
   submitPersonalInformation,
   submitAccountInformation,
+  submitNomineeInformation,
   // getNidRecord,
   // getNidImage,
 };

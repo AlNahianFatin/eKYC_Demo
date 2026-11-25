@@ -4,6 +4,8 @@ import {
   AccountType,
   BangladeshDivision,
   MailingAddress,
+  NomineeDocuments,
+  NomineeRelations,
   OwnershipType,
   Product,
   TransactionPlan,
@@ -306,3 +308,133 @@ export const submitAccountInfoZodSchema = z
       });
     }
   });
+
+
+export const MAX_FILE_SIZE = 5;
+
+export const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE * 1024 * 1024;
+
+export const MAX_ADDITIONAL_FILES = 5;
+
+export const MAX_BIO_LENGTH = 1000;
+
+export const ACCEPTED_FILE_TYPES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "image/png",
+  "image/jpg",
+  "image/jpeg",
+];
+
+export function isAcceptedFileSize(fileSize: number) {
+  return fileSize <= MAX_FILE_SIZE_BYTES;
+}
+
+export function isAcceptedFileType(fileType: string) {
+  return ACCEPTED_FILE_TYPES.includes(fileType);
+}
+
+export const getCustomFileSchema = <T>(message: string) =>
+  z.custom<T>(
+    (value) =>
+      value === null ||
+      value === undefined ||
+      (typeof value === "object" &&
+        value !== null &&
+        "size" in value &&
+        "mimetype" in value &&
+        isAcceptedFileSize(Number(value.size)) &&
+        isAcceptedFileType(String(value.mimetype))),
+    {
+      message,
+    },
+  );
+
+export const submitNomineeInfoZodSchema = z
+  .object({
+    name: z
+      .string("Please enter nominee's valid name")
+      .trim()
+      .min(5, "Nominee's name is required")
+      .max(255, "Nominee's name cannot be greater than 255 characters"),
+
+    dateOfBirth: z
+      .string("Please select valid date of birth")
+      .min(1, "Please select the date of birth")
+      .trim(),
+
+    relation: z
+      .enum(NomineeRelations, "Please select a valid relation with the nominee"),
+
+    documentType: z
+      .enum(NomineeDocuments, "Please select a valid document type"),
+
+    nidNumber: z
+      .string()
+      .length(10, "Please enter the valid 10-digit NID number")
+      .refine((val) => val === "" || /\d{10}$/.test(val), {
+        message: "Please enter the valid 10-digit NID number",
+      }),
+
+    nomineeImage: getCustomFileSchema<File | null>(
+      `Nominee image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
+    )
+      .refine((value) => typeof value === "object" &&
+        value !== null &&
+        "mimetype" in value, {
+        message: "Nominee image is required",
+      }),
+
+    frontImage: getCustomFileSchema<File | null>(
+      `Nominee document front image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
+    )
+      .refine((value) => typeof value === "object" &&
+        value !== null &&
+        "mimetype" in value, {
+        message: "Nominee document front image is required",
+      }),
+
+    backImage: getCustomFileSchema<File | null>(
+      `Nominee document back image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
+    )
+      .refine((value) => typeof value === "object" &&
+        value !== null &&
+        "mimetype" in value, {
+        message: "Nominee document back image is required",
+      }),
+
+    area: z
+      .string("Please enter valid area")
+      .trim()
+      .min(3, "Area cannot be within just 3 characters")
+      .max(255, "Area cannot be greater than 255 characters"),
+
+    country: z
+      .string("Please select a valid country")
+      .min(1, "Please select nominee's country"),
+
+    division: z
+      .string("Please select a valid division")
+      .min(1, "Please select nominee's division"),
+
+    district: z
+      .string("Please select a valid district")
+      .min(1, "Please select nominee's district"),
+
+    postOffice: z
+      .string("Please select a valid post office")
+      .min(1, "Please select nominee's post office"),
+
+    postalCode: z
+      .string("Please select a valid post office")
+      .min(1, "Please select nominee's post office"),
+  })
+
+// export type NomineeInformationFormValues = z.infer<
+//   typeof submitNomineeInfoZodSchema
+// >;
+
+// export type NomineeInformationErrors = Partial<
+//   Record<keyof NomineeInformationFormValues, string>
+// >;

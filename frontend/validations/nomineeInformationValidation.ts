@@ -31,6 +31,7 @@ export const nomineeInformationSchema = z
 
         dateOfBirth: z
             .string("Please select valid date of birth")
+            .min(1, "Please select the date of birth")
             .trim(),
 
         relation: z
@@ -41,10 +42,8 @@ export const nomineeInformationSchema = z
 
         nidNumber: z
             .string()
-            .length(10, "Please enter the valid 10-digit NID number")
-            .refine((val) => val === "" || /\d{10}$/.test(val), {
-                message: "Please enter the valid 10-digit NID number",
-            }),
+            .trim()
+            .length(10, "Please enter the 10-digit NID number"),
 
         nomineeImage: imageSchema,
         frontImage: imageSchema,
@@ -56,30 +55,46 @@ export const nomineeInformationSchema = z
             .min(3, "Area cannot be within just 3 characters")
             .max(255, "Area cannot be greater than 255 characters"),
 
+        country: z
+            .string("Please select a valid country")
+            .min(1, "Please select nominee's country"),
+
         division: z
-            .string("Please select nominee's division")
+            .string("Please select a valid division")
             .min(1, "Please select nominee's division"),
 
         district: z
-            .string("Please select nominee's district")
+            .string("Please select a valid district")
             .min(1, "Please select nominee's district"),
 
         postOffice: z
-            .string("Please select nominee's post office")
+            .string("Please select a valid post office")
+            .min(1, "Please select nominee's post office"),
+
+        postalCode: z
+            .string("Please select a valid post office")
             .min(1, "Please select nominee's post office"),
     })
-// .superRefine((data, ctx) => {
-//     if (
-//         data.services.length > 0 &&
-//         !data.debitCardName
-//     ) {
-//         ctx.addIssue({
-//             code: "custom",
-//             path: ["debitCardName"],
-//             message: "Please enter your preferred name for the debit card",
-//         });
-//     }
-// });
+    .superRefine((data, ctx) => {
+        if (data.documentType === Documents.NID) {
+            if (!/^\d{10}$/.test(data.nidNumber)) {
+                ctx.addIssue({
+                    code: "custom",
+                    path: ["nidNumber"],
+                    message: "Please enter a valid 10-digit NID number",
+                });
+            }
+        } else if (!data.nidNumber.trim()) {
+            ctx.addIssue({
+                code: "custom",
+                path: ["nidNumber"],
+                message: `Please enter your ${data.documentType === Documents.PASSPORT
+                        ? "passport"
+                        : "driving license"
+                    } number`,
+            });
+        }
+    });
 
 export type NomineeInformationFormValues = z.infer<
     typeof nomineeInformationSchema

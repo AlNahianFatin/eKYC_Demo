@@ -497,9 +497,7 @@ export function PersonalInformationForm({
                     : "Something went wrong. Please try again later.";
 
             toast.error(message);
-        } finally {
-            setLoading(false);
-        }
+        } 
     };
 
     return (

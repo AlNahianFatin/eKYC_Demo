@@ -2,7 +2,7 @@ import AuthGuard from "@/components/auth/auth-guard";
 import NomineeInformationForm from "@/components/forms/NomineeInformationForm";
 import Steps from "@/components/Steps";
 
-export default async function ContactInformationPage() {
+export default async function NomineeInformationPage() {
   return (
     <AuthGuard>
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">

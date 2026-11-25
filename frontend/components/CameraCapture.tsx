@@ -94,10 +94,6 @@ export default function CameraCapture({
                                 : "Unable to start this camera. Try switching cameras or use Browse files.",
                     );
                 }
-            } finally {
-                if (!cancelled) {
-                    setStarting(false);
-                }
             }
         };
 

@@ -18,7 +18,7 @@ interface OTPFormProps {
 
 const RESEND_COOLDOWN_TIME = 3 * 60;
 
-const OTPForm = ({ contactNumber, isMockProject = false }: OTPFormProps) => {
+const OtpForm = ({ contactNumber, isMockProject = false }: OTPFormProps) => {
   const router = useRouter();
 
   const [timeLeft, setTimeLeft] = useState(RESEND_COOLDOWN_TIME);
@@ -252,4 +252,4 @@ const OTPForm = ({ contactNumber, isMockProject = false }: OTPFormProps) => {
   );
 };
 
-export default OTPForm;
+export default OtpForm;

@@ -3,171 +3,157 @@
 import config, { NodeEnvTypes } from "@/config";
 import { ClearCookies } from "@/service/clearCookies";
 import { isAccessTokenExist } from "@/service/refreshToken";
+import { NomineeInformationPayload } from "@/types/NomineeInformation.type";
 import { verifyToken } from "@/utils/jwt";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-type SubmitContactNumberResponse = {
+type SubmitNomineeInformationResponse = {
   success: boolean;
   statusCode?: number;
   message: string;
-  data: {
-    accessToken: string;
-    refreshToken: string;
-    otp: string
-  } | null;
-};
-
-type VerifyContactNumberResponse = {
-  success: boolean;
-  statusCode?: number;
-  message: string;
-};
-
-type ResendOtpResponse = {
-  success: boolean;
-  statusCode?: number;
-  message: string;
-  data: {
-    otp: string
-  } | null;
+  // biome-ignore lint/suspicious/noExplicitAny: <afc>
+  data: any;
 };
 
 const BACKEND_URL = (
   config.backend_url ?? "http://localhost:5000/api/v1"
 ).replace(/\/$/, "");
 
-export const submitContactNumberAction = async (
-  contactNumber: string,
-  // formData: FormData,
-): Promise<SubmitContactNumberResponse> => {
-  if (!contactNumber) {
-    throw new Error("A valid contact number is required");
+export const submitNomineeInformationAction = async (
+  // contactNumber: string,
+  payload: FormData,
+): Promise<SubmitNomineeInformationResponse> => {
+  if (!payload) {
+    throw new Error("Please fill up all the required fields first!");
+  }
+  const accessToken = await isAccessTokenExist();
+
+  if (!accessToken || typeof accessToken !== "string") {
+    await ClearCookies();
+
+    redirect(
+      "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
+    );
   }
 
-  const res = await fetch(`${BACKEND_URL}/application/submitContactNumber`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      contactNumber: contactNumber.trim(),
-    }),
-    cache: "no-store",
-  });
+  const tokenResult = verifyToken(accessToken);
 
-  const result = (await res.json().catch(() => null)) as SubmitContactNumberResponse;
+  if (!tokenResult.success) {
+    console.error("NID upload authentication failed:", tokenResult.error);
+
+    await ClearCookies();
+
+    redirect(
+      "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
+    );
+  }
+
+  const res = await fetch(`${BACKEND_URL}/application/submitNomineeInformation`,
+    {
+      method: "POST",
+      headers: {
+        Cookie: `accessToken=${accessToken}`,
+        // "Content-Type": "application/json",
+      },
+      body: payload,
+      cache: "no-store",
+    }
+  );
+
+  const result = (await res.json().catch(() => null)) as SubmitNomineeInformationResponse;
 
   if (!res.ok || !result.success || !result.data)
-    throw new Error(result?.message || "Failed to add contact number");
-
-  // const cookieStore = await cookies();
-
-  // const cookieOptions = {
-  //   httpOnly: true,
-  //   secure: config.node_env === NodeEnvTypes.PRODUCTION,
-  //   sameSite: "lax" as const,
-  //   path: "/",
-  // };
-
-  // cookieStore.set("accessToken", result.data.accessToken, {
-  //   ...cookieOptions,
-  //   maxAge: 60 * 60 * 24,
-  // });
-
-  // cookieStore.set("refreshToken", result.data.refreshToken, {
-  //   ...cookieOptions,
-  //   maxAge: 60 * 60 * 24 * 7,
-  // });
+    throw new Error(result?.message || "Failed to submit nominee information");
 
   return result;
 };
 
-export const verifyContactNumberAction = async (
-  otp: string,
-  // formData: FormData,
-): Promise<VerifyContactNumberResponse> => {
-  if (!otp)
-    throw new Error("A valid otp is required");
+// export const verifyContactNumberAction = async (
+//   otp: string,
+//   // formData: FormData,
+// ): Promise<VerifyContactNumberResponse> => {
+//   if (!otp)
+//     throw new Error("A valid otp is required");
 
-  const accessToken = await isAccessTokenExist();
+//   const accessToken = await isAccessTokenExist();
 
-  if (!accessToken || typeof accessToken !== "string") {
-    await ClearCookies();
+//   if (!accessToken || typeof accessToken !== "string") {
+//     await ClearCookies();
 
-    redirect(
-      "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
-    );
-  }
+//     redirect(
+//       "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
+//     );
+//   }
 
-  const tokenResult = verifyToken(accessToken);
+//   const tokenResult = verifyToken(accessToken);
 
-  if (!tokenResult.success) {
-    console.error("Authentication failed:", tokenResult.error);
+//   if (!tokenResult.success) {
+//     console.error("Authentication failed:", tokenResult.error);
 
-    await ClearCookies();
+//     await ClearCookies();
 
-    redirect(
-      "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
-    );
-  }
+//     redirect(
+//       "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
+//     );
+//   }
 
-  const res = await fetch(`${BACKEND_URL}/application/verifyContactNumber`, {
-    method: "POST",
-    headers: {
-      Cookie: `accessToken=${accessToken}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      otp: otp.trim(),
-    }),
-    cache: "no-store",
-  });
+//   const res = await fetch(`${BACKEND_URL}/application/verifyContactNumber`, {
+//     method: "POST",
+//     headers: {
+//       Cookie: `accessToken=${accessToken}`,
+//       "Content-Type": "application/json",
+//     },
+//     body: JSON.stringify({
+//       otp: otp.trim(),
+//     }),
+//     cache: "no-store",
+//   });
 
-  const result = (await res.json().catch(() => null)) as VerifyContactNumberResponse;
+//   const result = (await res.json().catch(() => null)) as VerifyContactNumberResponse;
 
-  if (!res.ok || !result.success)
-    throw new Error(result?.message || "Failed to verify contact number");
+//   if (!res.ok || !result.success)
+//     throw new Error(result?.message || "Failed to verify contact number");
 
-  return result;
-};
+//   return result;
+// };
 
-export const resendOtpAction = async (): Promise<ResendOtpResponse> => {
-  const accessToken = await isAccessTokenExist();
+// export const resendOtpAction = async (): Promise<ResendOtpResponse> => {
+//   const accessToken = await isAccessTokenExist();
 
-  if (!accessToken || typeof accessToken !== "string") {
-    await ClearCookies();
+//   if (!accessToken || typeof accessToken !== "string") {
+//     await ClearCookies();
 
-    redirect(
-      "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
-    );
-  }
+//     redirect(
+//       "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
+//     );
+//   }
 
-  const tokenResult = verifyToken(accessToken);
+//   const tokenResult = verifyToken(accessToken);
 
-  if (!tokenResult.success) {
-    console.error("Authentication failed:", tokenResult.error);
+//   if (!tokenResult.success) {
+//     console.error("Authentication failed:", tokenResult.error);
 
-    await ClearCookies();
+//     await ClearCookies();
 
-    redirect(
-      "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
-    );
-  }
+//     redirect(
+//       "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
+//     );
+//   }
 
-  const res = await fetch(`${BACKEND_URL}/application/resendOtp`, {
-    method: "POST",
-    headers: {
-      Cookie: `accessToken=${accessToken}`,
-      "Content-Type": "application/json",
-    },
-    cache: "no-store",
-  });
+//   const res = await fetch(`${BACKEND_URL}/application/resendOtp`, {
+//     method: "POST",
+//     headers: {
+//       Cookie: `accessToken=${accessToken}`,
+//       "Content-Type": "application/json",
+//     },
+//     cache: "no-store",
+//   });
 
-  const result = (await res.json().catch(() => null)) as ResendOtpResponse;
+//   const result = (await res.json().catch(() => null)) as ResendOtpResponse;
 
-  if (!res.ok || !result.success)
-    throw new Error(result?.message || "Failed to resend OTP");
+//   if (!res.ok || !result.success)
+//     throw new Error(result?.message || "Failed to resend OTP");
 
-  return result;
-};
+//   return result;
+// };

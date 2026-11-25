@@ -7,7 +7,7 @@ import {
     nomineeInformationSchema
 } from "@/validations/nomineeInformationValidation";
 
-import type {
+import {
     Documents,
     Relations,
     NomineeInformationPayload,
@@ -18,6 +18,7 @@ import {
     type ChangeEvent,
     type FormEvent,
     useEffect,
+    useMemo,
     useState,
 } from "react";
 import { FaChevronDown, FaUpload } from "react-icons/fa";
@@ -34,6 +35,17 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover"
 import { Calendar } from "../ui/calendar";
+import {
+    COUNTRY,
+    DIVISIONS,
+    getDistricts,
+    getPostOffices,
+    type BangladeshDivision,
+    type PostOfficeOption,
+} from "@/lib/bangladesh-location";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import { submitNomineeInformationAction } from "@/app/_actions/NomineeInformationAction";
+import { CustomButton } from "../CustomButton";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -45,10 +57,6 @@ const ALLOWED_IMAGE_TYPES = new Set([
 ]);
 
 type DocumentSide = "front" | "back";
-
-// type FormValues = {
-//     [K in keyof PersonalInformationFormValues]: string;
-// };
 
 type DropdownOption<T extends string = string> = {
     label: string;
@@ -64,10 +72,10 @@ const RELATION_OPTIONS: DropdownOption[] = [
     { label: "DAUGHTER", value: "DAUGHTER" },
 ];
 
-const DOCUMENT_OPTIONS: DropdownOption[] = [
-    { label: "NID", value: "NID" },
-    { label: "PASSPORT", value: "PASSPORT" },
-    { label: "DRIVING LICENSE", value: "DRIVING_LICENSE" },
+const DOCUMENT_OPTIONS: DropdownOption<Documents>[] = [
+    { label: "NID", value: Documents.NID },
+    { label: "PASSPORT", value: Documents.PASSPORT },
+    { label: "DRIVING LICENSE", value: Documents.DRIVING_LICENSE },
 ];
 
 const NomineeInformationForm = () => {
@@ -81,9 +89,11 @@ const NomineeInformationForm = () => {
         documentType: "" as Documents | "",
         nidNumber: "",
         area: "",
-        division: "",
+        country: "Bangladesh",
+        division: "" as BangladeshDivision | "",
         district: "",
         postOffice: "",
+        postalCode: "",
     });
 
     const [errors, setErrors] = useState<NomineeInformationErrors>({});
@@ -98,9 +108,69 @@ const NomineeInformationForm = () => {
     const [frontPreview, setFrontPreview] = useState("");
     const [backPreview, setBackPreview] = useState("");
 
-    const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
     const [loading, setLoading] = useState(false);
+
+    const districts = useMemo(
+        () => getDistricts(formData.division),
+        [formData.division]
+    );
+
+    const postOffices = useMemo(
+        () => getPostOffices(formData.division, formData.district),
+        [formData.division, formData.district]
+    );
+
+    // const districts = getDistricts(
+    //     formData.division as BangladeshDivision | ""
+    // );
+
+    // const postOffices = getPostOffices(
+    //     formData.division as BangladeshDivision | "",
+    //     formData.district
+    // );
+
+    const handleDivisionChange = (division: BangladeshDivision) => {
+        setFormData((prev) => ({
+            ...prev,
+            division,
+            district: "",
+            postOffice: "",
+        }));
+
+        setErrors((prev) => ({
+            ...prev,
+            division: undefined,
+            district: undefined,
+            postOffice: undefined,
+        }));
+    };
+
+    const handleDistrictChange = (district: string) => {
+        setFormData((prev) => ({
+            ...prev,
+            district,
+            postOffice: "",
+        }));
+
+        setErrors((prev) => ({
+            ...prev,
+            district: undefined,
+            postOffice: undefined,
+        }));
+    };
+
+    const handlePostOfficeChange = (postOffice: PostOfficeOption) => {
+        setFormData((prev) => ({
+            ...prev,
+            postOffice: postOffice.name,
+            postalCode: postOffice.postalCode
+        }));
+
+        setErrors((prev) => ({
+            ...prev,
+            postOffice: undefined,
+        }));
+    };
 
     useEffect(() => {
         if (!nomineeImage) {
@@ -138,97 +208,8 @@ const NomineeInformationForm = () => {
         return () => URL.revokeObjectURL(previewUrl);
     }, [backImage]);
 
-
-    // const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    //     event.preventDefault();
-
-    //     if (!nomineeImage) {
-    //         setError("Please upload nominee image.");
-    //         return;
-    //     }
-
-    //     if (!frontImage || !backImage) {
-    //         setError(`Please upload both sides of your NID card.`);
-    //         return;
-    //     }
-
-    //     setLoading(true);
-
-    //     setError("");
-    //     setSuccess("");
-
-    //     const formData = new FormData();
-
-    //     formData.append("nomineeImage", nomineeImage);
-    //     formData.append("name", name);
-    //     formData.append("dateOfBirth", dateOfBirth);
-    //     formData.append("relation", relation);
-    //     formData.append("documentType", documentType);
-    //     formData.append("nidNumber", nidNumber);
-
-    //     formData.append("frontImage", frontImage);
-    //     formData.append("backImage", backImage);
-
-    //     formData.append("area", area);
-    //     formData.append("division", division);
-    //     formData.append("district", district);
-    //     formData.append("postOffice", postOffice);
-
-    //     const result = nomineeInformationSchema.safeParse(formData);
-
-    //     if (!result.success) {
-    //         const validationErrors: NomineeInformationErrors = {};
-
-    //         result.error.issues.forEach((issue) => {
-    //             const field = issue.path[0] as keyof NomineeInformationErrors;
-
-    //             if (!validationErrors[field]) {
-    //                 validationErrors[field] = issue.message;
-    //             }
-    //         });
-
-    //         setError(validationErrors);
-    //         return;
-    //     }
-
-    //     try {
-    //         const result = await uploadNidImagesAction(formData);
-
-    //         if (!result.success) {
-    //             setError(result.message);
-    //             toast.error(result.message);
-    //             return;
-    //         }
-
-    //         // Browser-only storage: never use this inside a Server Action.
-    //         sessionStorage.setItem("ekyc:nominee-document-uploaded", "1");
-    //         sessionStorage.setItem(
-    //             "ekyc:nominee-document-application-id",
-    //             result?.data?.applicationId as string,
-    //         );
-
-    //         setSuccess(result.message);
-    //         toast.success(result.message);
-
-    //         router.push("/liveliness");
-    //     } catch (error: unknown) {
-    //         const message =
-    //             error instanceof Error
-    //                 ? error.message
-    //                 : "Something went wrong. Please try again later";
-
-    //         setError(message);
-    //         toast.error(message);
-
-    //         setLoading(false);
-    //     }
-    // };
-
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-
-        setError("");
-        setSuccess("");
 
         const validationResult = nomineeInformationSchema.safeParse({
             ...formData,
@@ -260,25 +241,26 @@ const NomineeInformationForm = () => {
 
             const payload = new FormData();
 
-            payload.append("nomineeImage", validatedData.nomineeImage);
             payload.append("name", validatedData.name);
             payload.append("dateOfBirth", validatedData.dateOfBirth);
             payload.append("relation", validatedData.relation);
             payload.append("documentType", validatedData.documentType);
             payload.append("nidNumber", validatedData.nidNumber);
 
+            payload.append("nomineeImage", validatedData.nomineeImage);
             payload.append("frontImage", validatedData.frontImage);
             payload.append("backImage", validatedData.backImage);
 
             payload.append("area", validatedData.area);
+            payload.append("country", validatedData.country);
             payload.append("division", validatedData.division);
             payload.append("district", validatedData.district);
             payload.append("postOffice", validatedData.postOffice);
+            payload.append("postalCode", validatedData.postalCode);
 
-            const result = await uploadNidImagesAction(payload);
+            const result = await submitNomineeInformationAction(payload);
 
             if (!result.success) {
-                setError(result.message || "Something went wrong. Please try again.");
                 toast.error(result.message || "Something went wrong. Please try again.");
                 return;
             }
@@ -295,28 +277,42 @@ const NomineeInformationForm = () => {
                 );
             }
 
-            setSuccess(result.message);
             toast.success(result.message);
 
-            router.push("/liveliness");
+            router.push("/upload-signature");
         } catch (error: unknown) {
             const message =
                 error instanceof Error
                     ? error.message
                     : "Something went wrong. Please try again later";
 
-            setError(message);
             toast.error(message);
-        }
+        } 
+    };
+
+    const getImageErrorField = (
+        side: DocumentSide | "image"
+    ): keyof NomineeInformationErrors => {
+        if (side === "front") return "frontImage";
+        if (side === "back") return "backImage";
+        return "nomineeImage";
     };
 
     const setImage = (side: DocumentSide | "image", file: File) => {
-        if (side === "front")
+        const errorField = getImageErrorField(side);
+
+        if (side === "front") {
             setFrontImage(file);
-        else if (side === "back")
+        } else if (side === "back") {
             setBackImage(file);
-        else
-            setNomineeImage(file)
+        } else {
+            setNomineeImage(file);
+        }
+
+        setErrors((prev) => ({
+            ...prev,
+            [errorField]: undefined,
+        }));
     };
 
     const validateImage = (file: File): string | null => {
@@ -329,39 +325,72 @@ const NomineeInformationForm = () => {
         return null;
     };
 
-    const handleCapturedImage = (file: File, side: DocumentSide | "image") => {
-        setError("");
-        setSuccess("");
-
+    const handleCapturedImage = (
+        file: File,
+        side: DocumentSide | "image"
+    ) => {
+        const errorField = getImageErrorField(side);
         const validationError = validateImage(file);
 
         if (validationError) {
-            setError(validationError);
+            setErrors((prev) => ({
+                ...prev,
+                [errorField]: validationError,
+            }));
             return;
         }
 
         setImage(side, file);
+        setCameraSide(null);
     };
+
+    // const handleImageChange = (
+    //     event: ChangeEvent<HTMLInputElement>,
+    //     side: DocumentSide | "image",
+    //     imageError?: string
+    // ) => {
+    //     const input = event.currentTarget;
+    //     const file = input.files?.[0];
+
+    //     // Allow selecting the same file again after removing it.
+    //     input.value = "";
+
+    //     if (!file) return;
+
+    //     setError("");
+    //     setSuccess("");
+    //     imageError = ""
+
+    //     const validationError = validateImage(file);
+
+    //     if (validationError) {
+    //         setError(validationError);
+    //         return;
+    //     }
+
+    //     setImage(side, file);
+    // };
 
     const handleImageChange = (
         event: ChangeEvent<HTMLInputElement>,
-        side: DocumentSide | "image",
+        side: DocumentSide | "image"
     ) => {
         const input = event.currentTarget;
         const file = input.files?.[0];
 
-        // Allow selecting the same file again after removing it.
+        // Allow selecting the same file again.
         input.value = "";
 
         if (!file) return;
 
-        setError("");
-        setSuccess("");
-
+        const errorField = getImageErrorField(side);
         const validationError = validateImage(file);
 
         if (validationError) {
-            setError(validationError);
+            setErrors((prev) => ({
+                ...prev,
+                [errorField]: validationError,
+            }));
             return;
         }
 
@@ -369,15 +398,20 @@ const NomineeInformationForm = () => {
     };
 
     const removeImage = (side: DocumentSide | "image") => {
-        if (side === "front")
+        if (side === "front") {
             setFrontImage(null);
-        else if (side === "back")
+        } else if (side === "back") {
             setBackImage(null);
-        else
-            setNomineeImage(null)
+        } else {
+            setNomineeImage(null);
+        }
 
-        setError("");
-        setSuccess("");
+        const errorField = getImageErrorField(side);
+
+        setErrors((prev) => ({
+            ...prev,
+            [errorField]: undefined,
+        }));
     };
 
     const handleInputChange = <K extends keyof typeof formData>(
@@ -394,96 +428,6 @@ const NomineeInformationForm = () => {
             [field]: undefined,
         }));
     };
-
-    // const renderUploadCard = (
-    //     side: DocumentSide | "image",
-    //     title: string,
-    //     file: File | null,
-    //     preview: string,
-    //     disabled?: boolean,
-    //     imageError?: string,
-    // ) => (
-    //     <div className="flex w-full min-w-0 max-w-full flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg sm:p-4 md:p-5">
-    //         <h2 className="mb-4 text-base font-semibold text-gray-800">
-    //             {title}
-    //         </h2>
-
-    //         <div className="flex min-h-52 w-full min-w-0 max-w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-400 bg-gray-100 p-4">
-    //             {preview ? (
-    //                 <div className="w-full">
-    //                     <Image
-    //                         src={preview}
-    //                         alt={`${title} preview`}
-    //                         width={500}
-    //                         height={300}
-    //                         unoptimized
-    //                         className="h-40 w-full rounded-lg object-contain"
-    //                     />
-
-    //                     <p className="mt-3 break-all text-center text-sm text-gray-600">
-    //                         {file?.name}
-    //                     </p>
-
-    //                     <button
-    //                         type="button"
-    //                         onClick={() => removeImage(side)}
-    //                         className="mt-3 w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 hover:cursor-pointer inline-flex items-center justify-center shadow-sm shadow-red-600/20 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-    //                     >
-    //                         Remove image
-    //                     </button>
-    //                 </div>
-    //             ) : (
-    //                 <>
-    //                     <span className="m-7">
-    //                         <FaUpload size={30} color="green" />
-    //                     </span>
-
-    //                     <p className="text-center text-sm font-medium text-gray-700">
-    //                         Take a photo or browse files
-    //                     </p>
-
-    //                     <p className="mt-1 text-xs text-gray-500">
-    //                         JPG, PNG or WebP · Maximum 5 MB
-    //                     </p>
-
-    //                     <div className="mt-5 flex w-full flex-col gap-2 sm:flex-row">
-    //                         <button
-    //                             type="button"
-    //                             onClick={() => setCameraSide(side)}
-    //                             className="w-full flex-1 inline-flex items-center justify-center rounded-xl text-white font-semibold text-sm px-3 py-3 shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20 disabled:bg-gray-500 disabled:cursor-not-allowed"
-    //                             disabled={disabled}
-    //                         >
-    //                             Take a photo
-    //                         </button>
-
-    //                         <label
-    //                             className={`border border-emerald-700 bg-white px-3 py-2.5 text-center  text-emerald-700 hover:bg-emerald-600 hover:text-white sm:w-auto w-full flex-1 inline-flex items-center justify-center rounded-xl font-semibold text-sm shadow-lg transition hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-emerald-600/20 ${disabled ? `bg-gray-500 cursor-not-allowed` : ``}`}>
-    //                             Browse files
-
-    //                             <input
-    //                                 type="file"
-    //                                 accept="image/jpeg,image/png,image/webp"
-    //                                 disabled={disabled}
-    //                                 className="hidden"
-    //                                 onChange={(event) =>
-    //                                     handleImageChange(event, side)
-    //                                 }
-    //                             />
-
-    //                         </label>
-    //                     </div>
-    //                 </>
-    //             )}
-    //         </div>
-
-    //         {
-    //             imageError &&
-    //             <p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-center text-sm text-red-700" >
-    //                 {imageError}
-    //             </p>
-    //         }
-    //     </div>
-    // );
 
     const renderUploadCard = (
         side: DocumentSide | "image",
@@ -566,15 +510,24 @@ const NomineeInformationForm = () => {
             </div>
 
             {imageError && (
-                <p
-                    role="alert"
-                    className="mt-3 rounded-lg bg-red-50 p-3 text-center text-sm text-red-700"
-                >
+                <FieldError>
                     {imageError}
-                </p>
+                </FieldError>
             )}
         </div>
     );
+
+    const dropdownButtonClass = (
+        selected: boolean,
+        error: boolean
+    ) =>
+        `w-full min-w-0 cursor-pointer justify-between border ${error
+            ? "border-red-600 focus:border-red-600"
+            : selected
+                ? "border-emerald-700"
+                : "border-input"
+        } focus:ring-2 focus:ring-gray-500/20
+        data-[state=open]:border-gray-500`;
 
     return (
         <div className="w-full min-w-0">
@@ -586,7 +539,7 @@ const NomineeInformationForm = () => {
                         Nominee's Personal Information
                     </FieldLabel>
 
-                    <div className="my-4 w-full min-w-0 max-w-7xl rounded-2xl bg-white text-center outline-2 outline-dashed outline-green-600 sm:px-8 sm:py-4">
+                    <div className="w-full min-w-0 max-w-7xl rounded-2xl bg-white text-center outline-2 outline-dashed outline-green-600 sm:px-8 sm:py-4">
                         <div className="grid w-full min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
                             {renderUploadCard(
                                 "image",
@@ -609,12 +562,14 @@ const NomineeInformationForm = () => {
                                         value={formData.name}
                                         aria-invalid={Boolean(errors.name)}
                                         onChange={(event) =>
-                                            handleInputChange("name", event.target.value)
+                                            handleInputChange(
+                                                "name",
+                                                event.target.value)
                                         }
                                     />
 
                                     {errors.name && (
-                                        <FieldError>{errors.name}</FieldError>
+                                        <FieldError className="text-start">{errors.name}</FieldError>
                                     )}
                                 </Field>
 
@@ -666,7 +621,7 @@ const NomineeInformationForm = () => {
                                     </Popover>
 
                                     {errors.dateOfBirth && (
-                                        <FieldError>{errors.dateOfBirth}</FieldError>
+                                        <FieldError className="text-start">{errors.dateOfBirth}</FieldError>
                                     )}
                                 </Field>
 
@@ -700,7 +655,7 @@ const NomineeInformationForm = () => {
                                     </select>
 
                                     {errors.relation && (
-                                        <FieldError>{errors.relation}</FieldError>
+                                        <FieldError className="text-start">{errors.relation}</FieldError>
                                     )}
                                 </Field>
 
@@ -734,16 +689,16 @@ const NomineeInformationForm = () => {
                                     </select>
 
                                     {errors.documentType && (
-                                        <FieldError>{errors.documentType}</FieldError>
+                                        <FieldError className="text-start">{errors.documentType}</FieldError>
                                     )}
                                 </Field>
 
                                 {/* NID / Document Number */}
                                 <Field className="min-w-0 sm:col-span-2">
                                     <FieldLabel htmlFor="nidNumber">
-                                        {formData.documentType === "PASSPORT"
+                                        {formData.documentType === Documents.PASSPORT
                                             ? "Passport Number"
-                                            : formData.documentType === "DRIVING_LICENSE"
+                                            : formData.documentType === Documents.DRIVING_LICENSE
                                                 ? "Driving License Number"
                                                 : "NID Number"}
                                     </FieldLabel>
@@ -751,9 +706,9 @@ const NomineeInformationForm = () => {
                                     <Input
                                         id="nidNumber"
                                         placeholder={
-                                            formData.documentType === "PASSPORT"
+                                            formData.documentType === Documents.PASSPORT
                                                 ? "Enter passport number"
-                                                : formData.documentType === "DRIVING_LICENSE"
+                                                : formData.documentType === Documents.DRIVING_LICENSE
                                                     ? "Enter driving license number"
                                                     : "Enter NID number"
                                         }
@@ -765,7 +720,7 @@ const NomineeInformationForm = () => {
                                     />
 
                                     {errors.nidNumber && (
-                                        <FieldError>{errors.nidNumber}</FieldError>
+                                        <FieldError className="text-start">{errors.nidNumber}</FieldError>
                                     )}
                                 </Field>
 
@@ -774,23 +729,55 @@ const NomineeInformationForm = () => {
                     </div>
                 </FieldGroup>
 
-                <FieldGroup className="w-full min-w-0">
+                <FieldGroup className="mt-4 w-full min-w-0">
 
-                    <FieldLabel className="text-lg">
-                        {formData.documentType ? `Nominee's ${DOCUMENT_OPTIONS.find(
-                            (option) => option.value === formData.documentType
-                        )?.label ?? "Document"
-                            }` : ""}
+                    <FieldLabel className={`text-lg 
+                        ${formData.documentType ?
+                            `Nominee's ${DOCUMENT_OPTIONS.find(
+                                (option) => option.value === formData.documentType
+                            )?.label ? "" : "text-red-600"
+                            }` : "text-red-600"}
+                        `}>
+                        {
+                            formData.documentType
+                                ? `Nominee's ${DOCUMENT_OPTIONS.find(
+                                    (option) => option.value === formData.documentType
+                                )?.label ?
+                                    formData.documentType === "NID" ?
+                                        "NID" :
+                                        formData.documentType === "PASSPORT" ?
+                                            "Passport" :
+                                            formData.documentType === "DRIVING_LICENSE" ?
+                                                "Driving License" :
+                                                "Document" :
+                                    ""
+                                }`
+                                : "Please select a document type first!"
+                        }
                     </FieldLabel>
 
-                    <div className="my-4 mx-auto w-full min-w-0 max-w-7xl rounded-2xl bg-white p-3 text-center outline-2 outline-dashed outline-green-600 sm:p-5 md:p-6">
+                    <div className={`mx-auto w-full min-w-0 max-w-7xl rounded-2xl bg-white p-3 text-center outline-2 outline-dashed sm:p-5 md:p-6 
+                        ${formData.documentType && DOCUMENT_OPTIONS.find(
+                        (option) => option.value === formData.documentType
+                    )?.label ?
+                            "outline-green-600" :
+                            "outline-red-600"
+                        }`}>
                         <div className="grid w-full min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
                             {renderUploadCard(
                                 "front",
                                 formData.documentType
                                     ? `Front side of ${DOCUMENT_OPTIONS.find(
                                         (option) => option.value === formData.documentType
-                                    )?.label ?? "Document"
+                                    )?.label ?
+                                        formData.documentType === "NID" ?
+                                            "NID" :
+                                            formData.documentType === "PASSPORT" ?
+                                                "Passport" :
+                                                formData.documentType === "DRIVING_LICENSE" ?
+                                                    "Driving License" :
+                                                    "Document" :
+                                        ""
                                     }`
                                     : "",
                                 frontImage,
@@ -804,7 +791,15 @@ const NomineeInformationForm = () => {
                                 formData.documentType
                                     ? `Back side of ${DOCUMENT_OPTIONS.find(
                                         (option) => option.value === formData.documentType
-                                    )?.label ?? "Document"
+                                    )?.label ?
+                                        formData.documentType === "NID" ?
+                                            "NID" :
+                                            formData.documentType === "PASSPORT" ?
+                                                "Passport" :
+                                                formData.documentType === "DRIVING_LICENSE" ?
+                                                    "Driving License" :
+                                                    "Document" :
+                                        ""
                                     }`
                                     : "",
                                 backImage,
@@ -821,61 +816,271 @@ const NomineeInformationForm = () => {
                     </div>
                 </FieldGroup>
 
-                <FieldGroup className="w-full min-w-0">
+                <FieldGroup className="mt-4 w-full min-w-0">
 
                     <FieldLabel className="text-lg">
                         Nominee's Permanent Address
                     </FieldLabel>
 
-                    <div className="my-4 mx-auto w-full min-w-0 max-w-7xl rounded-2xl bg-white p-3 text-center outline-2 outline-dashed outline-green-600 sm:p-5 md:p-6">
-                        <div className="grid w-full min-w-0 grid-cols-1 gap-5 md:grid-cols-2">
-                            {renderUploadCard(
-                                "front",
-                                `Front side of ${DOCUMENT_OPTIONS.find(
-                                    (option) => option.value === formData.documentType
-                                )?.label ?? "Document"
-                                }`,
-                                frontImage,
-                                frontPreview,
-                                formData.documentType === "",
-                                errors.frontImage
-                            )}
+                    <div className="mx-auto w-full min-w-0 max-w-7xl rounded-2xl bg-white p-3 text-center outline-2 outline-dashed outline-green-600 sm:p-5 md:p-6">
+                        {/* House / Road / Block / Village */}
+                        <Field className="mt-3">
+                            <FieldLabel htmlFor="nominee-area">
+                                House / Road / Block / Village
+                            </FieldLabel>
 
-                            {renderUploadCard(
-                                "back",
-                                `Back side of ${DOCUMENT_OPTIONS.find(
-                                    (option) => option.value === formData.documentType
-                                )?.label ?? "Document"
-                                }`,
-                                backImage,
-                                backPreview,
-                                formData.documentType === "",
-                                errors.backImage
+                            <Input
+                                id="nominee-area"
+                                type="text"
+                                placeholder="Enter your house, road, block or village"
+                                value={formData.area}
+                                aria-invalid={!!errors.area}
+                                className={
+                                    errors.area
+                                        ? "border-red-600 focus-visible:border-red-600 focus-visible:ring-red-500/20"
+                                        : ""
+                                }
+                                onChange={(event) =>
+                                    handleInputChange(
+                                        "area",
+                                        event.target.value as string | ""
+                                    )
+                                }
+                            />
+
+                            {errors.area && (
+                                <FieldError className="text-start">
+                                    {errors.area}
+                                </FieldError>
                             )}
+                        </Field>
+
+                        {/* Country, Division, District */}
+                        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            {/* Country */}
+                            <Field>
+                                <FieldLabel htmlFor="nominee-country">
+                                    Country
+                                </FieldLabel>
+
+                                <Input
+                                    id="nominee-country"
+                                    value={COUNTRY}
+                                    disabled
+                                    readOnly
+                                />
+                            </Field>
+
+                            {/* Division */}
+                            <Field>
+                                <FieldLabel htmlFor="nominee-division">
+                                    Division
+                                </FieldLabel>
+
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger
+                                        render={
+                                            <Button
+                                                id="nominee-division"
+                                                type="button"
+                                                variant="outline"
+                                                className={dropdownButtonClass(
+                                                    !!formData.division,
+                                                    !!errors.division
+                                                )}
+                                            >
+                                                <span className="truncate">
+                                                    {formData.division || "Choose division"}
+                                                </span>
+
+                                                <FaChevronDown />
+                                            </Button>
+                                        }
+                                    />
+
+                                    <DropdownMenuContent className="max-h-60 w-64 overflow-y-auto">
+                                        <DropdownMenuGroup>
+                                            <DropdownMenuLabel>
+                                                Available Divisions
+                                            </DropdownMenuLabel>
+
+                                            {DIVISIONS.map((division) => (
+                                                <DropdownMenuItem
+                                                    key={division}
+                                                    onClick={() => handleDivisionChange(division)}
+                                                >
+                                                    {division}
+                                                </DropdownMenuItem>
+                                            ))}
+                                        </DropdownMenuGroup>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+
+                                {errors.division && (
+                                    <FieldError className="text-start">
+                                        {errors.division}
+                                    </FieldError>
+                                )}
+                            </Field>
+
+                            {/* District */}
+                            <Field>
+                                <FieldLabel htmlFor="nominee-district">
+                                    District
+                                </FieldLabel>
+
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger
+                                        render={
+                                            <Button
+                                                id="nominee-division"
+                                                type="button"
+                                                variant="outline"
+                                                disabled={!formData.division}
+                                                className={dropdownButtonClass(
+                                                    !!formData.district,
+                                                    !!errors.district
+                                                )}
+                                            >
+                                                <span className="truncate">
+                                                    {formData.district || "Choose district"}
+                                                </span>
+
+                                                <FaChevronDown />
+                                            </Button>
+                                        }
+                                    />
+
+                                    <DropdownMenuContent className="max-h-60 w-64 overflow-y-auto">
+                                        <DropdownMenuGroup>
+                                            <DropdownMenuLabel>
+                                                Available Districts
+                                            </DropdownMenuLabel>
+
+                                            {districts.map((district) => (
+                                                <DropdownMenuItem
+                                                    key={district}
+                                                    onClick={() => handleDistrictChange(district)}
+                                                >
+                                                    {district}
+                                                </DropdownMenuItem>
+                                            ))}
+
+                                            {districts.length === 0 && (
+                                                <DropdownMenuItem disabled>
+                                                    No districts available
+                                                </DropdownMenuItem>
+                                            )}
+                                        </DropdownMenuGroup>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+
+                                {errors.district && (
+                                    <FieldError className="text-start">
+                                        {errors.district}
+                                    </FieldError>
+                                )}
+                            </Field>
                         </div>
 
-                        <p className="mt-5 text-center text-xs leading-5 text-gray-500">
-                            Ensure that your document images are clear, readable,
-                            and show all four corners of the document.
-                        </p>
+                        {/* Post Office and Postal Code */}
+                        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            {/* Post Office */}
+                            <Field>
+                                <FieldLabel htmlFor="nominee-post-office">
+                                    Post Office
+                                </FieldLabel>
+
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger
+                                        render={
+                                            <Button
+                                                id="nominee-post-office"
+                                                type="button"
+                                                variant="outline"
+                                                disabled={!formData.district}
+                                                className={dropdownButtonClass(
+                                                    !!formData.postOffice,
+                                                    !!errors.postOffice
+                                                )}
+                                            >
+                                                <span className="truncate">
+                                                    {formData.postOffice ||
+                                                        "Choose post office"}
+                                                </span>
+
+                                                <FaChevronDown />
+                                            </Button>
+                                        }
+                                    />
+
+                                    <DropdownMenuContent className="max-h-60 w-72 overflow-y-auto">
+                                        <DropdownMenuGroup>
+                                            <DropdownMenuLabel>
+                                                Available Post Offices
+                                            </DropdownMenuLabel>
+
+                                            {postOffices.map((office) => (
+                                                <DropdownMenuItem
+                                                    key={`${office.id}-${office.name}-${office.thana}`}
+                                                    onClick={() => handlePostOfficeChange(office)}
+                                                >
+                                                    <div className="flex flex-col">
+                                                        <span>{office.name}</span>
+
+                                                        <span className="text-xs text-muted-foreground">
+                                                            {office.thana} · {office.postalCode}
+                                                        </span>
+                                                    </div>
+                                                </DropdownMenuItem>
+                                            ))}
+
+                                            {postOffices.length === 0 && (
+                                                <DropdownMenuItem disabled>
+                                                    No post offices available
+                                                </DropdownMenuItem>
+                                            )}
+                                        </DropdownMenuGroup>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+
+                                {errors.postOffice && (
+                                    <FieldError className="text-start">
+                                        {errors.postOffice}
+                                    </FieldError>
+                                )}
+                            </Field>
+
+                            {/* Postal Code */}
+                            <Field>
+                                <FieldLabel htmlFor="nominee-postal-code">
+                                    Postal Code
+                                </FieldLabel>
+
+                                <Input
+                                    id="nominee-postal-code"
+                                    type="text"
+                                    value={formData.postalCode || ""}
+                                    placeholder="---"
+                                    disabled
+                                    readOnly
+                                />
+                            </Field>
+                        </div>
                     </div>
                 </FieldGroup>
 
                 <div className="mt-7 flex justify-center">
-                    <button
-                        type="submit"
+                    <CustomButton
                         disabled={loading}
-                        className="w-full rounded-xl bg-emerald-600 px-6 py-3.5 text-center text-md font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:scale-[1.02] hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-400 disabled:shadow-gray-400/50 disabled:hover:scale-100 flex justify-center cursor-pointer max-w-sm"
-                    >
-                        {loading ? (
-                            <span className="flex items-center gap-3">
-                                <AiOutlineLoading3Quarters className="size-5 animate-spin" />
-                                Uploading...
-                            </span>
-                        ) : (
-                            "Upload"
-                        )}
-                    </button>
+                        className="px-8 py-4 text-lg"
+                        preChildren={
+                            loading && (
+                                <AiOutlineLoading3Quarters className="mr-3 size-6 animate-spin" />
+                            )
+                        }
+                        text={loading ? "Proceeding..." : "Proceed"}
+                    />
                 </div>
             </form>
 

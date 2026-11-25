@@ -84,6 +84,8 @@ model application {
 
     temporaryOtp temporaryOtp?
 
+    nominee nominee?
+
     @@index([nationalId])
     @@index([createdAt])
 }

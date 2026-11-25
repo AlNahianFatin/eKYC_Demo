@@ -105,3 +105,18 @@ enum AccountServices {
     CHEQUE_BOOK
     E_STATEMENT
 }
+
+enum NomineeRelations {
+    FATHER
+    MOTHER
+    HUSBAND
+    WIFE
+    SON
+    DAUGHTER
+}
+
+enum NomineeDocuments {
+    NID
+    PASSPORT
+    DRIVING_LICENSE
+}

@@ -25,7 +25,9 @@ export interface NomineeInformationPayload {
     backImage: File;
 
     area: string;
+    country: string;
     division: string;
     district: string;
     postOffice: string;
+    postalCode: string;
 }

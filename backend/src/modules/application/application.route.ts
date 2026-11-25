@@ -9,8 +9,10 @@ import {
   selectProductZodSchema,
   submitAccountInfoZodSchema,
   SubmitContactNumberZodSchema,
+  submitNomineeInfoZodSchema,
   submitPersonalInfoZodSchema,
 } from "./application.validation";
+import { upload } from "../../lib/multer";
 
 const router = Router();
 
@@ -77,6 +79,27 @@ router.post(
   auth(),
   validateRequest(submitAccountInfoZodSchema),
   applicationController.submitAccountInformation,
+);
+
+router.post(
+  "/submitNomineeInformation",
+  upload.fields([
+    {
+      name: "nomineeImage",
+      maxCount: 1,
+    },
+
+    {
+      name: "frontImage",
+      maxCount: 1,
+    },
+    {
+      name: "backImage",
+      maxCount: 1,
+    },
+  ]),
+  auth(),
+  applicationController.submitNomineeInformation,
 );
 
 export const applicationRoutes = router;

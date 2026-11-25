@@ -170,13 +170,15 @@ const LivelinessClientPage = () => {
                                     Your camera images are used only to verify your identity for
                                     this account application.
                                 </p>
-                                <button
-                                    type="button"
-                                    onClick={start}
-                                    className="w-full cursor-pointer rounded-xl bg-green-700 px-6 py-3.5 font-semibold text-white transition hover:bg-green-800"
-                                >
-                                    Start liveliness check
-                                </button>
+
+                                <div className="flex justify-center">
+                                    <button
+                                        type="button"
+                                        onClick={start}
+                                        className="px-8 py-4 w-full sm:w-auto inline-flex items-center justify-center rounded-xl text-white font-semibold text-sm shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20">
+                                        Start Liveliness Check
+                                    </button>
+                                </div>
                             </div>
                         )}
 

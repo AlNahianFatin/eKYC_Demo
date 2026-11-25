@@ -1,6 +1,6 @@
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError";
-import type { AccountInformationPayload, BangladeshNidMockResponse, ContactInformation, NidUploadRequest, PersonalInformationPayload, SelectProduct } from "./application.interface";
+import type { AccountInformationPayload, BangladeshNidMockResponse, ContactInformation, NidUploadRequest, NomineeInformationPayload, PersonalInformationPayload, SelectProduct } from "./application.interface";
 import {
   BACK_SEARCH_ATTEMPTS,
   BACK_SIDE_ATTEMPTS,
@@ -867,6 +867,191 @@ async function submitAccountInformation(applicationId: string, payload: AccountI
   return updatedApplication;
 }
 
+async function submitNomineeInformation(
+  applicationId: string,
+  nomineeImage: Express.Multer.File | null,
+  frontImage: Express.Multer.File | null,
+  backImage: Express.Multer.File | null,
+  payload: NomineeInformationPayload) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const {
+    name,
+    dateOfBirth,
+    relation,
+    documentType,
+    nidNumber,
+
+    area,
+    country,
+    division,
+    district,
+    postOffice,
+    postalCode,
+  } = payload;
+
+  const application = await prisma.application.findUnique({
+    where: { id: applicationId },
+  });
+
+  if (!application?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
+
+  if (!application?.nationalId || !application.photo) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete NID verification before submitting your selfie",
+    );
+  }
+
+  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete product selection before submitting your contact information",
+    );
+  }
+
+  if (!application.permanentAddress || !application.presentAddress) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact information submission before submitting your personal information",
+    );
+  }
+
+  if
+    (!application.nameBn || !application.fatherName || !application.motherName) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete personal information submission before submitting your account information",
+    );
+  }
+
+  if
+    (!application.services || !application.debitCardName) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete account information submission before submitting your nominee information",
+    );
+  }
+
+  const nomineeImageUploadResult = await new Promise<UploadApiResponse>(
+    (resolve, reject) => {
+      cloudinary.uploader
+        .upload_stream(
+          {
+            resource_type: "auto",
+          },
+
+          async (error, result) => {
+            if (error) {
+              return reject(error);
+            }
+
+            if (!result) {
+              throw new AppError(
+                httpStatus.INTERNAL_SERVER_ERROR,
+                "No result returned from Cloudinary",
+              );
+            }
+
+            resolve(result);
+          },
+        )
+        .end(nomineeImage?.buffer);
+    },
+  );
+
+  const frontImageUploadResult = await new Promise<UploadApiResponse>(
+    (resolve, reject) => {
+      cloudinary.uploader
+        .upload_stream(
+          {
+            resource_type: "auto",
+          },
+
+          async (error, result) => {
+            if (error) {
+              return reject(error);
+            }
+
+            if (!result) {
+              throw new AppError(
+                httpStatus.INTERNAL_SERVER_ERROR,
+                "No result returned from Cloudinary",
+              );
+            }
+
+            resolve(result);
+          },
+        )
+        .end(frontImage?.buffer);
+    },
+  );
+
+  const backImageUploadResult = await new Promise<UploadApiResponse>(
+    (resolve, reject) => {
+      cloudinary.uploader
+        .upload_stream(
+          {
+            resource_type: "auto",
+          },
+
+          async (error, result) => {
+            if (error) {
+              return reject(error);
+            }
+
+            if (!result) {
+              throw new AppError(
+                httpStatus.INTERNAL_SERVER_ERROR,
+                "No result returned from Cloudinary",
+              );
+            }
+
+            resolve(result);
+          },
+        )
+        .end(backImage?.buffer);
+    },
+  );
+
+  const updatedApplication = await prisma.nominee.create({
+    data: {
+      name,
+      dateOfBirth,
+      relation,
+      documentType,
+      nidNumber,
+
+      nomineeImage: nomineeImageUploadResult.secure_url ?? null,
+      nomineeImagePublicId: nomineeImageUploadResult.public_id ?? null,
+      frontNidImage: frontImageUploadResult.secure_url ?? null,
+      frontNidImagePublicId: frontImageUploadResult.public_id ?? null,
+      backNidImage: backImageUploadResult.secure_url ?? null,
+      backNidImagePublicId: backImageUploadResult.public_id ?? null,
+
+      area,
+      country,
+      division,
+      district,
+      postOffice,
+      postalCode,
+
+      applicationId
+    },
+  });
+
+  return updatedApplication;
+}
+
 export const applicationService = {
   SubmitContactNumber,
   VerifyContactNumber,
@@ -879,4 +1064,5 @@ export const applicationService = {
   getNidPersonalInformation,
   submitPersonalInformation,
   submitAccountInformation,
+  submitNomineeInformation,
 };

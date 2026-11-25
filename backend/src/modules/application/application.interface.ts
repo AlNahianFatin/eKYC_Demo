@@ -6,6 +6,8 @@ import type {
   MailingAddress,
   MaritalStatus,
   Nationality,
+  NomineeDocuments,
+  NomineeRelations,
   OwnershipType,
   Product,
   Profession,
@@ -127,4 +129,23 @@ export interface AccountInformationPayload {
   beenHighOfficial: boolean;
   relativeInPublicFunctions: boolean;
   relativeHighOfficial: boolean;
+}
+
+export interface NomineeInformationPayload {
+  name: string;
+  dateOfBirth: string;
+  relation: NomineeRelations;
+  documentType: NomineeDocuments;
+  nidNumber: string;
+
+  nomineeImage: File;
+  frontImage: File;
+  backImage: File;
+
+  area: string;
+  country: string;
+  division: string;
+  district: string;
+  postOffice: string;
+  postalCode: string;
 }
