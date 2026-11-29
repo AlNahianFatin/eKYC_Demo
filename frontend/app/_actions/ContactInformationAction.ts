@@ -8,120 +8,131 @@ import { verifyToken } from "@/utils/jwt";
 import { redirect } from "next/navigation";
 
 type NidAddressesResponse = {
-    success: boolean;
-    statusCode?: number;
-    message: string;
-    data: {
-        nidPermanentAddress: string,
-        nidPresentAddress: string,
-        nidCountry: string,
-    } | null;
+  success: boolean;
+  statusCode?: number;
+  message: string;
+  data: {
+    nidPermanentAddress: string;
+    nidPresentAddress: string;
+    nidCountry: string;
+  } | null;
 };
 
 type ContactInformationResponse = {
-    success: boolean;
-    statusCode?: number;
-    message: string;
-    data: {
-        accessToken: string;
-        refreshToken: string;
-    } | null;
+  success: boolean;
+  statusCode?: number;
+  message: string;
+  data: {
+    accessToken: string;
+    refreshToken: string;
+  } | null;
 };
 
 const BACKEND_URL = (
-    config.backend_url ?? "http://localhost:5000/api/v1"
+  config.backend_url ?? "http://localhost:5000/api/v1"
 ).replace(/\/$/, "");
 
-export const getNidAddressesAction = async (): Promise<NidAddressesResponse> => {
+export const getNidAddressesAction =
+  async (): Promise<NidAddressesResponse> => {
     const accessToken = await isAccessTokenExist();
 
     if (!accessToken || typeof accessToken !== "string") {
-        await ClearCookies();
+      await ClearCookies();
 
-        redirect(
-            "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
-        );
+      redirect(
+        "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
+      );
     }
 
     const tokenResult = verifyToken(accessToken);
 
     if (!tokenResult.success) {
-        console.error("Contact information addition authentication failed:", tokenResult.error);
+      console.error(
+        "Contact information addition authentication failed:",
+        tokenResult.error,
+      );
 
-        await ClearCookies();
+      await ClearCookies();
 
-        redirect(
-            "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
-        );
+      redirect(
+        "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
+      );
     }
 
-    const res = await fetch(`${BACKEND_URL.replace(/\/$/, "")}/application/getAddresses`, {
+    const res = await fetch(
+      `${BACKEND_URL.replace(/\/$/, "")}/application/getAddresses`,
+      {
         headers: {
-            Cookie: `accessToken=${accessToken}`,
+          Cookie: `accessToken=${accessToken}`,
         },
         next: {
-            revalidate: 60 * 60 * 24,
-            tags: ["user-nid-addresses"],
+          revalidate: 60 * 60 * 24,
+          tags: ["user-nid-addresses"],
         },
-    });
+      },
+    );
 
     if (res.status !== 200) {
-        throw new Error(`Failed to fetch NID addresses. Status: ${res.status}`);
+      throw new Error(`Failed to fetch NID addresses. Status: ${res.status}`);
     }
 
-    const result = (await res
-        .json()
-        .catch(() => null)) as NidAddressesResponse;
+    const result = (await res.json().catch(() => null)) as NidAddressesResponse;
 
     if (!res.ok || !result.success || !result.data) {
-        throw new Error(result?.message || "Failed to add selected product");
+      throw new Error(result?.message || "Failed to add selected product");
     }
 
     return result;
-};
+  };
 
 export const submitContactInformationAction = async (
-    payload: ContactAddressPayload,
+  payload: ContactAddressPayload,
 ): Promise<ContactInformationResponse> => {
-    const accessToken = await isAccessTokenExist();
+  const accessToken = await isAccessTokenExist();
 
-    if (!accessToken || typeof accessToken !== "string") {
-        await ClearCookies();
+  if (!accessToken || typeof accessToken !== "string") {
+    await ClearCookies();
 
-        redirect(
-            "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
-        );
-    }
+    redirect(
+      "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
+    );
+  }
 
-    const tokenResult = verifyToken(accessToken);
+  const tokenResult = verifyToken(accessToken);
 
-    if (!tokenResult.success) {
-        console.error("Contact information addition authentication failed:", tokenResult.error);
+  if (!tokenResult.success) {
+    console.error(
+      "Contact information addition authentication failed:",
+      tokenResult.error,
+    );
 
-        await ClearCookies();
+    await ClearCookies();
 
-        redirect(
-            "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
-        );
-    }
+    redirect(
+      "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
+    );
+  }
 
-    const res = await fetch(`${BACKEND_URL}/application/submitContactInformation`, {
-        method: "POST",
-        headers: {
-            Cookie: `accessToken=${accessToken}`,
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-        cache: "no-store",
-    });
+  const res = await fetch(
+    `${BACKEND_URL}/application/submitContactInformation`,
+    {
+      method: "POST",
+      headers: {
+        Cookie: `accessToken=${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      cache: "no-store",
+    },
+  );
 
-    const result = (await res
-        .json()
-        .catch(() => null)) as ContactInformationResponse;
+  const result = (await res
+    .json()
+    .catch(() => null)) as ContactInformationResponse;
 
-    if (!res.ok || !result.success || !result.data) {
-        throw new Error(result?.message || "Failed to submit contact information");
-    }
+  if (!res.ok || !result.success || !result.data) {
+    throw new Error(result?.message || "Failed to submit contact information");
+  }
 
-    return result;
+  return result;
 };

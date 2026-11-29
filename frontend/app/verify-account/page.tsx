@@ -5,7 +5,7 @@ import Steps from "@/components/Steps";
 import { verifyToken } from "@/utils/jwt";
 import Loading from "../loading";
 import config from "@/config";
-import OtpForm from "@/components/forms/OTPForm";
+import OtpForm from "@/components/forms/OtpForm";
 
 async function VerifyAccountContent() {
   const cookieStore = await cookies();
@@ -41,11 +41,14 @@ async function VerifyAccountContent() {
             </div>
           </div>
 
-          {
-            isMockProject ? 
-            <OtpForm contactNumber={contactNumber} isMockProject={isMockProject} /> :
+          {isMockProject ? (
+            <OtpForm
+              contactNumber={contactNumber}
+              isMockProject={isMockProject}
+            />
+          ) : (
             <OtpForm contactNumber={contactNumber} />
-          }
+          )}
         </div>
       </div>
     </div>

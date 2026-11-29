@@ -26,14 +26,14 @@ export default function createAccountPage() {
               </div>
             </div>
             {/* <MobileNumberForm /> */}
-            {
-              isMockProject ?
-                <MobileNumberForm isMockProject={isMockProject} /> :
-                <MobileNumberForm />
-            }
+            {isMockProject ? (
+              <MobileNumberForm isMockProject={isMockProject} />
+            ) : (
+              <MobileNumberForm />
+            )}
           </div>
         </div>
       </div>
     </>
   );
-};
+}

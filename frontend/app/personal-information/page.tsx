@@ -8,14 +8,14 @@ type NidResponse = {
   statusCode?: number;
   message: string;
   data: {
-    nidNameEn: string,
-    nidDateOfBirth: string,
-    nidNumber: string,
-    contactNumber: string,
+    nidNameEn: string;
+    nidDateOfBirth: string;
+    nidNumber: string;
+    contactNumber: string;
   } | null;
 };
 
-export default async function PersonalInformationPage ()  {
+export default async function PersonalInformationPage() {
   const result: NidResponse = await getNidPersonalInformationAction();
 
   return (
@@ -34,12 +34,16 @@ export default async function PersonalInformationPage ()  {
             </div>
 
             <div className="my-5 mx-3">
-              <PersonalInformationForm nidNameEn={result.data?.nidNameEn ?? ""}
-                nidDateOfBirth={result.data?.nidDateOfBirth ?? ""} nidNumber={result.data?.nidNumber ?? ""} contactNumber={result.data?.contactNumber ?? ""} />
+              <PersonalInformationForm
+                nidNameEn={result.data?.nidNameEn ?? ""}
+                nidDateOfBirth={result.data?.nidDateOfBirth ?? ""}
+                nidNumber={result.data?.nidNumber ?? ""}
+                contactNumber={result.data?.contactNumber ?? ""}
+              />
             </div>
           </div>
         </div>
       </div>
     </AuthGuard>
   );
-};
+}

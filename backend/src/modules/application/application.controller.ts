@@ -2,8 +2,8 @@ import { applicationService } from "./application.service";
 import { hasValidImageSignature } from "../../middlewares/nidUpload";
 import httpStatus from "http-status";
 import type { NextFunction, Request, Response } from "express";
-import { nidUploadBodyZodSchema, submitNomineeInfoZodSchema } from "./application.validation";
-import type { AccountInformationPayload, ContactInformation, NidUploadRequest, NomineeInformationPayload, PersonalInformationPayload, SelectProduct } from "./application.interface";
+import { nidUploadBodyZodSchema, submitNomineeInfoZodSchema, submitSignatureZodSchema } from "./application.validation";
+import type { AccountInformationPayload, ContactInformation, NidUploadRequest, PersonalInformationPayload, SelectProduct } from "./application.interface";
 import { AppError } from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
 import config from "../../config";
@@ -388,7 +388,7 @@ async function submitAccountInformation(req: Request, res: Response, next: NextF
 
 async function submitNomineeInformation(req: Request, res: Response, next: NextFunction) {
   try {
-    const applicationId = req.user?.applicationId as string; console.log("---------req: ", req.files)
+    const applicationId = req.user?.applicationId as string;
 
     const files = req.files as {
       [fieldname: string]: Express.Multer.File[];
@@ -429,6 +429,94 @@ async function submitNomineeInformation(req: Request, res: Response, next: NextF
       success: true,
       statusCode: httpStatus.OK,
       message: "Nominee information submitted successfully",
+      data: result,
+    });
+  }
+  catch (error) {
+    next(error);
+  }
+}
+
+async function submitSignature(req: Request, res: Response, next: NextFunction) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+    const files = req.files as {
+      [fieldname: string]: Express.Multer.File[];
+    };
+
+    const signatureImage = files?.signatureImage?.[0] ?? null;
+
+    const validationData = {
+      signatureImage,
+      ...req.body
+    };
+
+    const zodValidationResult = submitSignatureZodSchema.safeParse(validationData);
+
+    if (!zodValidationResult.success) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        zodValidationResult.error.issues[0]?.message ?? "Invalid signature image",
+      );
+    }
+
+    const payload = zodValidationResult.data;
+
+    if (!payload) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please fill up all the fields first to proceed",
+      );
+    }
+
+    const result = await applicationService.submitSignature(applicationId, signatureImage);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Signature submitted successfully",
+      data: result,
+    });
+  }
+  catch (error) {
+    next(error);
+  }
+}
+
+async function myApplicationData(req: Request, res: Response, next: NextFunction) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+    // const applicationId = req.params.applicationId as string;
+
+    const result = await applicationService.myApplicationData(applicationId);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Application data retrieved successfully",
+      data: result,
+    });
+  }
+  catch (error) {
+    next(error);
+  }
+}
+
+async function confirmMyApplication(req: Request, res: Response, next: NextFunction) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+
+    const payload = req.body;
+
+    if (!payload)
+      throw new AppError(httpStatus.BAD_REQUEST, "Please read and accept all the terms and conditions first");
+
+    const result = await applicationService.confirmMyApplication(applicationId, payload);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Application submitted successfully. Please wait for reviewal and approval",
       data: result,
     });
   }
@@ -529,6 +617,9 @@ export const applicationController = {
   submitPersonalInformation,
   submitAccountInformation,
   submitNomineeInformation,
+  submitSignature,
+  myApplicationData,
+  confirmMyApplication
   // getNidRecord,
   // getNidImage,
 };

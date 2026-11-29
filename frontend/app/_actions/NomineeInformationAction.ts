@@ -49,7 +49,8 @@ export const submitNomineeInformationAction = async (
     );
   }
 
-  const res = await fetch(`${BACKEND_URL}/application/submitNomineeInformation`,
+  const res = await fetch(
+    `${BACKEND_URL}/application/submitNomineeInformation`,
     {
       method: "POST",
       headers: {
@@ -58,10 +59,12 @@ export const submitNomineeInformationAction = async (
       },
       body: payload,
       cache: "no-store",
-    }
+    },
   );
 
-  const result = (await res.json().catch(() => null)) as SubmitNomineeInformationResponse;
+  const result = (await res
+    .json()
+    .catch(() => null)) as SubmitNomineeInformationResponse;
 
   if (!res.ok || !result.success || !result.data)
     throw new Error(result?.message || "Failed to submit nominee information");

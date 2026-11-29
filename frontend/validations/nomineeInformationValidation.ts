@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 import { Documents, Relations } from "@/types/NomineeInformation.type";
 

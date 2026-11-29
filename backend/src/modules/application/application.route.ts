@@ -102,4 +102,28 @@ router.post(
   applicationController.submitNomineeInformation,
 );
 
+router.post(
+  "/submitSignature",
+  upload.fields([
+    {
+      name: "signatureImage",
+      maxCount: 1,
+    },
+  ]),
+  auth(),
+  applicationController.submitSignature,
+);
+
+// router.get("/getMyApplicationData/:applicationId",
+router.get("/getMyApplicationData",
+  auth(),
+  applicationController.myApplicationData
+);
+
+router.post(
+  "/confirmMyApplication",
+  auth(),
+  applicationController.confirmMyApplication
+);
+
 export const applicationRoutes = router;

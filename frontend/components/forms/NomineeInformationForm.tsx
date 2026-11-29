@@ -3,14 +3,11 @@
 import { format } from "date-fns";
 import {
     type NomineeInformationErrors,
-    NomineeInformationFormValues,
     nomineeInformationSchema
 } from "@/validations/nomineeInformationValidation";
-
 import {
     Documents,
-    Relations,
-    NomineeInformationPayload,
+    type Relations,
 } from "@/types/NomineeInformation.type";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -25,7 +22,6 @@ import { FaChevronDown, FaUpload } from "react-icons/fa";
 import { toast } from "sonner";
 import CameraCapture from "@/components/CameraCapture";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
-import { uploadNidImagesAction } from "@/app/_actions/NidUploadAction";
 import { Field, FieldError, FieldGroup, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
@@ -287,7 +283,7 @@ const NomineeInformationForm = () => {
                     : "Something went wrong. Please try again later";
 
             toast.error(message);
-        } 
+        }
     };
 
     const getImageErrorField = (
@@ -602,6 +598,7 @@ const NomineeInformationForm = () => {
                                         >
                                             <Calendar
                                                 mode="single"
+                                                disabled={(date) => date > new Date()}
                                                 selected={
                                                     formData.dateOfBirth
                                                         ? new Date(`${formData.dateOfBirth}T00:00:00`)
@@ -694,13 +691,17 @@ const NomineeInformationForm = () => {
                                 </Field>
 
                                 {/* NID / Document Number */}
-                                <Field className="min-w-0 sm:col-span-2">
+                                {
+                                    formData.documentType &&
+                                    <Field className="min-w-0 sm:col-span-2">
                                     <FieldLabel htmlFor="nidNumber">
-                                        {formData.documentType === Documents.PASSPORT
-                                            ? "Passport Number"
-                                            : formData.documentType === Documents.DRIVING_LICENSE
-                                                ? "Driving License Number"
-                                                : "NID Number"}
+                                        {
+                                            formData.documentType === Documents.PASSPORT
+                                                ? "Passport Number"
+                                                : formData.documentType === Documents.DRIVING_LICENSE
+                                                    ? "Driving License Number"
+                                                    : "NID Number"
+                                        }
                                     </FieldLabel>
 
                                     <Input
@@ -723,6 +724,7 @@ const NomineeInformationForm = () => {
                                         <FieldError className="text-start">{errors.nidNumber}</FieldError>
                                     )}
                                 </Field>
+                                }
 
                             </div>
                         </div>

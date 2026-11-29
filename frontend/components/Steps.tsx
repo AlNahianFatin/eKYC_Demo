@@ -30,8 +30,8 @@ const steps: Step[] = [
     { number: 8, title: "Account Information", href: "/account-information" },
     { number: 9, title: "Nominee Information", href: "/nominee-information" },
     { number: 10, title: "Applicant's Signature", href: "/upload-signature" },
-    { number: 11, title: "Account Preview", href: "/account-preview" },
-    { number: 12, title: "Confirmation", href: "/complete" },
+    { number: 11, title: "Account Preview", href: "/preview" },
+    // { number: 12, title: "Confirmation", href: "/complete" },
 ];
 
 const Steps = ({ stepNumber }: { stepNumber: number }) => {

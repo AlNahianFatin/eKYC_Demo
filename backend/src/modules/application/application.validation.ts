@@ -431,10 +431,14 @@ export const submitNomineeInfoZodSchema = z
       .min(1, "Please select nominee's post office"),
   })
 
-// export type NomineeInformationFormValues = z.infer<
-//   typeof submitNomineeInfoZodSchema
-// >;
-
-// export type NomineeInformationErrors = Partial<
-//   Record<keyof NomineeInformationFormValues, string>
-// >;
+export const submitSignatureZodSchema = z
+  .object({
+    signatureImage: getCustomFileSchema<File | null>(
+      `Signature image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
+    )
+      .refine((value) => typeof value === "object" &&
+        value !== null &&
+        "mimetype" in value, {
+        message: "Signature image is required",
+      }),
+  })

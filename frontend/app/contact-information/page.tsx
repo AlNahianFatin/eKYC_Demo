@@ -8,13 +8,13 @@ type NidAddressesResponse = {
   statusCode?: number;
   message: string;
   data: {
-    nidPermanentAddress: string,
-    nidPresentAddress: string,
-    nidCountry: string,
+    nidPermanentAddress: string;
+    nidPresentAddress: string;
+    nidCountry: string;
   } | null;
 };
 
-export default async function ContactInformationPage () {
+export default async function ContactInformationPage() {
   const result: NidAddressesResponse = await getNidAddressesAction();
 
   return (
@@ -33,12 +33,14 @@ export default async function ContactInformationPage () {
             </div>
 
             <div className="my-5 mx-3">
-              <ContactInformationForm nidPermanentAddress={result.data?.nidPermanentAddress ?? ""}
-                nidPresentAddress={result.data?.nidPresentAddress ?? ""} />
+              <ContactInformationForm
+                nidPermanentAddress={result.data?.nidPermanentAddress ?? ""}
+                nidPresentAddress={result.data?.nidPresentAddress ?? ""}
+              />
             </div>
           </div>
         </div>
       </div>
     </AuthGuard>
   );
-};
+}

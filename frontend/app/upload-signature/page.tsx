@@ -1,5 +1,5 @@
 import AuthGuard from "@/components/auth/auth-guard";
-import NomineeInformationForm from "@/components/forms/NomineeInformationForm";
+import SignatureForm from "@/components/forms/SignatureForm";
 import Steps from "@/components/Steps";
 
 export default async function UploadSignaturePage() {
@@ -19,11 +19,11 @@ export default async function UploadSignaturePage() {
             </div>
 
             <div className="my-5 mx-3">
-              <NomineeInformationForm />
+              <SignatureForm />
             </div>
           </div>
         </div>
       </div>
     </AuthGuard>
   );
-};
+}

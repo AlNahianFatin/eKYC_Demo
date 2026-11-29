@@ -76,11 +76,15 @@ model application {
     relativeInPublicFunctions Boolean?
     relativeHighOfficial      Boolean?
 
+    signatureImage         String?
+    signatureImagePublicId String?
+
+    termsAccepted Boolean @default(false)
+
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
     nationalId String?
-    nid        nidRecord? @relation(fields: [nationalId], references: [nationalId], onDelete: Cascade, onUpdate: Cascade)
 
     temporaryOtp temporaryOtp?
 

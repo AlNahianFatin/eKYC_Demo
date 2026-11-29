@@ -1052,6 +1052,290 @@ async function submitNomineeInformation(
   return updatedApplication;
 }
 
+async function submitSignature(
+  applicationId: string,
+  signatureImage: Express.Multer.File | null
+) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const application = await prisma.application.findUnique({
+    where: {
+      id: applicationId
+    },
+    include: {
+      nominee: true
+    }
+  });
+
+  if (!application?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
+
+  if (!application?.nationalId || !application.photo) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete NID verification before submitting your selfie",
+    );
+  }
+
+  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete product selection before submitting your contact information",
+    );
+  }
+
+  if (!application.permanentAddress || !application.presentAddress) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact information submission before submitting your personal information",
+    );
+  }
+
+  if
+    (!application.nameBn || !application.fatherName || !application.motherName) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete personal information submission before submitting your account information",
+    );
+  }
+
+  if
+    (!application.services || !application.debitCardName) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete account information submission before submitting your nominee information",
+    );
+  }
+
+  if
+    (!application.nominee) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete nominee information submission before submitting your signature",
+    );
+  }
+
+  const signatureImageUploadResult = await new Promise<UploadApiResponse>(
+    (resolve, reject) => {
+      cloudinary.uploader
+        .upload_stream(
+          {
+            resource_type: "auto",
+          },
+
+          async (error, result) => {
+            if (error) {
+              return reject(error);
+            }
+
+            if (!result) {
+              throw new AppError(
+                httpStatus.INTERNAL_SERVER_ERROR,
+                "No result returned from Cloudinary",
+              );
+            }
+
+            resolve(result);
+          },
+        )
+        .end(signatureImage?.buffer);
+    },
+  );
+
+  const updatedApplication = await prisma.application.update({
+    where: {
+      id: applicationId
+    },
+    data: {
+      signatureImage: signatureImageUploadResult.secure_url ?? null,
+      signatureImagePublicId: signatureImageUploadResult.public_id ?? null,
+    },
+  });
+
+  return updatedApplication;
+}
+
+async function myApplicationData(
+  applicationId: string,
+) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const application = await prisma.application.findUnique({
+    where: {
+      id: applicationId
+    },
+    include: {
+      nominee: true,
+      branch: true
+    }
+  });
+
+  if (!application?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
+
+  if (!application?.nationalId || !application.photo) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete NID verification before submitting your selfie",
+    );
+  }
+
+  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete product selection before submitting your contact information",
+    );
+  }
+
+  if (!application.permanentAddress || !application.presentAddress) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact information submission before submitting your personal information",
+    );
+  }
+
+  if
+    (!application.nameBn || !application.fatherName || !application.motherName) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete personal information submission before submitting your account information",
+    );
+  }
+
+  if
+    (!application.services || !application.debitCardName) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete account information submission before submitting your nominee information",
+    );
+  }
+
+  if
+    (!application.nominee) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete nominee information submission before submitting your signature",
+    );
+  }
+
+  if
+    (!application.signatureImage) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete signature submission before confirming your application",
+    );
+  }
+
+  return application;
+}
+
+async function confirmMyApplication(
+  applicationId: string,
+  { termsAccepted }: { termsAccepted: boolean }
+) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const application = await prisma.application.findUnique({
+    where: {
+      id: applicationId
+    },
+    include: {
+      nominee: true,
+      branch: true
+    }
+  });
+
+  if (!application?.contactNumber) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact number verification before uploading your NID image",
+    );
+  }
+
+  if (!application?.nationalId || !application.photo) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete NID verification before submitting your selfie",
+    );
+  }
+
+  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete product selection before submitting your contact information",
+    );
+  }
+
+  if (!application.permanentAddress || !application.presentAddress) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete contact information submission before submitting your personal information",
+    );
+  }
+
+  if
+    (!application.nameBn || !application.fatherName || !application.motherName) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete personal information submission before submitting your account information",
+    );
+  }
+
+  if
+    (!application.services || !application.debitCardName) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete account information submission before submitting your nominee information",
+    );
+  }
+
+  if
+    (!application.nominee) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete nominee information submission before submitting your signature",
+    );
+  }
+
+  if
+    (!application.signatureImage) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Complete signature submission before confirming your application",
+    );
+  }
+
+  if (!termsAccepted)
+    throw new AppError(httpStatus.BAD_REQUEST, "Please read and accept all the terms and conditions first!");
+
+  const updatedApplication = await prisma.application.update({
+    where: { id: applicationId },
+    data: { termsAccepted: true }
+  });
+
+  return updatedApplication;
+}
+
 export const applicationService = {
   SubmitContactNumber,
   VerifyContactNumber,
@@ -1065,4 +1349,7 @@ export const applicationService = {
   submitPersonalInformation,
   submitAccountInformation,
   submitNomineeInformation,
+  submitSignature,
+  myApplicationData,
+  confirmMyApplication
 };

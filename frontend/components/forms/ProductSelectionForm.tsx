@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import { CustomButton } from "../CustomButton";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { useRouter } from "next/navigation";
-import { submitProductSelectionAction } from "@/app/_actions/ProductSelectionAction";
+import { type BranchesResponse, getAllBranches, submitProductSelectionAction } from "@/app/_actions/ProductSelectionAction";
 import type { Branch } from "@/types/Branch.type";
 
 interface ProductOption {
@@ -36,10 +36,6 @@ interface ProductOption {
 type AccountType = "CURRENT" | "SAVINGS";
 
 type TransactionPlan = "SIMPLIFIED" | "REGULAR";
-
-interface ProductSelectionFormProps {
-    branch: Branch[] | null;
-}
 
 const CURRENT_PRODUCTS: ProductOption[] = [
     {
@@ -59,9 +55,10 @@ const SAVINGS_PRODUCTS: ProductOption[] = [
     },
 ];
 
-const ProductSelectionForm = ({
-    branch,
-}: ProductSelectionFormProps) => {
+const ProductSelectionForm = async () => {
+    const result: BranchesResponse = await getAllBranches();
+    const branch = result.data;
+
     const router = useRouter();
 
     const [loading, setLoading] = useState(false);

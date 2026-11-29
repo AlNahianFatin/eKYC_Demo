@@ -1,11 +1,10 @@
 import AuthGuard from "@/components/auth/auth-guard";
 import ProductSelectionForm from "@/components/forms/ProductSelectionForm";
 import Steps from "@/components/Steps";
-import { getAllBranches, type BranchesResponse } from "../_actions/ProductSelectionAction";
+import { Suspense } from "react";
+import Loading from "../loading";
 
 export default async function ProductSelectionPage() {
-  const result: BranchesResponse = await getAllBranches();
-
   return (
     <AuthGuard>
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
@@ -26,11 +25,13 @@ export default async function ProductSelectionPage() {
                 Select your account type based on simplified or regular plan.
               </p>
 
-              <ProductSelectionForm branch={result?.data || null} />
+              {/* <Suspense fallback={<Loading />}> */}
+              <ProductSelectionForm />
+              {/* </Suspense> */}
             </div>
           </div>
         </div>
       </div>
     </AuthGuard>
   );
-};
+}

@@ -14,7 +14,7 @@ type SubmitContactNumberResponse = {
   data: {
     accessToken: string;
     refreshToken: string;
-    otp: string
+    otp: string;
   } | null;
 };
 
@@ -29,7 +29,7 @@ type ResendOtpResponse = {
   statusCode?: number;
   message: string;
   data: {
-    otp: string
+    otp: string;
   } | null;
 };
 
@@ -56,7 +56,9 @@ export const submitContactNumberAction = async (
     cache: "no-store",
   });
 
-  const result = (await res.json().catch(() => null)) as SubmitContactNumberResponse;
+  const result = (await res
+    .json()
+    .catch(() => null)) as SubmitContactNumberResponse;
 
   if (!res.ok || !result.success || !result.data)
     throw new Error(result?.message || "Failed to add contact number");
@@ -87,8 +89,7 @@ export const verifyContactNumberAction = async (
   otp: string,
   // formData: FormData,
 ): Promise<VerifyContactNumberResponse> => {
-  if (!otp)
-    throw new Error("A valid otp is required");
+  if (!otp) throw new Error("A valid otp is required");
 
   const accessToken = await isAccessTokenExist();
 
@@ -124,7 +125,9 @@ export const verifyContactNumberAction = async (
     cache: "no-store",
   });
 
-  const result = (await res.json().catch(() => null)) as VerifyContactNumberResponse;
+  const result = (await res
+    .json()
+    .catch(() => null)) as VerifyContactNumberResponse;
 
   if (!res.ok || !result.success)
     throw new Error(result?.message || "Failed to verify contact number");

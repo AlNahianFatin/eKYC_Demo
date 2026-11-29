@@ -25,13 +25,13 @@ type ProductSelectionResponse = {
 };
 
 type ProductSelectionPayload = {
-  accountType: string,
-  transactionPlan: string,
-  ownershipType: string,
-  branchId: string,
-  currency: string,
-  product: string
-}
+  accountType: string;
+  transactionPlan: string;
+  ownershipType: string;
+  branchId: string;
+  currency: string;
+  product: string;
+};
 
 const BACKEND_URL = (
   config.backend_url ?? "http://localhost:5000/api/v1"
@@ -51,7 +51,10 @@ export const getAllBranches = async (): Promise<BranchesResponse> => {
   const tokenResult = verifyToken(accessToken);
 
   if (!tokenResult.success) {
-    console.error("Contact information addition authentication failed:", tokenResult.error);
+    console.error(
+      "Contact information addition authentication failed:",
+      tokenResult.error,
+    );
 
     await ClearCookies();
 
@@ -74,25 +77,25 @@ export const getAllBranches = async (): Promise<BranchesResponse> => {
     throw new Error(`Failed to fetch branches. Status: ${res.status}`);
   }
 
-  const result = (await res
-    .json()
-    .catch(() => null)) as BranchesResponse;
+  const result = (await res.json().catch(() => null)) as BranchesResponse;
 
   if (!res.ok || !result.success || !result.data) {
     throw new Error(result?.message || "Failed to get the branch data");
   }
 
   return result;
-}
+};
 
 export const submitProductSelectionAction = async (
   payload: ProductSelectionPayload,
 ): Promise<ProductSelectionResponse> => {
   if (!payload.accountType) throw new Error("Please select an account type");
 
-  if (!payload.transactionPlan) throw new Error("Please select a transaction plan");
+  if (!payload.transactionPlan)
+    throw new Error("Please select a transaction plan");
 
-  if (!payload.ownershipType) throw new Error("Please select an ownership type");
+  if (!payload.ownershipType)
+    throw new Error("Please select an ownership type");
 
   if (!payload.branchId) throw new Error("Please select your preferred branch");
 
@@ -114,7 +117,10 @@ export const submitProductSelectionAction = async (
   const tokenResult = verifyToken(accessToken);
 
   if (!tokenResult.success) {
-    console.error("Product selection authentication failed:", tokenResult.error);
+    console.error(
+      "Product selection authentication failed:",
+      tokenResult.error,
+    );
 
     await ClearCookies();
 

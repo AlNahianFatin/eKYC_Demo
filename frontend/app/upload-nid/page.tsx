@@ -13,7 +13,7 @@ export default async function UploadNidPage() {
             <div className="bg-linear-to-r from-emerald-300 to-teal-900 px-6 py-4 sm:px-10 text-white text-center sm:text-left flex flex-col sm:flex-row justify-center items-center gap-4">
               <div className="flex flex-col justify-center items-center">
                 <h1 className="text-2xl sm:text-2xl font-bold mt-1">
-                  Upload your NID
+                  Upload Your NID
                 </h1>
               </div>
             </div>
@@ -29,4 +29,4 @@ export default async function UploadNidPage() {
       </div>
     </AuthGuard>
   );
-};
+}
