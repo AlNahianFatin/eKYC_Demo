@@ -34,7 +34,10 @@ export const SubmitContactNumberZodSchema = z.object({
 export const EnterOtpZodSchema = z.object({
   otp: z
     .string()
-    .length(6, "Please provide the valid 6-digits OTP sent to your provided mobile number")
+    .length(
+      6,
+      "Please provide the valid 6-digits OTP sent to your provided mobile number",
+    )
     .refine((val) => val === "" || /\d{6}$/.test(val), {
       message: "Please provide a valid Bangladeshi mobile number",
     }),
@@ -76,8 +79,10 @@ export const addContactInfoZodSchema = z.object({
   permanentCountry: z
     .string("Permanent country must be valid country")
     .min(5, "Please select valid permanent country"),
-  permanentDivision: z
-    .enum(BangladeshDivision, "Permanent division must be valid bangladeshi division"),
+  permanentDivision: z.enum(
+    BangladeshDivision,
+    "Permanent division must be valid bangladeshi division",
+  ),
   permanentDistrict: z
     .string("Permanent district must be valid district")
     .min(2, "Please select valid permanent district"),
@@ -87,8 +92,7 @@ export const addContactInfoZodSchema = z.object({
   permanentPostOffice: z
     .string("Permanent post office must be valid post office")
     .min(5, "Please select valid permanent post office"),
-  permanentPostalCode: z
-    .coerce.number("Please select a valid post office"),
+  permanentPostalCode: z.coerce.number("Please select a valid post office"),
 
   presentAddress: z
     .string("Present address must be valid address")
@@ -96,8 +100,10 @@ export const addContactInfoZodSchema = z.object({
   presentCountry: z
     .string("Present country must be valid country")
     .min(5, "Please select valid present country"),
-  presentDivision: z
-    .enum(BangladeshDivision, "Present division must be valid bangladeshi division"),
+  presentDivision: z.enum(
+    BangladeshDivision,
+    "Present division must be valid bangladeshi division",
+  ),
   presentDistrict: z
     .string("Present district must be valid district")
     .min(2, "Please select valid present district"),
@@ -107,11 +113,12 @@ export const addContactInfoZodSchema = z.object({
   presentPostOffice: z
     .string("Present post office must be valid post office")
     .min(5, "Please select valid present post office"),
-  presentPostalCode: z
-    .coerce.number("Please select a valid post office"),
+  presentPostalCode: z.coerce.number("Please select a valid post office"),
 
-
-  preferredMailingAddress: z.enum(MailingAddress, "Please select either 'PERMANENT' or 'PRESENT' address as your preferred mailing address")
+  preferredMailingAddress: z.enum(
+    MailingAddress,
+    "Please select either 'PERMANENT' or 'PRESENT' address as your preferred mailing address",
+  ),
 });
 
 export const submitPersonalInfoZodSchema = z
@@ -134,11 +141,9 @@ export const submitPersonalInfoZodSchema = z
       .min(3, "Please enter your mother's name")
       .max(100, "Mother's name cannot exceed 100 characters"),
 
-    maritalStatus: z
-      .enum(
-        ["SINGLE", "MARRIED", "DIVORCED"],
-        { error: "Please select your marital status" }
-      ),
+    maritalStatus: z.enum(["SINGLE", "MARRIED", "DIVORCED"], {
+      error: "Please select your marital status",
+    }),
 
     spouseName: z
       .string("Please enter valid spouse name")
@@ -147,24 +152,18 @@ export const submitPersonalInfoZodSchema = z
       .optional()
       .default(""),
 
-    gender: z.enum(
-      ["MALE", "FEMALE"],
-      { error: "Please select your gender" }
-    ),
+    gender: z.enum(["MALE", "FEMALE"], { error: "Please select your gender" }),
 
     religion: z.enum(
       ["ISLAM", "HINDUISM", "CHRISTIANITY", "BUDDHISM", "OTHERS"],
-      { error: "Please select your religion" }
+      { error: "Please select your religion" },
     ),
 
-    email: z
-      .email("Please enter a valid email address")
-      .trim(),
+    email: z.email("Please enter a valid email address").trim(),
 
-    profession: z.enum(
-      ["JOB", "BUSINESS"],
-      { error: "Please select your profession" }
-    ),
+    profession: z.enum(["JOB", "BUSINESS"], {
+      error: "Please select your profession",
+    }),
 
     professionType: z.enum(
       [
@@ -176,7 +175,7 @@ export const submitPersonalInfoZodSchema = z
         "LIMITED_COMPANY",
         "FREELANCER",
       ],
-      { error: "Please select your profession type" }
+      { error: "Please select your profession type" },
     ),
 
     organizationName: z
@@ -199,7 +198,7 @@ export const submitPersonalInfoZodSchema = z
           /^\d+(\.\d{1,2})?$/.test(value) &&
           Number.isFinite(Number(value)) &&
           Number(value) >= 0,
-        "Please enter a valid monthly income"
+        "Please enter a valid monthly income",
       ),
 
     nationality: z.enum(
@@ -214,12 +213,12 @@ export const submitPersonalInfoZodSchema = z
         "EUROPEAN",
         "OTHER",
       ],
-      { error: "Please select your nationality" }
+      { error: "Please select your nationality" },
     ),
 
     residentialStatus: z.enum(
       ["RESIDENT", "WORK_PERMIT", "TEMPORARY", "STUDENT_PERMIT"],
-      { error: "Please select your residential status" }
+      { error: "Please select your residential status" },
     ),
 
     eTin: z
@@ -230,10 +229,7 @@ export const submitPersonalInfoZodSchema = z
       .optional(),
   })
   .superRefine((data, ctx) => {
-    if (
-      data.maritalStatus === "MARRIED" &&
-      !data.spouseName.trim()
-    ) {
+    if (data.maritalStatus === "MARRIED" && !data.spouseName.trim()) {
       ctx.addIssue({
         code: "custom",
         path: ["spouseName"],
@@ -242,11 +238,7 @@ export const submitPersonalInfoZodSchema = z
     }
 
     const validProfessionTypes = {
-      JOB: [
-        "GOVERNMENT_EMPLOYEE",
-        "PRIVATE_EMPLOYEE",
-        "SELF_EMPLOYED",
-      ],
+      JOB: ["GOVERNMENT_EMPLOYEE", "PRIVATE_EMPLOYEE", "SELF_EMPLOYED"],
       BUSINESS: [
         "SOLE_PROPRIETOR",
         "PARTNERSHIP",
@@ -257,7 +249,7 @@ export const submitPersonalInfoZodSchema = z
 
     if (
       !validProfessionTypes[data.profession].includes(
-        data.professionType as never
+        data.professionType as never,
       )
     ) {
       ctx.addIssue({
@@ -280,27 +272,26 @@ export const submitAccountInfoZodSchema = z
       .max(26, "Debit card name cannot exceed 26 characters")
       .optional(),
 
-    usaCitizen: z
-      .boolean("Please select your FATCA declaration")
-    ,
+    usaCitizen: z.boolean("Please select your FATCA declaration"),
 
-    beenInPublicFunctions: z
-      .boolean("Please select your engagement in prominent public functions"),
+    beenInPublicFunctions: z.boolean(
+      "Please select your engagement in prominent public functions",
+    ),
 
-    beenHighOfficial: z
-      .boolean("Please select your engagement in international organization"),
+    beenHighOfficial: z.boolean(
+      "Please select your engagement in international organization",
+    ),
 
-    relativeInPublicFunctions: z
-      .boolean("Please select your connection in prominent public functions"),
+    relativeInPublicFunctions: z.boolean(
+      "Please select your connection in prominent public functions",
+    ),
 
-    relativeHighOfficial: z
-      .boolean("Please select your connection in international organization"),
+    relativeHighOfficial: z.boolean(
+      "Please select your connection in international organization",
+    ),
   })
   .superRefine((data, ctx) => {
-    if (
-      data.services.length > 0 &&
-      !data.debitCardName
-    ) {
+    if (data.services.length > 0 && !data.debitCardName) {
       ctx.addIssue({
         code: "custom",
         path: ["debitCardName"],
@@ -308,7 +299,6 @@ export const submitAccountInfoZodSchema = z
       });
     }
   });
-
 
 export const MAX_FILE_SIZE = 5;
 
@@ -351,94 +341,97 @@ export const getCustomFileSchema = <T>(message: string) =>
     },
   );
 
-export const submitNomineeInfoZodSchema = z
-  .object({
-    name: z
-      .string("Please enter nominee's valid name")
-      .trim()
-      .min(5, "Nominee's name is required")
-      .max(255, "Nominee's name cannot be greater than 255 characters"),
+export const submitNomineeInfoZodSchema = z.object({
+  name: z
+    .string("Please enter nominee's valid name")
+    .trim()
+    .min(5, "Nominee's name is required")
+    .max(255, "Nominee's name cannot be greater than 255 characters"),
 
-    dateOfBirth: z
-      .string("Please select valid date of birth")
-      .min(1, "Please select the date of birth")
-      .trim(),
+  dateOfBirth: z
+    .string("Please select valid date of birth")
+    .min(1, "Please select the date of birth")
+    .trim(),
 
-    relation: z
-      .enum(NomineeRelations, "Please select a valid relation with the nominee"),
+  relation: z.enum(
+    NomineeRelations,
+    "Please select a valid relation with the nominee",
+  ),
 
-    documentType: z
-      .enum(NomineeDocuments, "Please select a valid document type"),
+  documentType: z.enum(NomineeDocuments, "Please select a valid document type"),
 
-    nidNumber: z
-      .string()
-      .length(10, "Please enter the valid 10-digit NID number")
-      .refine((val) => val === "" || /\d{10}$/.test(val), {
-        message: "Please enter the valid 10-digit NID number",
-      }),
+  nidNumber: z
+    .string()
+    .length(10, "Please enter the valid 10-digit NID number")
+    .refine((val) => val === "" || /\d{10}$/.test(val), {
+      message: "Please enter the valid 10-digit NID number",
+    }),
 
-    nomineeImage: getCustomFileSchema<File | null>(
-      `Nominee image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
-    )
-      .refine((value) => typeof value === "object" &&
-        value !== null &&
-        "mimetype" in value, {
-        message: "Nominee image is required",
-      }),
+  nomineeImage: getCustomFileSchema<File | null>(
+    `Nominee image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
+  ).refine(
+    (value) =>
+      typeof value === "object" && value !== null && "mimetype" in value,
+    {
+      message: "Nominee image is required",
+    },
+  ),
 
-    frontImage: getCustomFileSchema<File | null>(
-      `Nominee document front image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
-    )
-      .refine((value) => typeof value === "object" &&
-        value !== null &&
-        "mimetype" in value, {
-        message: "Nominee document front image is required",
-      }),
+  frontImage: getCustomFileSchema<File | null>(
+    `Nominee document front image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
+  ).refine(
+    (value) =>
+      typeof value === "object" && value !== null && "mimetype" in value,
+    {
+      message: "Nominee document front image is required",
+    },
+  ),
 
-    backImage: getCustomFileSchema<File | null>(
-      `Nominee document back image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
-    )
-      .refine((value) => typeof value === "object" &&
-        value !== null &&
-        "mimetype" in value, {
-        message: "Nominee document back image is required",
-      }),
+  backImage: getCustomFileSchema<File | null>(
+    `Nominee document back image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
+  ).refine(
+    (value) =>
+      typeof value === "object" && value !== null && "mimetype" in value,
+    {
+      message: "Nominee document back image is required",
+    },
+  ),
 
-    area: z
-      .string("Please enter valid area")
-      .trim()
-      .min(3, "Area cannot be within just 3 characters")
-      .max(255, "Area cannot be greater than 255 characters"),
+  area: z
+    .string("Please enter valid area")
+    .trim()
+    .min(3, "Area cannot be within just 3 characters")
+    .max(255, "Area cannot be greater than 255 characters"),
 
-    country: z
-      .string("Please select a valid country")
-      .min(1, "Please select nominee's country"),
+  country: z
+    .string("Please select a valid country")
+    .min(1, "Please select nominee's country"),
 
-    division: z
-      .string("Please select a valid division")
-      .min(1, "Please select nominee's division"),
+  division: z
+    .string("Please select a valid division")
+    .min(1, "Please select nominee's division"),
 
-    district: z
-      .string("Please select a valid district")
-      .min(1, "Please select nominee's district"),
+  district: z
+    .string("Please select a valid district")
+    .min(1, "Please select nominee's district"),
 
-    postOffice: z
-      .string("Please select a valid post office")
-      .min(1, "Please select nominee's post office"),
+  postOffice: z
+    .string("Please select a valid post office")
+    .min(1, "Please select nominee's post office"),
 
-    postalCode: z
-      .string("Please select a valid post office")
-      .min(1, "Please select nominee's post office"),
-  })
+  postalCode: z
+    .string("Please select a valid post office")
+    .min(1, "Please select nominee's post office"),
+});
 
-export const submitSignatureZodSchema = z
-  .object({
-    signatureImage: getCustomFileSchema<File | null>(
-      `Signature image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
-    )
-      .refine((value) => typeof value === "object" &&
-        value !== null &&
-        "mimetype" in value, {
-        message: "Signature image is required",
-      }),
-  })
+export const submitSignatureZodSchema = z.object({
+  signatureImage: getCustomFileSchema<File | null>(
+    `Signature image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
+  ).refine(
+    (value) =>
+      typeof value === "object" && value !== null && "mimetype" in value,
+    {
+      message: "Signature image is required",
+    },
+  ),
+});

@@ -2,8 +2,18 @@ import { applicationService } from "./application.service";
 import { hasValidImageSignature } from "../../middlewares/nidUpload";
 import httpStatus from "http-status";
 import type { NextFunction, Request, Response } from "express";
-import { nidUploadBodyZodSchema, submitNomineeInfoZodSchema, submitSignatureZodSchema } from "./application.validation";
-import type { AccountInformationPayload, ContactInformation, NidUploadRequest, PersonalInformationPayload, SelectProduct } from "./application.interface";
+import {
+  nidUploadBodyZodSchema,
+  submitNomineeInfoZodSchema,
+  submitSignatureZodSchema,
+} from "./application.validation";
+import type {
+  AccountInformationPayload,
+  ContactInformation,
+  NidUploadRequest,
+  PersonalInformationPayload,
+  SelectProduct,
+} from "./application.interface";
 import { AppError } from "../../utils/AppError";
 import { sendResponse } from "../../utils/sendResponse";
 import config from "../../config";
@@ -76,11 +86,7 @@ async function VerifyContactNumber(
   }
 }
 
-async function resendOtp(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) {
+async function resendOtp(req: Request, res: Response, next: NextFunction) {
   try {
     const applicationId = req.user?.applicationId as string;
 
@@ -130,9 +136,9 @@ async function uploadNidImages(
     // Multer .fields() stores files in req.files.
     const files = req.files as
       | {
-        frontImage?: Express.Multer.File[];
-        backImage?: Express.Multer.File[];
-      }
+          frontImage?: Express.Multer.File[];
+          backImage?: Express.Multer.File[];
+        }
       | undefined;
 
     const frontImage = files?.frontImage?.[0];
@@ -274,7 +280,11 @@ async function getAddresses(req: Request, res: Response, next: NextFunction) {
   }
 }
 
-async function addContactInformation(req: Request, res: Response, next: NextFunction) {
+async function addContactInformation(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   try {
     const applicationId = req.user?.applicationId as string;
 
@@ -287,7 +297,10 @@ async function addContactInformation(req: Request, res: Response, next: NextFunc
       );
     }
 
-    const result = await applicationService.addContactInformation(applicationId, payload);
+    const result = await applicationService.addContactInformation(
+      applicationId,
+      payload,
+    );
 
     sendResponse(res, {
       success: true,
@@ -300,11 +313,16 @@ async function addContactInformation(req: Request, res: Response, next: NextFunc
   }
 }
 
-async function getNidPersonalInformation(req: Request, res: Response, next: NextFunction) {
+async function getNidPersonalInformation(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   try {
     const applicationId = req.user?.applicationId as string;
 
-    const result = await applicationService.getNidPersonalInformation(applicationId);
+    const result =
+      await applicationService.getNidPersonalInformation(applicationId);
 
     sendResponse(res, {
       success: true,
@@ -317,7 +335,11 @@ async function getNidPersonalInformation(req: Request, res: Response, next: Next
   }
 }
 
-async function submitPersonalInformation(req: Request, res: Response, next: NextFunction) {
+async function submitPersonalInformation(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   try {
     const applicationId = req.user?.applicationId as string;
 
@@ -330,7 +352,10 @@ async function submitPersonalInformation(req: Request, res: Response, next: Next
       );
     }
 
-    const result = await applicationService.submitPersonalInformation(applicationId, payload);
+    const result = await applicationService.submitPersonalInformation(
+      applicationId,
+      payload,
+    );
 
     res.clearCookie("accessToken");
     res.clearCookie("refreshToken");
@@ -360,7 +385,11 @@ async function submitPersonalInformation(req: Request, res: Response, next: Next
   }
 }
 
-async function submitAccountInformation(req: Request, res: Response, next: NextFunction) {
+async function submitAccountInformation(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   try {
     const applicationId = req.user?.applicationId as string;
 
@@ -373,7 +402,10 @@ async function submitAccountInformation(req: Request, res: Response, next: NextF
       );
     }
 
-    const result = await applicationService.submitAccountInformation(applicationId, payload);
+    const result = await applicationService.submitAccountInformation(
+      applicationId,
+      payload,
+    );
 
     sendResponse(res, {
       success: true,
@@ -386,7 +418,11 @@ async function submitAccountInformation(req: Request, res: Response, next: NextF
   }
 }
 
-async function submitNomineeInformation(req: Request, res: Response, next: NextFunction) {
+async function submitNomineeInformation(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   try {
     const applicationId = req.user?.applicationId as string;
 
@@ -402,15 +438,17 @@ async function submitNomineeInformation(req: Request, res: Response, next: NextF
       nomineeImage,
       frontImage,
       backImage,
-      ...req.body
+      ...req.body,
     };
 
-    const zodValidationResult = submitNomineeInfoZodSchema.safeParse(validationData);
+    const zodValidationResult =
+      submitNomineeInfoZodSchema.safeParse(validationData);
 
     if (!zodValidationResult.success) {
       throw new AppError(
         httpStatus.BAD_REQUEST,
-        zodValidationResult.error.issues[0]?.message ?? "Invalid nominee information",
+        zodValidationResult.error.issues[0]?.message ??
+          "Invalid nominee information",
       );
     }
 
@@ -423,7 +461,13 @@ async function submitNomineeInformation(req: Request, res: Response, next: NextF
       );
     }
 
-    const result = await applicationService.submitNomineeInformation(applicationId, nomineeImage, frontImage, backImage, payload);
+    const result = await applicationService.submitNomineeInformation(
+      applicationId,
+      nomineeImage,
+      frontImage,
+      backImage,
+      payload,
+    );
 
     sendResponse(res, {
       success: true,
@@ -431,13 +475,16 @@ async function submitNomineeInformation(req: Request, res: Response, next: NextF
       message: "Nominee information submitted successfully",
       data: result,
     });
-  }
-  catch (error) {
+  } catch (error) {
     next(error);
   }
 }
 
-async function submitSignature(req: Request, res: Response, next: NextFunction) {
+async function submitSignature(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   try {
     const applicationId = req.user?.applicationId as string;
     const files = req.files as {
@@ -448,15 +495,17 @@ async function submitSignature(req: Request, res: Response, next: NextFunction) 
 
     const validationData = {
       signatureImage,
-      ...req.body
+      ...req.body,
     };
 
-    const zodValidationResult = submitSignatureZodSchema.safeParse(validationData);
+    const zodValidationResult =
+      submitSignatureZodSchema.safeParse(validationData);
 
     if (!zodValidationResult.success) {
       throw new AppError(
         httpStatus.BAD_REQUEST,
-        zodValidationResult.error.issues[0]?.message ?? "Invalid signature image",
+        zodValidationResult.error.issues[0]?.message ??
+          "Invalid signature image",
       );
     }
 
@@ -469,7 +518,10 @@ async function submitSignature(req: Request, res: Response, next: NextFunction) 
       );
     }
 
-    const result = await applicationService.submitSignature(applicationId, signatureImage);
+    const result = await applicationService.submitSignature(
+      applicationId,
+      signatureImage,
+    );
 
     sendResponse(res, {
       success: true,
@@ -477,13 +529,16 @@ async function submitSignature(req: Request, res: Response, next: NextFunction) 
       message: "Signature submitted successfully",
       data: result,
     });
-  }
-  catch (error) {
+  } catch (error) {
     next(error);
   }
 }
 
-async function myApplicationData(req: Request, res: Response, next: NextFunction) {
+async function myApplicationData(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   try {
     const applicationId = req.user?.applicationId as string;
     // const applicationId = req.params.applicationId as string;
@@ -496,31 +551,40 @@ async function myApplicationData(req: Request, res: Response, next: NextFunction
       message: "Application data retrieved successfully",
       data: result,
     });
-  }
-  catch (error) {
+  } catch (error) {
     next(error);
   }
 }
 
-async function confirmMyApplication(req: Request, res: Response, next: NextFunction) {
+async function confirmMyApplication(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   try {
     const applicationId = req.user?.applicationId as string;
 
     const payload = req.body;
 
     if (!payload)
-      throw new AppError(httpStatus.BAD_REQUEST, "Please read and accept all the terms and conditions first");
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please read and accept all the terms and conditions first",
+      );
 
-    const result = await applicationService.confirmMyApplication(applicationId, payload);
+    const result = await applicationService.confirmMyApplication(
+      applicationId,
+      payload,
+    );
 
     sendResponse(res, {
       success: true,
       statusCode: httpStatus.OK,
-      message: "Application submitted successfully. Please wait for reviewal and approval",
+      message:
+        "Application submitted successfully. Please wait for reviewal and approval",
       data: result,
     });
-  }
-  catch (error) {
+  } catch (error) {
     next(error);
   }
 }
@@ -619,7 +683,7 @@ export const applicationController = {
   submitNomineeInformation,
   submitSignature,
   myApplicationData,
-  confirmMyApplication
+  confirmMyApplication,
   // getNidRecord,
   // getNidImage,
 };

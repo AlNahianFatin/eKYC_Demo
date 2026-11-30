@@ -1,6 +1,14 @@
 import httpStatus from "http-status";
 import { AppError } from "../../utils/AppError";
-import type { AccountInformationPayload, BangladeshNidMockResponse, ContactInformation, NidUploadRequest, NomineeInformationPayload, PersonalInformationPayload, SelectProduct } from "./application.interface";
+import type {
+  AccountInformationPayload,
+  BangladeshNidMockResponse,
+  ContactInformation,
+  NidUploadRequest,
+  NomineeInformationPayload,
+  PersonalInformationPayload,
+  SelectProduct,
+} from "./application.interface";
 import {
   BACK_SEARCH_ATTEMPTS,
   BACK_SIDE_ATTEMPTS,
@@ -24,7 +32,7 @@ import type { SignOptions } from "jsonwebtoken";
 import crypto from "node:crypto";
 // import { AccountInformationPayload } from "./application.validation";
 
-const OTP_LENGTH = 6
+const OTP_LENGTH = 6;
 
 async function SubmitContactNumber(contactNumber: string) {
   contactNumber = contactNumber.trim();
@@ -47,9 +55,8 @@ async function SubmitContactNumber(contactNumber: string) {
       "You have already applied for an account with us. Please wait for the application to be processed",
     );
 
-  const randomOtp = Array.from(
-    { length: OTP_LENGTH },
-    () => crypto.randomInt(0, 10).toString()
+  const randomOtp = Array.from({ length: OTP_LENGTH }, () =>
+    crypto.randomInt(0, 10).toString(),
   ).join("");
 
   const application = await prisma.application.create({
@@ -57,15 +64,15 @@ async function SubmitContactNumber(contactNumber: string) {
       contactNumber,
       temporaryOtp: {
         create: {
-          otp: randomOtp
-        }
-      }
+          otp: randomOtp,
+        },
+      },
     },
     include: {
       temporaryOtp: {
-        select: { otp: true }
-      }
-    }
+        select: { otp: true },
+      },
+    },
   });
 
   const jwtPayload = {
@@ -105,12 +112,12 @@ async function VerifyContactNumber(applicationId: string, otp: string) {
     );
 
   const customer = await prisma.application.findUnique({
-    where: { id: applicationId, },
+    where: { id: applicationId },
     include: {
       temporaryOtp: {
-        select: { otp: true }
-      }
-    }
+        select: { otp: true },
+      },
+    },
   });
 
   if (!customer?.temporaryOtp?.otp)
@@ -127,9 +134,9 @@ async function VerifyContactNumber(applicationId: string, otp: string) {
 
   await prisma.$transaction(async (tx) => {
     await tx.temporaryOtp.delete({
-      where: { applicationId: applicationId }
-    })
-  })
+      where: { applicationId: applicationId },
+    });
+  });
 
   return;
 }
@@ -142,12 +149,12 @@ async function resendOtp(applicationId: string) {
     );
 
   const customer = await prisma.application.findUnique({
-    where: { id: applicationId, },
+    where: { id: applicationId },
     include: {
       temporaryOtp: {
-        select: { otp: true }
-      }
-    }
+        select: { otp: true },
+      },
+    },
   });
 
   if (!customer?.temporaryOtp?.otp)
@@ -156,18 +163,16 @@ async function resendOtp(applicationId: string) {
       "Provide contact number before verifying your account",
     );
 
-  const randomOtp = Array.from(
-    { length: OTP_LENGTH },
-    () => crypto.randomInt(0, 10).toString()
+  const randomOtp = Array.from({ length: OTP_LENGTH }, () =>
+    crypto.randomInt(0, 10).toString(),
   ).join("");
 
   const result = await prisma.temporaryOtp.update({
     where: { applicationId },
-    data: { otp: randomOtp, },
+    data: { otp: randomOtp },
   });
 
-  if (config.mock_project)
-    return { otp: result.otp };
+  if (config.mock_project) return { otp: result.otp };
 
   return null;
 }
@@ -241,7 +246,8 @@ async function uploadNidImages(
       "Could not scan your NID card. Please clean your camera and NID card and try again",
     );
 
-  const governmentResponse: BangladeshNidMockResponse = await verifyNidWithGovernment(nidNumber);
+  const governmentResponse: BangladeshNidMockResponse =
+    await verifyNidWithGovernment(nidNumber);
   // const governmentResponse = await governmentResponseService.getNidRecord(nidNumber);
 
   if (!governmentResponse)
@@ -416,9 +422,12 @@ async function verifyFace(
 
   if (config.node_env === NodeEnvTypes.DEVELOPMENT)
     console.log(
-      "\nComparison result: ", comparison,
-      "\nSimilarity response: ", comparison.ok,
-      "\nSimilarity: ", comparison.similarity,
+      "\nComparison result: ",
+      comparison,
+      "\nSimilarity response: ",
+      comparison.ok,
+      "\nSimilarity: ",
+      comparison.similarity,
     );
 
   if (!comparison.ok || typeof comparison.similarity !== "number") {
@@ -565,17 +574,31 @@ async function getAddresses(applicationId: string) {
     );
   }
 
-  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+  if (
+    !application?.accountType ||
+    !application.transactionPlan ||
+    !application.ownershipType ||
+    !application.branchId ||
+    !application.currency ||
+    !application.product
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
     );
   }
 
-  return { nidPermanentAddress: application.nidPermanentAddress, nidPresentAddress: application.nidPresentAddress, nidCountry: application.nidCountry };
+  return {
+    nidPermanentAddress: application.nidPermanentAddress,
+    nidPresentAddress: application.nidPresentAddress,
+    nidCountry: application.nidCountry,
+  };
 }
 
-async function addContactInformation(applicationId: string, payload: ContactInformation) {
+async function addContactInformation(
+  applicationId: string,
+  payload: ContactInformation,
+) {
   if (!applicationId)
     throw new AppError(
       httpStatus.FORBIDDEN,
@@ -597,7 +620,7 @@ async function addContactInformation(applicationId: string, payload: ContactInfo
     presentSubDistrict,
     presentPostOffice,
     presentPostalCode,
-    preferredMailingAddress
+    preferredMailingAddress,
   } = payload;
 
   const application = await prisma.application.findUnique({
@@ -618,7 +641,14 @@ async function addContactInformation(applicationId: string, payload: ContactInfo
     );
   }
 
-  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+  if (
+    !application?.accountType ||
+    !application.transactionPlan ||
+    !application.ownershipType ||
+    !application.branchId ||
+    !application.currency ||
+    !application.product
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
@@ -642,7 +672,7 @@ async function addContactInformation(applicationId: string, payload: ContactInfo
       presentSubDistrict,
       presentPostOffice,
       presentPostalCode,
-      mailingAddress: preferredMailingAddress
+      mailingAddress: preferredMailingAddress,
     },
   });
 
@@ -674,7 +704,14 @@ async function getNidPersonalInformation(applicationId: string) {
     );
   }
 
-  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+  if (
+    !application?.accountType ||
+    !application.transactionPlan ||
+    !application.ownershipType ||
+    !application.branchId ||
+    !application.currency ||
+    !application.product
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
@@ -692,11 +729,14 @@ async function getNidPersonalInformation(applicationId: string) {
     nidNameEn: application.nameEn,
     nidDateOfBirth: application.dateOfBirth,
     nidNumber: application.nationalId,
-    contactNumber: application.contactNumber
+    contactNumber: application.contactNumber,
   };
 }
 
-async function submitPersonalInformation(applicationId: string, payload: PersonalInformationPayload) {
+async function submitPersonalInformation(
+  applicationId: string,
+  payload: PersonalInformationPayload,
+) {
   if (!applicationId)
     throw new AppError(
       httpStatus.FORBIDDEN,
@@ -739,7 +779,14 @@ async function submitPersonalInformation(applicationId: string, payload: Persona
     );
   }
 
-  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+  if (
+    !application?.accountType ||
+    !application.transactionPlan ||
+    !application.ownershipType ||
+    !application.branchId ||
+    !application.currency ||
+    !application.product
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
@@ -795,7 +842,10 @@ async function submitPersonalInformation(applicationId: string, payload: Persona
   return { accessToken, refreshToken, ...updatedApplication };
 }
 
-async function submitAccountInformation(applicationId: string, payload: AccountInformationPayload) {
+async function submitAccountInformation(
+  applicationId: string,
+  payload: AccountInformationPayload,
+) {
   if (!applicationId)
     throw new AppError(
       httpStatus.FORBIDDEN,
@@ -809,7 +859,7 @@ async function submitAccountInformation(applicationId: string, payload: AccountI
     beenInPublicFunctions,
     beenHighOfficial,
     relativeInPublicFunctions,
-    relativeHighOfficial
+    relativeHighOfficial,
   } = payload;
 
   const application = await prisma.application.findUnique({
@@ -830,7 +880,14 @@ async function submitAccountInformation(applicationId: string, payload: AccountI
     );
   }
 
-  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+  if (
+    !application?.accountType ||
+    !application.transactionPlan ||
+    !application.ownershipType ||
+    !application.branchId ||
+    !application.currency ||
+    !application.product
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
@@ -843,8 +900,11 @@ async function submitAccountInformation(applicationId: string, payload: AccountI
       "Complete contact information submission before submitting your personal information",
     );
   }
-  if
-    (!application.nameBn || !application.fatherName || !application.motherName) {
+  if (
+    !application.nameBn ||
+    !application.fatherName ||
+    !application.motherName
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
@@ -860,7 +920,7 @@ async function submitAccountInformation(applicationId: string, payload: AccountI
       beenInPublicFunctions,
       beenHighOfficial,
       relativeInPublicFunctions,
-      relativeHighOfficial
+      relativeHighOfficial,
     },
   });
 
@@ -872,7 +932,8 @@ async function submitNomineeInformation(
   nomineeImage: Express.Multer.File | null,
   frontImage: Express.Multer.File | null,
   backImage: Express.Multer.File | null,
-  payload: NomineeInformationPayload) {
+  payload: NomineeInformationPayload,
+) {
   if (!applicationId)
     throw new AppError(
       httpStatus.FORBIDDEN,
@@ -912,7 +973,14 @@ async function submitNomineeInformation(
     );
   }
 
-  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+  if (
+    !application?.accountType ||
+    !application.transactionPlan ||
+    !application.ownershipType ||
+    !application.branchId ||
+    !application.currency ||
+    !application.product
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
@@ -926,16 +994,18 @@ async function submitNomineeInformation(
     );
   }
 
-  if
-    (!application.nameBn || !application.fatherName || !application.motherName) {
+  if (
+    !application.nameBn ||
+    !application.fatherName ||
+    !application.motherName
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
     );
   }
 
-  if
-    (!application.services || !application.debitCardName) {
+  if (!application.services || !application.debitCardName) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete account information submission before submitting your nominee information",
@@ -1045,7 +1115,7 @@ async function submitNomineeInformation(
       postOffice,
       postalCode,
 
-      applicationId
+      applicationId,
     },
   });
 
@@ -1054,7 +1124,7 @@ async function submitNomineeInformation(
 
 async function submitSignature(
   applicationId: string,
-  signatureImage: Express.Multer.File | null
+  signatureImage: Express.Multer.File | null,
 ) {
   if (!applicationId)
     throw new AppError(
@@ -1064,11 +1134,11 @@ async function submitSignature(
 
   const application = await prisma.application.findUnique({
     where: {
-      id: applicationId
+      id: applicationId,
     },
     include: {
-      nominee: true
-    }
+      nominee: true,
+    },
   });
 
   if (!application?.contactNumber) {
@@ -1085,7 +1155,14 @@ async function submitSignature(
     );
   }
 
-  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+  if (
+    !application?.accountType ||
+    !application.transactionPlan ||
+    !application.ownershipType ||
+    !application.branchId ||
+    !application.currency ||
+    !application.product
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
@@ -1099,24 +1176,25 @@ async function submitSignature(
     );
   }
 
-  if
-    (!application.nameBn || !application.fatherName || !application.motherName) {
+  if (
+    !application.nameBn ||
+    !application.fatherName ||
+    !application.motherName
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
     );
   }
 
-  if
-    (!application.services || !application.debitCardName) {
+  if (!application.services || !application.debitCardName) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete account information submission before submitting your nominee information",
     );
   }
 
-  if
-    (!application.nominee) {
+  if (!application.nominee) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete nominee information submission before submitting your signature",
@@ -1152,7 +1230,7 @@ async function submitSignature(
 
   const updatedApplication = await prisma.application.update({
     where: {
-      id: applicationId
+      id: applicationId,
     },
     data: {
       signatureImage: signatureImageUploadResult.secure_url ?? null,
@@ -1163,9 +1241,7 @@ async function submitSignature(
   return updatedApplication;
 }
 
-async function myApplicationData(
-  applicationId: string,
-) {
+async function myApplicationData(applicationId: string) {
   if (!applicationId)
     throw new AppError(
       httpStatus.FORBIDDEN,
@@ -1174,12 +1250,12 @@ async function myApplicationData(
 
   const application = await prisma.application.findUnique({
     where: {
-      id: applicationId
+      id: applicationId,
     },
     include: {
       nominee: true,
-      branch: true
-    }
+      branch: true,
+    },
   });
 
   if (!application?.contactNumber) {
@@ -1196,7 +1272,14 @@ async function myApplicationData(
     );
   }
 
-  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+  if (
+    !application?.accountType ||
+    !application.transactionPlan ||
+    !application.ownershipType ||
+    !application.branchId ||
+    !application.currency ||
+    !application.product
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
@@ -1210,32 +1293,32 @@ async function myApplicationData(
     );
   }
 
-  if
-    (!application.nameBn || !application.fatherName || !application.motherName) {
+  if (
+    !application.nameBn ||
+    !application.fatherName ||
+    !application.motherName
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
     );
   }
 
-  if
-    (!application.services || !application.debitCardName) {
+  if (!application.services || !application.debitCardName) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete account information submission before submitting your nominee information",
     );
   }
 
-  if
-    (!application.nominee) {
+  if (!application.nominee) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete nominee information submission before submitting your signature",
     );
   }
 
-  if
-    (!application.signatureImage) {
+  if (!application.signatureImage) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete signature submission before confirming your application",
@@ -1247,7 +1330,7 @@ async function myApplicationData(
 
 async function confirmMyApplication(
   applicationId: string,
-  { termsAccepted }: { termsAccepted: boolean }
+  { termsAccepted }: { termsAccepted: boolean },
 ) {
   if (!applicationId)
     throw new AppError(
@@ -1257,12 +1340,12 @@ async function confirmMyApplication(
 
   const application = await prisma.application.findUnique({
     where: {
-      id: applicationId
+      id: applicationId,
     },
     include: {
       nominee: true,
-      branch: true
-    }
+      branch: true,
+    },
   });
 
   if (!application?.contactNumber) {
@@ -1279,7 +1362,14 @@ async function confirmMyApplication(
     );
   }
 
-  if (!application?.accountType || !application.transactionPlan || !application.ownershipType || !application.branchId || !application.currency || !application.product) {
+  if (
+    !application?.accountType ||
+    !application.transactionPlan ||
+    !application.ownershipType ||
+    !application.branchId ||
+    !application.currency ||
+    !application.product
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
@@ -1293,32 +1383,32 @@ async function confirmMyApplication(
     );
   }
 
-  if
-    (!application.nameBn || !application.fatherName || !application.motherName) {
+  if (
+    !application.nameBn ||
+    !application.fatherName ||
+    !application.motherName
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
     );
   }
 
-  if
-    (!application.services || !application.debitCardName) {
+  if (!application.services || !application.debitCardName) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete account information submission before submitting your nominee information",
     );
   }
 
-  if
-    (!application.nominee) {
+  if (!application.nominee) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete nominee information submission before submitting your signature",
     );
   }
 
-  if
-    (!application.signatureImage) {
+  if (!application.signatureImage) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete signature submission before confirming your application",
@@ -1326,11 +1416,14 @@ async function confirmMyApplication(
   }
 
   if (!termsAccepted)
-    throw new AppError(httpStatus.BAD_REQUEST, "Please read and accept all the terms and conditions first!");
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please read and accept all the terms and conditions first!",
+    );
 
   const updatedApplication = await prisma.application.update({
     where: { id: applicationId },
-    data: { termsAccepted: true }
+    data: { termsAccepted: true },
   });
 
   return updatedApplication;
@@ -1351,5 +1444,5 @@ export const applicationService = {
   submitNomineeInformation,
   submitSignature,
   myApplicationData,
-  confirmMyApplication
+  confirmMyApplication,
 };

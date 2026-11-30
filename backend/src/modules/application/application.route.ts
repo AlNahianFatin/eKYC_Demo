@@ -29,11 +29,7 @@ router.post(
   applicationController.VerifyContactNumber,
 );
 
-router.post(
-  "/resendOtp",
-  auth(),
-  applicationController.resendOtp,
-);
+router.post("/resendOtp", auth(), applicationController.resendOtp);
 
 router.post(
   "/uploadNidImages",
@@ -65,7 +61,11 @@ router.post(
   applicationController.addContactInformation,
 );
 
-router.get("/getNidPersonalInformation", auth(), applicationController.getNidPersonalInformation);
+router.get(
+  "/getNidPersonalInformation",
+  auth(),
+  applicationController.getNidPersonalInformation,
+);
 
 router.post(
   "/submitPersonalInformation",
@@ -115,15 +115,16 @@ router.post(
 );
 
 // router.get("/getMyApplicationData/:applicationId",
-router.get("/getMyApplicationData",
+router.get(
+  "/getMyApplicationData",
   auth(),
-  applicationController.myApplicationData
+  applicationController.myApplicationData,
 );
 
 router.post(
   "/confirmMyApplication",
   auth(),
-  applicationController.confirmMyApplication
+  applicationController.confirmMyApplication,
 );
 
 export const applicationRoutes = router;

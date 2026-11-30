@@ -47,13 +47,14 @@ export const auth = () => {
     if (!verifiedToken.success)
       throw new AppError(httpStatus.BAD_REQUEST, verifiedToken.error);
 
-    const { applicationId, contactNumber, gender } = verifiedToken.data as JwtPayload;
+    const { applicationId, contactNumber, gender } =
+      verifiedToken.data as JwtPayload;
 
     const user = await prisma.application.findUnique({
       where: {
         id: applicationId,
         contactNumber,
-        gender
+        gender,
       },
     });
 
