@@ -1,8 +1,8 @@
-import { CustomButton } from "@/components/CustomButton";
-import { FaArrowRight } from "react-icons/fa";
-import { Suspense } from "react";
 import Link from "next/link";
+import { Suspense } from "react";
+import { FaArrowRight } from "react-icons/fa";
 import RedirectToast from "@/components/auth/redirect-toast";
+import { CustomButton } from "@/components/CustomButton";
 
 export default function Home() {
   return (

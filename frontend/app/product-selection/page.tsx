@@ -3,8 +3,15 @@ import ProductSelectionForm from "@/components/forms/ProductSelectionForm";
 import Steps from "@/components/Steps";
 import { Suspense } from "react";
 import Loading from "../loading";
+import {
+  type BranchesResponse,
+  getAllBranches,
+} from "../_actions/ProductSelectionAction";
 
 export default async function ProductSelectionPage() {
+  const result: BranchesResponse = await getAllBranches();
+  const branch = result.data;
+
   return (
     <AuthGuard>
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
@@ -25,9 +32,9 @@ export default async function ProductSelectionPage() {
                 Select your account type based on simplified or regular plan.
               </p>
 
-              {/* <Suspense fallback={<Loading />}> */}
-              <ProductSelectionForm />
-              {/* </Suspense> */}
+              <Suspense fallback={<Loading />}>
+                <ProductSelectionForm branch={branch} />
+              </Suspense>
             </div>
           </div>
         </div>
