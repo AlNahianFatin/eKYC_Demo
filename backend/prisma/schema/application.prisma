@@ -7,7 +7,7 @@ model application {
     motherName            String?
     photo                 String?
     contactNumber         String
-    contactNumberVerified Boolean?  @default(false)
+    contactNumberVerified Boolean  @default(false)
 
     // presentHouse      String?
     // presentRoad       String?

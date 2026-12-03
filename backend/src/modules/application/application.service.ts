@@ -242,22 +242,48 @@ async function uploadNidImages(
       "Could not scan your NID card. Please clean your camera and NID card and try again",
     );
 
-  const applicationCount = await prisma.application.count({
+  const otherApplications = await prisma.application.findMany({
     where: {
-      nationalId: prevApplication.nationalId,
-      not: { id: applicationId }
-    }
+      nationalId: nidNumber,
+      id: { not: applicationId },
+    },
+    include: { account: true }
   });
 
-  if (applicationCount === 1 && prevApplication.account) {
-    throw new AppError(httpStatus.CONFLICT, "You already have an active account and applied for another one. Cannot apply for more than 2 accounts with a NID.");
+  // 1. Find an incomplete application that should be resumed.
+  const incompleteApplication = otherApplications.find(
+    (item) => !item.termsAccepted && !item.account && item.stepsCompleted > 0,
+  );
+
+  if (incompleteApplication) {
+    return {
+      customCode: "RESUME_EXISTING_APPLICATION",
+    };
   }
 
-  if (applicationCount >= 2)
-    throw new AppError(httpStatus.CONFLICT, "You have already applied for 2 accounts. Cannot apply for more than 2 accounts with a NID.");
+  // 2. Enforce the maximum of two applications per NID.
+  if (otherApplications.length >= 2) {
+    return {
+      customCode: "MAX_APPLICATIONS_REACHED",
+    };
+  }
 
-  if (nidNumber && prevApplication.nationalId === nidNumber && prevApplication.termsAccepted)
-    return { customCode: "ACCOUNT_ALREADY_EXISTS" };
+  const account = await prisma.account.findFirst({
+    where: { nationalId: nidNumber }
+  });
+  if (otherApplications.length === 1 && account) {
+    return {
+      customCode: "MAX_LIMIT_REACHED",
+    };
+  }
+
+  // 3. If an existing submitted application exists,
+  // allow another application only after checking its product.
+  if (otherApplications.some((item) => item.termsAccepted)) {
+    return {
+      customCode: "SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT",
+    };
+  }
 
   const governmentResponse: BangladeshNidMockResponse =
     await verifyNidWithGovernment(nidNumber);
@@ -295,9 +321,11 @@ async function uploadNidImages(
             }
 
             if (!result) {
-              throw new AppError(
-                httpStatus.INTERNAL_SERVER_ERROR,
-                "No result returned from Cloudinary",
+              return reject(
+                new AppError(
+                  httpStatus.INTERNAL_SERVER_ERROR,
+                  "No result returned from Cloudinary",
+                ),
               );
             }
 
@@ -322,9 +350,11 @@ async function uploadNidImages(
             }
 
             if (!result) {
-              throw new AppError(
-                httpStatus.INTERNAL_SERVER_ERROR,
-                "No result returned from Cloudinary",
+              return reject(
+                new AppError(
+                  httpStatus.INTERNAL_SERVER_ERROR,
+                  "No result returned from Cloudinary",
+                ),
               );
             }
 
@@ -420,13 +450,21 @@ async function verifyFace(
     where: { id: applicationId },
     select: {
       contactNumber: true,
+      contactNumberVerified: true,
       photo: true,
       nationalId: true,
       stepsCompleted: true
     },
   });
 
-  if (!application?.contactNumber) {
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+    );
+  }
+
+  if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
@@ -546,6 +584,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     where: { id: applicationId },
     select: {
       contactNumber: true,
+      contactNumberVerified: true,
       photo: true,
       nationalId: true,
       accountType: true,
@@ -555,7 +594,14 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     },
   });
 
-  if (!application?.contactNumber) {
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+    );
+  }
+
+  if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
@@ -569,8 +615,29 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     );
   }
 
-  if (application.accountType === accountType && application.product === product) {
-    throw new AppError(httpStatus.CONFLICT, `You have already applied for ${application.accountType} ${application.product}`);
+  const existingApplications = await prisma.application.findMany({
+    where: {
+      nationalId: application.nationalId,
+      id: { not: applicationId },
+      termsAccepted: true,
+    },
+    select: {
+      accountType: true,
+      product: true,
+    },
+  });
+
+  const sameProductExists = existingApplications.some(
+    (item) =>
+      item.accountType === accountType &&
+      item.product === product,
+  );
+
+  if (sameProductExists) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "You have already applied for this product using this NID. Please select a different product.",
+    );
   }
 
   const updatedApplication = await prisma.application.update({
@@ -601,7 +668,14 @@ async function getAddresses(applicationId: string) {
     where: { id: applicationId },
   });
 
-  if (!application?.contactNumber) {
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+    );
+  }
+
+  if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
@@ -668,7 +742,14 @@ async function addContactInformation(
     where: { id: applicationId },
   });
 
-  if (!application?.contactNumber) {
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+    );
+  }
+
+  if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
@@ -734,7 +815,14 @@ async function getNidPersonalInformation(applicationId: string) {
     where: { id: applicationId },
   });
 
-  if (!application?.contactNumber) {
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+    );
+  }
+
+  if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
@@ -809,7 +897,14 @@ async function submitPersonalInformation(
     where: { id: applicationId },
   });
 
-  if (!application?.contactNumber) {
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+    );
+  }
+
+  if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
@@ -913,7 +1008,14 @@ async function submitAccountInformation(
     where: { id: applicationId },
   });
 
-  if (!application?.contactNumber) {
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+    );
+  }
+
+  if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
@@ -1009,7 +1111,14 @@ async function submitNomineeInformation(
     where: { id: applicationId },
   });
 
-  if (!application?.contactNumber) {
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+    );
+  }
+
+  if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
@@ -1076,9 +1185,11 @@ async function submitNomineeInformation(
             }
 
             if (!result) {
-              throw new AppError(
-                httpStatus.INTERNAL_SERVER_ERROR,
-                "No result returned from Cloudinary",
+              return reject(
+                new AppError(
+                  httpStatus.INTERNAL_SERVER_ERROR,
+                  "No result returned from Cloudinary",
+                ),
               );
             }
 
@@ -1103,9 +1214,11 @@ async function submitNomineeInformation(
             }
 
             if (!result) {
-              throw new AppError(
-                httpStatus.INTERNAL_SERVER_ERROR,
-                "No result returned from Cloudinary",
+              return reject(
+                new AppError(
+                  httpStatus.INTERNAL_SERVER_ERROR,
+                  "No result returned from Cloudinary",
+                ),
               );
             }
 
@@ -1130,9 +1243,11 @@ async function submitNomineeInformation(
             }
 
             if (!result) {
-              throw new AppError(
-                httpStatus.INTERNAL_SERVER_ERROR,
-                "No result returned from Cloudinary",
+              return reject(
+                new AppError(
+                  httpStatus.INTERNAL_SERVER_ERROR,
+                  "No result returned from Cloudinary",
+                ),
               );
             }
 
@@ -1198,7 +1313,14 @@ async function submitSignature(
     },
   });
 
-  if (!application?.contactNumber) {
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+    );
+  }
+
+  if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
@@ -1272,9 +1394,11 @@ async function submitSignature(
             }
 
             if (!result) {
-              throw new AppError(
-                httpStatus.INTERNAL_SERVER_ERROR,
-                "No result returned from Cloudinary",
+              return reject(
+                new AppError(
+                  httpStatus.INTERNAL_SERVER_ERROR,
+                  "No result returned from Cloudinary",
+                ),
               );
             }
 
@@ -1318,7 +1442,14 @@ async function myApplicationData(applicationId: string) {
     },
   });
 
-  if (!application?.contactNumber) {
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+    );
+  }
+
+  if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
@@ -1408,7 +1539,14 @@ async function confirmMyApplication(
     },
   });
 
-  if (!application?.contactNumber) {
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+    );
+  }
+
+  if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
