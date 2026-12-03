@@ -1,12 +1,13 @@
 model application {
-    id            String    @id @default(uuid())
-    nameEn        String?
-    nameBn        String?
-    dateOfBirth   DateTime?
-    fatherName    String?
-    motherName    String?
-    photo         String?
-    contactNumber String    @unique
+    id                    String    @id @default(uuid())
+    nameEn                String?
+    nameBn                String?
+    dateOfBirth           DateTime?
+    fatherName            String?
+    motherName            String?
+    photo                 String?
+    contactNumber         String
+    contactNumberVerified Boolean?  @default(false)
 
     // presentHouse      String?
     // presentRoad       String?
@@ -80,6 +81,11 @@ model application {
     signatureImagePublicId String?
 
     termsAccepted Boolean @default(false)
+
+    stepsCompleted Int @default(0)
+
+    parentId String?  @unique
+    account  account? @relation(fields: [parentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt

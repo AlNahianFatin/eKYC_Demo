@@ -9,6 +9,7 @@ type TMeta = {
 type TResponseData<T> = {
   success: boolean;
   statusCode: number;
+  customCode?: string;
   message: string;
   data: T;
   meta?: TMeta;

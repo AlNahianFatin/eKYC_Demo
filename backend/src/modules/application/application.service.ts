@@ -30,7 +30,6 @@ import {
 import { jwtUtils } from "../../utils/jwt";
 import type { SignOptions } from "jsonwebtoken";
 import crypto from "node:crypto";
-// import { AccountInformationPayload } from "./application.validation";
 
 const OTP_LENGTH = 6;
 
@@ -41,18 +40,6 @@ async function SubmitContactNumber(contactNumber: string) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
       "Please enter a valid contact number to continue",
-    );
-
-  const customer = await prisma.application.findUnique({
-    where: {
-      contactNumber,
-    },
-  });
-
-  if (customer)
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      "You have already applied for an account with us. Please wait for the application to be processed",
     );
 
   const randomOtp = Array.from({ length: OTP_LENGTH }, () =>
@@ -133,6 +120,11 @@ async function VerifyContactNumber(applicationId: string, otp: string) {
     );
 
   await prisma.$transaction(async (tx) => {
+    await tx.application.update({
+      where: { id: applicationId },
+      data: { contactNumberVerified: true }
+    });
+
     await tx.temporaryOtp.delete({
       where: { applicationId: applicationId },
     });
@@ -200,6 +192,10 @@ async function uploadNidImages(
     where: { id: applicationId },
     select: {
       contactNumber: true,
+      nationalId: true,
+      stepsCompleted: true,
+      termsAccepted: true,
+      account: true
     },
   });
 
@@ -245,6 +241,23 @@ async function uploadNidImages(
       httpStatus.BAD_REQUEST,
       "Could not scan your NID card. Please clean your camera and NID card and try again",
     );
+
+  const applicationCount = await prisma.application.count({
+    where: {
+      nationalId: prevApplication.nationalId,
+      not: { id: applicationId }
+    }
+  });
+
+  if (applicationCount === 1 && prevApplication.account) {
+    throw new AppError(httpStatus.CONFLICT, "You already have an active account and applied for another one. Cannot apply for more than 2 accounts with a NID.");
+  }
+
+  if (applicationCount >= 2)
+    throw new AppError(httpStatus.CONFLICT, "You have already applied for 2 accounts. Cannot apply for more than 2 accounts with a NID.");
+
+  if (nidNumber && prevApplication.nationalId === nidNumber && prevApplication.termsAccepted)
+    return { customCode: "ACCOUNT_ALREADY_EXISTS" };
 
   const governmentResponse: BangladeshNidMockResponse =
     await verifyNidWithGovernment(nidNumber);
@@ -361,8 +374,17 @@ async function uploadNidImages(
       ocrText,
       mockApiResponse: JSON.stringify(governmentResponse),
       nationalId: nidNumber,
+
+      ...(prevApplication.stepsCompleted < 3 &&
+        { stepsCompleted: 3 }
+      )
     },
-    select: { id: true, createdAt: true },
+    select: {
+      id: true,
+      createdAt: true,
+      termsAccepted: true,
+      stepsCompleted: true
+    },
   });
 
   if (config.node_env === NodeEnvTypes.DEVELOPMENT)
@@ -377,7 +399,7 @@ async function uploadNidImages(
       governmentResponse,
     );
 
-  return application;
+  return { ...application, customCode: "" };
 }
 
 const MAX_SELFIE_BYTES = 3 * 1024 * 1024;
@@ -400,6 +422,7 @@ async function verifyFace(
       contactNumber: true,
       photo: true,
       nationalId: true,
+      stepsCompleted: true
     },
   });
 
@@ -452,6 +475,14 @@ async function verifyFace(
       "Your selfie does not sufficiently match the photograph on your NID.",
     );
   }
+
+  await prisma.application.update({
+    where: { id: applicationId },
+    data: {
+      ...(application.stepsCompleted < 4) &&
+      { stepsCompleted: 4 }
+    }
+  });
 
   // Selfie and downloaded reference image remain in memory/temp storage only;
   // neither image is persisted by this verification step.
@@ -517,6 +548,10 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
       contactNumber: true,
       photo: true,
       nationalId: true,
+      accountType: true,
+      product: true,
+      parentId: true,
+      stepsCompleted: true
     },
   });
 
@@ -534,6 +569,10 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     );
   }
 
+  if (application.accountType === accountType && application.product === product) {
+    throw new AppError(httpStatus.CONFLICT, `You have already applied for ${application.accountType} ${application.product}`);
+  }
+
   const updatedApplication = await prisma.application.update({
     where: { id: applicationId },
     data: {
@@ -543,6 +582,8 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
       branchId,
       currency,
       product,
+      ...(application.stepsCompleted < 5) &&
+      { stepsCompleted: 5 }
     },
   });
 
@@ -673,6 +714,9 @@ async function addContactInformation(
       presentPostOffice,
       presentPostalCode,
       mailingAddress: preferredMailingAddress,
+      ...(application.stepsCompleted < 6 &&
+        { stepsCompleted: 6 }
+      )
     },
   });
 
@@ -818,6 +862,9 @@ async function submitPersonalInformation(
       monthlyIncome,
       nationality,
       residentialStatus,
+      ...(application.stepsCompleted < 7 &&
+        { stepsCompleted: 7 }
+      )
     },
   });
 
@@ -921,6 +968,9 @@ async function submitAccountInformation(
       beenHighOfficial,
       relativeInPublicFunctions,
       relativeHighOfficial,
+      ...(application.stepsCompleted < 8 &&
+        { stepsCompleted: 8 }
+      )
     },
   });
 
@@ -1093,7 +1143,7 @@ async function submitNomineeInformation(
     },
   );
 
-  const updatedApplication = await prisma.nominee.create({
+  const nominee = await prisma.nominee.create({
     data: {
       name,
       dateOfBirth,
@@ -1115,11 +1165,18 @@ async function submitNomineeInformation(
       postOffice,
       postalCode,
 
-      applicationId,
+      application: {
+        connect: { id: applicationId },
+        update: {
+          ...(application.stepsCompleted < 9 &&
+            { stepsCompleted: 9 }
+          )
+        }
+      }
     },
   });
 
-  return updatedApplication;
+  return nominee;
 }
 
 async function submitSignature(
@@ -1235,6 +1292,9 @@ async function submitSignature(
     data: {
       signatureImage: signatureImageUploadResult.secure_url ?? null,
       signatureImagePublicId: signatureImageUploadResult.public_id ?? null,
+      ...(application.stepsCompleted < 10 &&
+        { stepsCompleted: 10 }
+      )
     },
   });
 
@@ -1423,7 +1483,12 @@ async function confirmMyApplication(
 
   const updatedApplication = await prisma.application.update({
     where: { id: applicationId },
-    data: { termsAccepted: true },
+    data: {
+      termsAccepted: true,
+      ...(application.stepsCompleted < 11 &&
+        { stepsCompleted: 11 }
+      )
+    },
   });
 
   return updatedApplication;

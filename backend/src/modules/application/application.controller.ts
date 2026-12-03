@@ -115,7 +115,7 @@ async function uploadNidImages(
 ) {
   try {
     const applicationId = req.user?.applicationId as string;
-    // const applicationId = req.params.applicationId as string;
+
     const body = nidUploadBodyZodSchema.safeParse(req.body);
 
     if (!body.success) {
@@ -136,9 +136,9 @@ async function uploadNidImages(
     // Multer .fields() stores files in req.files.
     const files = req.files as
       | {
-          frontImage?: Express.Multer.File[];
-          backImage?: Express.Multer.File[];
-        }
+        frontImage?: Express.Multer.File[];
+        backImage?: Express.Multer.File[];
+      }
       | undefined;
 
     const frontImage = files?.frontImage?.[0];
@@ -178,6 +178,7 @@ async function uploadNidImages(
       statusCode: httpStatus.CREATED,
       message: "NID images verified successfully",
       data: result,
+      customCode: result?.customCode
     });
   } catch (error) {
     next(error);
@@ -448,7 +449,7 @@ async function submitNomineeInformation(
       throw new AppError(
         httpStatus.BAD_REQUEST,
         zodValidationResult.error.issues[0]?.message ??
-          "Invalid nominee information",
+        "Invalid nominee information",
       );
     }
 
@@ -505,7 +506,7 @@ async function submitSignature(
       throw new AppError(
         httpStatus.BAD_REQUEST,
         zodValidationResult.error.issues[0]?.message ??
-          "Invalid signature image",
+        "Invalid signature image",
       );
     }
 

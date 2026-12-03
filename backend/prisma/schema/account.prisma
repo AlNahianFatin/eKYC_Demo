@@ -1,0 +1,90 @@
+model account {
+    id                    String   @id @default(uuid())
+    nameEn                String
+    nameBn                String
+    dateOfBirth           DateTime
+    fatherName            String
+    motherName            String
+    photo                 String
+    contactNumber         String
+    contactNumberVerified Boolean  @default(false)
+
+    nidPresentAddress String
+
+    nidPermanentAddress String
+    nidCountry          String @default("Bangladesh")
+
+    frontNidImage         String
+    frontNidImagePublicId String
+    backNidImage          String
+    backNidImagePublicId  String
+    ocrText               String
+    mockApiResponse       String
+
+    maritalStatus     MaritalStatus
+    spouseName        String
+    gender            Gender
+    religion          Religion
+    email             String
+    profession        Profession
+    professionType    ProfessionType
+    organizationName  String
+    sourceOfFund      String
+    monthlyIncome     Decimal
+    nationality       Nationality
+    residentialStatus ResidentialStatus
+
+    accountType     AccountType
+    transactionPlan TransactionPlan
+    ownershipType   OwnershipType
+    branchId        Int
+    branch          branch          @relation(fields: [branchId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+    currency        String          @default("BDT")
+    product         Product
+
+    presentAddress     String
+    presentCountry     String
+    presentDivision    String
+    presentDistrict    String
+    presentSubDistrict String
+    presentPostOffice  String
+    presentPostalCode  Int
+
+    permanentAddress     String
+    permanentCountry     String
+    permanentDivision    String
+    permanentDistrict    String
+    permanentSubDistrict String
+    permanentPostOffice  String
+    permanentPostalCode  Int
+
+    mailingAddress MailingAddress
+
+    services                  Json
+    debitCardName             String
+    usaCitizen                Boolean
+    beenInPublicFunctions     Boolean
+    beenHighOfficial          Boolean
+    relativeInPublicFunctions Boolean
+    relativeHighOfficial      Boolean
+
+    signatureImage         String
+    signatureImagePublicId String
+
+    termsAccepted Boolean @default(false)
+
+    stepsCompleted Int @default(0)
+
+    childId application?
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    nationalId String
+
+    nominee   nominee?
+    nomineeId Int?
+
+    @@index([nationalId])
+    @@index([createdAt])
+}
