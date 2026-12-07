@@ -194,7 +194,7 @@ const OtpForm = ({ contactNumber, isMockProject = false }: OTPFormProps) => {
 
       <form className="flex w-fit flex-col" onSubmit={handleSubmit}>
         <div className="flex flex-row items-center justify-center gap-5">
-          <div className="mt-5 flex flex-row items-center gap-3 rounded-2xl bg-green-700 p-3">
+          <div className="mt-5 flex flex-row items-center gap-3 rounded-2xl bg-emerald-600 p-3">
             <p className="text-gray-50">OTP</p>
             <InputOTP maxLength={6} pattern={REGEXP_ONLY_DIGITS} value={otp} onChange={(value) => {
               setOtp(value);
@@ -227,7 +227,7 @@ const OtpForm = ({ contactNumber, isMockProject = false }: OTPFormProps) => {
             className='text-lg px-8 py-4 flex'
             preChildren=
             {
-              verifying && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
+              verifying && (<AiOutlineLoading3Quarters className="size-5 animate-spin mr-3" />)
             }
             text={verifying ? "Verifying..." : "Verify"}>
           </CustomButton>
@@ -242,7 +242,7 @@ const OtpForm = ({ contactNumber, isMockProject = false }: OTPFormProps) => {
           className='mt-3 text-lg px-8 py-4 flex'
           preChildren=
           {
-            resending && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
+            resending && (<AiOutlineLoading3Quarters className="size-5 animate-spin mr-3" />)
           }
           text={resending ? "Resending..." : "Resend OTP"}>
         </CustomButton>

@@ -12,13 +12,13 @@ import {
     BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
-interface Step {
+export interface Step {
     number: number;
     title: string;
     href: string;
 }
 
-const steps: Step[] = [
+export const steps: Step[] = [
     { number: 1, title: "Account Creation", href: "/create-account" },
     { number: 2, title: "Verify Account", href: "/verify-account" },
     { number: 3, title: "Upload NID", href: "/upload-nid" },

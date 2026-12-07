@@ -1,10 +1,11 @@
 "use server";
 
-import config from "@/config";
+import config, { NodeEnvTypes } from "@/config";
 import { ClearCookies } from "@/service/clearCookies";
 import { isAccessTokenExist } from "@/service/refreshToken";
 import type { SubmitPersonalInformationPayload } from "@/types/PersonalInformation.type";
 import { verifyToken } from "@/utils/jwt";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 type NidResponse = {
@@ -136,6 +137,25 @@ export const submitPersonalInformationAction = async (
   if (!res.ok || !result.success || !result.data) {
     throw new Error(result?.message || "Failed to submit personal information");
   }
+
+  const cookieStore = await cookies();
+
+  const cookieOptions = {
+    httpOnly: true,
+    secure: config.node_env === NodeEnvTypes.PRODUCTION,
+    sameSite: "lax" as const,
+    path: "/",
+  };
+
+  cookieStore.set("accessToken", result.data.accessToken, {
+    ...cookieOptions,
+    maxAge: 60 * 60 * 24,
+  });
+
+  cookieStore.set("refreshToken", result.data.refreshToken, {
+    ...cookieOptions,
+    maxAge: 60 * 60 * 24 * 7,
+  });
 
   return result;
 };

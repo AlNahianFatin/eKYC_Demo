@@ -71,9 +71,12 @@ function InputOTPSlot({
 
 function InputOTPSeparator({ ...props }: React.ComponentProps<"div">) {
   return (
+    // biome-ignore lint/a11y/useFocusableInteractive: <sd>
+    // biome-ignore lint/a11y/useSemanticElements: <sd>
     <div
       data-slot="input-otp-separator"
       className="flex items-center [&_svg:not([class*='size-'])]:size-4"
+      // biome-ignore lint/a11y/useAriaPropsForRole: <sd>
       role="separator"
       {...props}
     >

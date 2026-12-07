@@ -6,8 +6,8 @@ import {
     nomineeInformationSchema
 } from "@/validations/nomineeInformationValidation";
 import {
-    Documents,
-    type Relations,
+    NomineeDocuments,
+    type NomineeRelations,
 } from "@/types/NomineeInformation.type";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -68,10 +68,10 @@ const RELATION_OPTIONS: DropdownOption[] = [
     { label: "DAUGHTER", value: "DAUGHTER" },
 ];
 
-const DOCUMENT_OPTIONS: DropdownOption<Documents>[] = [
-    { label: "NID", value: Documents.NID },
-    { label: "PASSPORT", value: Documents.PASSPORT },
-    { label: "DRIVING LICENSE", value: Documents.DRIVING_LICENSE },
+const DOCUMENT_OPTIONS: DropdownOption<NomineeDocuments>[] = [
+    { label: "NID", value: NomineeDocuments.NID },
+    { label: "PASSPORT", value: NomineeDocuments.PASSPORT },
+    { label: "DRIVING LICENSE", value: NomineeDocuments.DRIVING_LICENSE },
 ];
 
 const NomineeInformationForm = () => {
@@ -81,8 +81,8 @@ const NomineeInformationForm = () => {
     const [formData, setFormData] = useState({
         name: "",
         dateOfBirth: "",
-        relation: "" as Relations | "",
-        documentType: "" as Documents | "",
+        relation: "" as NomineeRelations | "",
+        documentType: "" as NomineeDocuments | "",
         nidNumber: "",
         area: "",
         country: "Bangladesh",
@@ -635,7 +635,7 @@ const NomineeInformationForm = () => {
                                         onChange={(event) =>
                                             handleInputChange(
                                                 "relation",
-                                                event.target.value as Relations | ""
+                                                event.target.value as NomineeRelations | ""
                                             )
                                         }
                                         className="w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -669,7 +669,7 @@ const NomineeInformationForm = () => {
                                         onChange={(event) =>
                                             handleInputChange(
                                                 "documentType",
-                                                event.target.value as Documents | ""
+                                                event.target.value as NomineeDocuments | ""
                                             )
                                         }
                                         className="w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
@@ -696,9 +696,9 @@ const NomineeInformationForm = () => {
                                     <Field className="min-w-0 sm:col-span-2">
                                     <FieldLabel htmlFor="nidNumber">
                                         {
-                                            formData.documentType === Documents.PASSPORT
+                                            formData.documentType === NomineeDocuments.PASSPORT
                                                 ? "Passport Number"
-                                                : formData.documentType === Documents.DRIVING_LICENSE
+                                                : formData.documentType === NomineeDocuments.DRIVING_LICENSE
                                                     ? "Driving License Number"
                                                     : "NID Number"
                                         }
@@ -707,9 +707,9 @@ const NomineeInformationForm = () => {
                                     <Input
                                         id="nidNumber"
                                         placeholder={
-                                            formData.documentType === Documents.PASSPORT
+                                            formData.documentType === NomineeDocuments.PASSPORT
                                                 ? "Enter passport number"
-                                                : formData.documentType === Documents.DRIVING_LICENSE
+                                                : formData.documentType === NomineeDocuments.DRIVING_LICENSE
                                                     ? "Enter driving license number"
                                                     : "Enter NID number"
                                         }
@@ -1078,7 +1078,7 @@ const NomineeInformationForm = () => {
                         className="px-8 py-4 text-lg"
                         preChildren={
                             loading && (
-                                <AiOutlineLoading3Quarters className="mr-3 size-6 animate-spin" />
+                                <AiOutlineLoading3Quarters className="mr-3 size-5 animate-spin" />
                             )
                         }
                         text={loading ? "Proceeding..." : "Proceed"}

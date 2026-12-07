@@ -12,7 +12,19 @@ import { FaUpload } from "react-icons/fa";
 import { toast } from "sonner";
 import CameraCapture from "@/components/CameraCapture";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
-import { uploadNidImagesAction } from "@/app/_actions/NidUploadAction";
+import { continuePreviousApplicationAction, uploadNidImagesAction } from "@/app/_actions/NidUploadAction";
+import { CustomCode, type TResponseData } from "@/types/Response.type";
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../ui/alert-dialog";
+import { steps } from "../Steps";
+
+const getNextApplicationRoute = (stepsCompleted: number) => {
+    const nextStep = stepsCompleted + 1;
+
+    return (
+        steps.find((step) => step.number === nextStep)?.href ??
+        "/"
+    );
+};
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -27,6 +39,12 @@ type NidSide = "front" | "back";
 
 const NidForm = () => {
     const router = useRouter();
+
+    const [resumeDialogOpen, setResumeDialogOpen] = useState(false);
+    const [resumeApplication, setResumeApplication] = useState<{
+        applicationId: string;
+        stepsCompleted: number;
+    } | null>(null);
 
     const [cameraSide, setCameraSide] = useState<NidSide | null>(null);
 
@@ -87,7 +105,8 @@ const NidForm = () => {
 
         // startTransition(async () => {
         try {
-            const result = await uploadNidImagesAction(formData);
+            // biome-ignore lint/suspicious/noExplicitAny: <s>
+            const result: TResponseData<any> = await uploadNidImagesAction(formData);
             // const result = await NidUploadAction(applicationId, formData);
 
             if (!result.success) {
@@ -103,10 +122,57 @@ const NidForm = () => {
                 result?.data?.applicationId as string,
             );
 
-            setSuccess(result.message);
-            toast.success(result.message);
+            if (result.customCode && result.customCode === CustomCode.MAX_APPLICATIONS_REACHED) {
+                const message = "You cannot apply for more than 2 accounts!";
+                setError(message);
+                toast.error(message);
 
-            router.push("/liveliness");
+                setLoading(false);
+                return;
+            }
+
+            if (result.customCode && result.customCode === CustomCode.MAX_LIMIT_REACHED) {
+                const message = "You already have an account and have applied for another. Cannot apply for any more account!";
+                setError(message);
+                toast.error(message);
+
+                setLoading(false);
+                return;
+            }
+
+            if (result.customCode && result.customCode === CustomCode.SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT) {
+                const message = "You already have an account with us! Your second account must be of another product than the previous one.";
+
+                setSuccess(result.message);
+                toast.info(message);
+
+                setLoading(false);
+            }
+
+            if (result.customCode && result.customCode === CustomCode.RESUME_EXISTING_APPLICATION) {
+                setResumeApplication({
+                    applicationId: result.data.applicationId,
+                    stepsCompleted: result.data.stepsCompleted,
+                });
+
+                setSuccess(result.message);
+                toast.success(result.message);
+
+                setLoading(false);
+
+                setResumeDialogOpen(true);
+            }
+
+            else {
+                setSuccess(result.message);
+                toast.success(result.message);
+
+                setLoading(false);
+
+                router.push("/liveliness");
+            }
+
+            // router.push("/liveliness");
         } catch (error: unknown) {
             const message =
                 error instanceof Error
@@ -340,6 +406,77 @@ const NidForm = () => {
                     onClose={() => setCameraSide(null)}
                 />
             )}
+
+            <AlertDialog
+                open={resumeDialogOpen}
+                onOpenChange={setResumeDialogOpen}
+            >
+                <AlertDialogContent size="sm" className={"w-full min-w-[25dvw]"}>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className={"w-full text-white rounded-md bg-linear-to-r from-emerald-300 to-teal-900 text-lg p-2"}>
+                            Continue Previous Application?
+                        </AlertDialogTitle>
+
+                        <AlertDialogDescription className="w-full p-2 text-start">
+                            <span className="block">
+                                You already have an ongoing application associated with this NID.
+                            </span>
+
+                            <span className="mt-3 block">
+                                Would you like to continue from where you left off?
+                            </span>
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+
+                    <AlertDialogFooter className="flex items-center sm:gap-3 md:gap-15">
+
+                        <AlertDialogAction
+                            className={"border border-emerald-700 bg-white px-3 py-2.5 text-center  text-emerald-700 hover:bg-emerald-600 hover:text-white sm:w-auto flex-1 inline-flex items-center justify-center rounded-xl font-semibold text-sm shadow-lg transition hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-emerald-600/20 w-fit"}
+                            onClick={() => {
+                                setResumeDialogOpen(false);
+                                setResumeApplication(null);
+
+                                router.push("/liveliness");
+                            }}
+                        >
+                            No, reapply
+                        </AlertDialogAction>
+
+                        <AlertDialogAction
+                            className={"sm:w-auto inline-flex items-center justify-center rounded-xl text-white font-semibold text-sm px-3 py-3 shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20 w-fit"}
+                            onClick={async () => {
+                                if (!resumeApplication) {
+                                    toast.error("Unable to retrieve your previous application.");
+                                    return;
+                                }
+
+                                // sessionStorage.setItem(
+                                //     "ekyc:nid-application-id",
+                                //     resumeApplication.applicationId,
+                                // );
+
+                                const result = await continuePreviousApplicationAction(resumeApplication.applicationId);
+
+                                if (!result.success) {
+                                    setError(result.error || "Something went wrong. Please try again later");
+                                    toast.error(result.error || "Something went wrong. Please try again");
+
+                                    return;
+                                }
+
+                                const nextRoute = getNextApplicationRoute(
+                                    resumeApplication.stepsCompleted,
+                                );
+
+                                setResumeDialogOpen(false);
+                                router.push(nextRoute);
+                            }}
+                        >
+                            Yes, continue
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 };

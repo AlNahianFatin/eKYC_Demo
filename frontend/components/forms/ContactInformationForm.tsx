@@ -687,7 +687,7 @@ const ContactInformationForm = ({
                     className="px-8 py-4 text-lg"
                     preChildren={
                         loading && (
-                            <AiOutlineLoading3Quarters className="mr-3 size-6 animate-spin" />
+                            <AiOutlineLoading3Quarters className="mr-3 size-5 animate-spin" />
                         )
                     }
                     text={loading ? "Proceeding..." : "Proceed"}

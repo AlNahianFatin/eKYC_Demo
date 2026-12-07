@@ -1,4 +1,4 @@
-export enum Relations {
+export enum NomineeRelations {
     FATHER = "FATHER",
     MOTHER = "MOTHER",
     HUSBAND = "HUSBAND",
@@ -7,7 +7,7 @@ export enum Relations {
     DAUGHTER = "DAUGHTER",
 }
 
-export enum Documents {
+export enum NomineeDocuments {
     NID = "NID",
     PASSPORT = "PASSPORT",
     DRIVING_LICENSE = "DRIVING_LICENSE",
@@ -16,8 +16,8 @@ export enum Documents {
 export interface NomineeInformationPayload {
     name: string;
     dateOfBirth: string;
-    relation: Relations;
-    documentType: Documents;
+    relation: NomineeRelations;
+    documentType: NomineeDocuments;
     nidNumber: string;
 
     nomineeImage: File;

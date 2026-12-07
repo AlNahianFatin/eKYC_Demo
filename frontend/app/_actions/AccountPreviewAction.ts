@@ -1,5 +1,6 @@
 "use server";
 
+import { TResponseData } from "@/types/Response.type";
 import { cookies } from "next/headers";
 
 const BACKEND_URL = (
@@ -96,12 +97,12 @@ export interface ApplicationPreviewData {
   branch: BranchData | null;
 }
 
-interface ApplicationPreviewResponse {
-  success: boolean;
-  statusCode: number;
-  message: string;
-  data?: ApplicationPreviewData;
-}
+// interface ApplicationPreviewResponse {
+//   success: boolean;
+//   statusCode: number;
+//   message: string;
+//   data?: ApplicationPreviewData;
+// }
 
 export interface ApplicationActionResult {
   success: boolean;
@@ -132,7 +133,8 @@ export async function getMyApplicationDataAction(): Promise<ApplicationActionRes
       },
     );
 
-    const result: ApplicationPreviewResponse | null = await response
+    // biome-ignore lint/suspicious/noExplicitAny: <r>
+    const result: TResponseData<any> | null = await response
       .json()
       .catch(() => null);
 

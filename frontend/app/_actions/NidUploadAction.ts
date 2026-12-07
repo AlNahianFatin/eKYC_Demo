@@ -5,7 +5,9 @@ import { isAccessTokenExist } from "@/service/refreshToken";
 import { redirect } from "next/navigation";
 import { ClearCookies } from "@/service/clearCookies";
 import { verifyToken } from "@/utils/jwt";
-import config from "@/config";
+import config, { NodeEnvTypes } from "@/config";
+import type { CustomCode } from "@/types/Response.type";
+import { cookies } from "next/headers";
 
 type Address = {
   house: string;
@@ -18,6 +20,7 @@ type Address = {
 type NidUploadResponse = {
   success: boolean;
   statusCode: number;
+  customCode?: CustomCode;
   message: string;
   data: {
     applicationId: string;
@@ -185,3 +188,121 @@ export const uploadNidImagesAction = async (
 
   return result;
 };
+
+export const continuePreviousApplicationAction = async (applicationId: string) => {
+  const accessToken = await isAccessTokenExist();
+
+  if (!accessToken || typeof accessToken !== "string") {
+    await ClearCookies();
+
+    redirect(
+      "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
+    );
+  }
+
+  const tokenResult = verifyToken(accessToken);
+
+  if (!tokenResult.success) {
+    console.error("Authentication failed:", tokenResult.error);
+
+    await ClearCookies();
+
+    redirect(
+      "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
+    );
+  }
+
+  const res = await fetch(`${BACKEND_URL}/application/continuePreviousApplication`, {
+    method: "POST",
+    headers: {
+      Cookie: `accessToken=${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ applicationId }),
+    cache: "no-store",
+  });
+
+  const result = (await res.json().catch(() => null));
+
+  if (!result || !result.success || !result.data) {
+    if (res.status === httpStatus.NOT_FOUND) {
+      redirect(
+        "/create-account?notice=Your%20application%20could%20not%20be%20found!%20Please%20start%20the%20account%20opening%20process%20from%20the%20beginning",
+      );
+    }
+
+    if (res.status === httpStatus.NOT_ACCEPTABLE) {
+      const clearRecordRes = await fetch(`${BACKEND_URL}/auth/clearRecords`, {
+        headers: {
+          Cookie: `accessToken=${accessToken}`,
+        },
+        method: "DELETE",
+        cache: "no-store",
+      });
+
+      const clearRecordResult = await clearRecordRes.json().catch(() => null);
+
+      const result = await res.json().catch(() => null);
+
+
+      
+
+      if (!result?.success || !result?.data?.accessToken || !result?.data?.refreshToken) {
+        console.error("Continue application response is invalid:", {
+          status: res.status,
+          success: result?.success,
+          hasAccessToken: Boolean(result?.data?.accessToken),
+          hasRefreshToken: Boolean(result?.data?.refreshToken),
+          message: result?.message,
+        });
+
+        throw new Error(
+          result?.message || "Failed to authenticate application continuation.",
+        );
+      }
+
+
+
+      if (
+        !clearRecordResult ||
+        !clearRecordResult.success ||
+        !clearRecordResult.data
+      ) {
+        if (clearRecordRes.status === httpStatus.NOT_FOUND) {
+          redirect(
+            "/create-account?notice=Your%20application%20could%20not%20be%20found!%20Please%20start%20the%20account%20opening%20process%20from%20the%20beginning",
+          );
+        }
+
+        await ClearCookies();
+
+        redirect(
+          "/?notice=NID%20record%20not%20found!%20You%20can%20not%20open%20an%20account%20with%20us",
+        );
+      }
+    }
+
+    throw new Error(result?.message || "Failed to authenticate application continuation.");
+  }
+
+  const cookieStore = await cookies();
+
+  const cookieOptions = {
+    httpOnly: true,
+    secure: config.node_env === NodeEnvTypes.PRODUCTION,
+    sameSite: "lax" as const,
+    path: "/",
+  };
+
+  cookieStore.set("accessToken", result.data.accessToken, {
+    ...cookieOptions,
+    maxAge: 60 * 60 * 24,
+  });
+
+  cookieStore.set("refreshToken", result.data.refreshToken, {
+    ...cookieOptions,
+    maxAge: 60 * 60 * 24 * 7,
+  });
+
+  return result;
+} 

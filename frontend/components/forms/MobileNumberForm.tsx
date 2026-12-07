@@ -87,7 +87,7 @@ const MobileNumberForm = ({ isMockProject = false }: { isMockProject?: boolean }
       </div>
       <form className="w-fit flex flex-col" onSubmit={handleSubmit}>
         <div className="flex flex-row gap-5 items-center justify-center">
-          <div className="bg-green-700 flex flex-row items-center gap-3 rounded-2xl my-5 p-3">
+          <div className="bg-emerald-600 flex flex-row items-center gap-3 rounded-2xl my-5 p-3">
             <span className="mt-0.7">
               <FaMobileAlt color="white" />
             </span>
@@ -142,7 +142,7 @@ const MobileNumberForm = ({ isMockProject = false }: { isMockProject?: boolean }
             className='text-lg px-8 py-4'
             preChildren=
             {
-              loading && (<AiOutlineLoading3Quarters className="size-6 animate-spin mr-3" />)
+              loading && (<AiOutlineLoading3Quarters className="size-5 animate-spin mr-3" />)
             }
             text={loading ? "Proceeding..." : "Proceed"}>
           </CustomButton>
