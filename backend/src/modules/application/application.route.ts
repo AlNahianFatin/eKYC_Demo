@@ -127,4 +127,9 @@ router.post(
   applicationController.confirmMyApplication,
 );
 
+router.post("/continuePreviousApplication",
+  auth(),
+  applicationController.continuePreviousApplication
+);
+
 export const applicationRoutes = router;

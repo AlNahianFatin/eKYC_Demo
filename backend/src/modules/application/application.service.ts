@@ -30,6 +30,7 @@ import {
 import { jwtUtils } from "../../utils/jwt";
 import type { SignOptions } from "jsonwebtoken";
 import crypto from "node:crypto";
+import { CustomCode } from "../../utils/sendResponse";
 
 const OTP_LENGTH = 6;
 
@@ -245,7 +246,7 @@ async function uploadNidImages(
   const otherApplications = await prisma.application.findMany({
     where: {
       nationalId: nidNumber,
-      id: { not: applicationId },
+      // id: { not: applicationId },
     },
     include: { account: true }
   });
@@ -257,14 +258,16 @@ async function uploadNidImages(
 
   if (incompleteApplication) {
     return {
-      customCode: "RESUME_EXISTING_APPLICATION",
+      applicationId: incompleteApplication.id,
+      stepsCompleted: incompleteApplication.stepsCompleted,
+      customCode: CustomCode.RESUME_EXISTING_APPLICATION,
     };
   }
 
   // 2. Enforce the maximum of two applications per NID.
   if (otherApplications.length >= 2) {
     return {
-      customCode: "MAX_APPLICATIONS_REACHED",
+      customCode: CustomCode.MAX_APPLICATIONS_REACHED,
     };
   }
 
@@ -273,7 +276,7 @@ async function uploadNidImages(
   });
   if (otherApplications.length === 1 && account) {
     return {
-      customCode: "MAX_LIMIT_REACHED",
+      customCode: CustomCode.MAX_LIMIT_REACHED,
     };
   }
 
@@ -281,7 +284,7 @@ async function uploadNidImages(
   // allow another application only after checking its product.
   if (otherApplications.some((item) => item.termsAccepted)) {
     return {
-      customCode: "SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT",
+      customCode: CustomCode.SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT,
     };
   }
 
@@ -429,7 +432,7 @@ async function uploadNidImages(
       governmentResponse,
     );
 
-  return { ...application, customCode: "" };
+  return { ...application, customCode: undefined };
 }
 
 const MAX_SELFIE_BYTES = 3 * 1024 * 1024;
@@ -1258,37 +1261,45 @@ async function submitNomineeInformation(
     },
   );
 
-  const nominee = await prisma.nominee.create({
-    data: {
-      name,
-      dateOfBirth,
-      relation,
-      documentType,
-      nidNumber,
+  const nominee = await prisma.$transaction(async (tx) => {
+    const createdNominee = await tx.nominee.create({
+      data: {
+        name,
+        dateOfBirth,
+        relation,
+        documentType,
+        nidNumber,
 
-      nomineeImage: nomineeImageUploadResult.secure_url ?? null,
-      nomineeImagePublicId: nomineeImageUploadResult.public_id ?? null,
-      frontNidImage: frontImageUploadResult.secure_url ?? null,
-      frontNidImagePublicId: frontImageUploadResult.public_id ?? null,
-      backNidImage: backImageUploadResult.secure_url ?? null,
-      backNidImagePublicId: backImageUploadResult.public_id ?? null,
+        nomineeImage: nomineeImageUploadResult.secure_url,
+        nomineeImagePublicId: nomineeImageUploadResult.public_id,
+        frontNidImage: frontImageUploadResult.secure_url,
+        frontNidImagePublicId: frontImageUploadResult.public_id,
+        backNidImage: backImageUploadResult.secure_url,
+        backNidImagePublicId: backImageUploadResult.public_id,
 
-      area,
-      country,
-      division,
-      district,
-      postOffice,
-      postalCode,
+        area,
+        country,
+        division,
+        district,
+        postOffice,
+        postalCode,
 
-      application: {
-        connect: { id: applicationId },
-        update: {
-          ...(application.stepsCompleted < 9 &&
-            { stepsCompleted: 9 }
-          )
-        }
-      }
-    },
+        application: {
+          connect: { id: applicationId },
+        },
+      },
+    });
+
+    if (application.stepsCompleted < 9) {
+      await tx.application.update({
+        where: { id: applicationId },
+        data: {
+          stepsCompleted: 9,
+        },
+      });
+    }
+
+    return createdNominee;
   });
 
   return nominee;
@@ -1632,6 +1643,52 @@ async function confirmMyApplication(
   return updatedApplication;
 }
 
+async function continuePreviousApplication(
+  applicationId: string,
+  prevApplicationId: string
+) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const application = await prisma.application.findUnique({
+    where: {
+      id: applicationId,
+    },
+  });
+
+  if (!application)
+    throw new AppError(httpStatus.NOT_FOUND, "Your application not found! Please restart your application");
+
+  const jwtPayload = {
+    applicationId: application.id,
+    contactNumber: application?.contactNumber,
+    gender: application?.gender,
+  };
+
+  if (applicationId !== prevApplicationId) {
+    await prisma.application.delete({
+      where: { id: prevApplicationId }
+    });
+  }
+
+  const accessToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_access_secret as string,
+    config.jwt_access_expires_in as SignOptions,
+  );
+
+  const refreshToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_refresh_secret as string,
+    config.jwt_refresh_expires_in as SignOptions,
+  );
+
+  return { accessToken, refreshToken };
+}
+
 export const applicationService = {
   SubmitContactNumber,
   VerifyContactNumber,
@@ -1648,4 +1705,5 @@ export const applicationService = {
   submitSignature,
   myApplicationData,
   confirmMyApplication,
+  continuePreviousApplication
 };

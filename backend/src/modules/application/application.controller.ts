@@ -39,6 +39,7 @@ async function SubmitContactNumber(
       secure: config.node_env !== "DEVELOPMENT",
       sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
       maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
+      path: "/",
     });
 
     res.cookie("refreshToken", result.refreshToken, {
@@ -46,11 +47,20 @@ async function SubmitContactNumber(
       secure: config.node_env !== "DEVELOPMENT",
       sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
       maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+      path: "/",
     });
 
-    res.status(httpStatus.OK).json({
+    // res.status(httpStatus.OK).json({
+    //   success: true,
+    //   message: "Contact number submitted successfully",
+    //   data: result,
+    // });
+
+    sendResponse(res, {
       success: true,
-      message: "Contact number added successfully",
+      statusCode: httpStatus.OK,
+      message:
+        "Contact number submitted successfully",
       data: result,
     });
   } catch (error) {
@@ -76,9 +86,17 @@ async function VerifyContactNumber(
 
     await applicationService.VerifyContactNumber(applicationId, otp);
 
-    res.status(httpStatus.OK).json({
+    // res.status(httpStatus.OK).json({
+    //   success: true,
+    //   message: "OTP verified successfully",
+    //   data: null,
+    // });
+
+    sendResponse(res, {
       success: true,
-      message: "OTP verified successfully",
+      statusCode: httpStatus.OK,
+      message:
+        "OTP verified successfully",
       data: null,
     });
   } catch (error) {
@@ -98,9 +116,17 @@ async function resendOtp(req: Request, res: Response, next: NextFunction) {
 
     const result = await applicationService.resendOtp(applicationId);
 
-    res.status(httpStatus.OK).json({
+    // res.status(httpStatus.OK).json({
+    //   success: true,
+    //   message: "OTP resent to your provided contact number successfully",
+    //   data: result,
+    // });
+
+    sendResponse(res, {
       success: true,
-      message: "OTP resent to your provided mobile number successfully",
+      statusCode: httpStatus.OK,
+      message:
+        "OTP resent to your provided contact number successfully",
       data: result,
     });
   } catch (error) {
@@ -175,10 +201,10 @@ async function uploadNidImages(
 
     sendResponse(res, {
       success: true,
-      statusCode: httpStatus.CREATED,
+      statusCode: httpStatus.OK,
+      customCode: result.customCode,
       message: "NID images verified successfully",
       data: result,
-      customCode: result?.customCode
     });
   } catch (error) {
     next(error);
@@ -366,6 +392,7 @@ async function submitPersonalInformation(
       secure: config.node_env !== "DEVELOPMENT",
       sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
       maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
+      path: "/",
     });
 
     res.cookie("refreshToken", result.refreshToken, {
@@ -373,6 +400,7 @@ async function submitPersonalInformation(
       secure: config.node_env !== "DEVELOPMENT",
       sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
       maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+      path: "/",
     });
 
     sendResponse(res, {
@@ -578,11 +606,63 @@ async function confirmMyApplication(
       payload,
     );
 
+    res.clearCookie("accessToken");
+    res.clearCookie("refreshToken");
+
     sendResponse(res, {
       success: true,
       statusCode: httpStatus.OK,
       message:
         "Application submitted successfully. Please wait for reviewal and approval",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function continuePreviousApplication(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const { applicationId } = req.body;
+    const prevApplicationId = req.user?.applicationId as string;
+
+    if (!applicationId)
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please read and accept all the terms and conditions first",
+      );
+
+    const result = await applicationService.continuePreviousApplication(
+      applicationId, prevApplicationId);
+
+    res.clearCookie("accessToken");
+    res.clearCookie("refreshToken");
+
+    res.cookie("accessToken", result.accessToken, {
+      httpOnly: true,
+      secure: config.node_env !== "DEVELOPMENT",
+      sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+      maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
+      path: "/",
+    });
+
+    res.cookie("refreshToken", result.refreshToken, {
+      httpOnly: true,
+      secure: config.node_env !== "DEVELOPMENT",
+      sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+      path: "/",
+    });
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message:
+        "Continue from previously completed step",
       data: result,
     });
   } catch (error) {
@@ -685,6 +765,7 @@ export const applicationController = {
   submitSignature,
   myApplicationData,
   confirmMyApplication,
+  continuePreviousApplication
   // getNidRecord,
   // getNidImage,
 };

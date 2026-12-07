@@ -361,11 +361,9 @@ export const submitNomineeInfoZodSchema = z.object({
   documentType: z.enum(NomineeDocuments, "Please select a valid document type"),
 
   nidNumber: z
-    .string()
-    .length(10, "Please enter the valid 10-digit NID number")
-    .refine((val) => val === "" || /\d{10}$/.test(val), {
-      message: "Please enter the valid 10-digit NID number",
-    }),
+    .string("Please enter your document number")
+    .trim()
+    .min(1, "Document number is required"),
 
   nomineeImage: getCustomFileSchema<File | null>(
     `Nominee image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
@@ -422,7 +420,39 @@ export const submitNomineeInfoZodSchema = z.object({
   postalCode: z
     .string("Please select a valid post office")
     .min(1, "Please select nominee's post office"),
-});
+})
+  .superRefine((data, ctx) => {
+    const docNum = data.nidNumber;
+
+    if (data.documentType === NomineeDocuments.NID) {
+      // Validates strictly 10 or 13 numeric digits
+      if (!/^\d{10}$|^\d{13}$/.test(docNum)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["nidNumber"],
+          message: "Please enter a valid 10 or 13-digit NID number",
+        });
+      }
+    } else if (data.documentType === NomineeDocuments.PASSPORT) {
+      // Validates exactly 9 alphanumeric characters
+      if (docNum.length !== 9) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["nidNumber"],
+          message: "Passport number must be exactly 9 characters long",
+        });
+      }
+    } else {
+      // Fallback for Driving License or other documents (flexible length)
+      if (!docNum) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["nidNumber"],
+          message: "Please enter your driving license number",
+        });
+      }
+    }
+  });
 
 export const submitSignatureZodSchema = z.object({
   signatureImage: getCustomFileSchema<File | null>(
