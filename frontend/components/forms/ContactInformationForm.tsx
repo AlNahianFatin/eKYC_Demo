@@ -555,7 +555,6 @@ const ContactInformationForm = ({
             const result = await submitContactInformationAction(payload);
 
             if (!result.success) {
-                setLoading(false);
                 toast.error(result.message || "Something went wrong. Please try again");
                 return;
             }
@@ -563,14 +562,17 @@ const ContactInformationForm = ({
             toast.success(result.message || "Contact information submitted");
 
             router.push("/personal-information");
-        } catch (error: unknown) {
+        }
+        catch (error: unknown) {
             const message =
                 error instanceof Error
                     ? error.message
                     : "Something went wrong. Please try again later";
 
-            setLoading(false);
             toast.error(message);
+        }
+        finally {
+            setLoading(false);
         }
     };
 

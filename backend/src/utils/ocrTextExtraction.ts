@@ -7,13 +7,46 @@ import { extractNidNumber, parseNidText } from "../lib/nid.ocr-parser";
 import config, { NodeEnvTypes } from "../config";
 import { AppError } from "./AppError";
 
-export function extractFields(text: string): OcrFields {
+// export function extractFields(text: string): OcrFields {
+//   const parsed = parseNidText(text);
+
+//   if (!parsed.nidNumber) {
+//     // Dev only: shows what Tesseract actually read, so a failed scan can be debugged.
+//     if (config.node_env === NodeEnvTypes.DEVELOPMENT) {
+//       console.log("[NID OCR] No valid NID number found in OCR text:\n", text);
+//     }
+
+//     throw new AppError(
+//       httpStatus.BAD_REQUEST,
+//       "Could not scan your NID card. Please clean your camera and NID card and try again",
+//     );
+//   }
+
+//   return {
+//     nameEn: parsed.nameEn ?? undefined,
+//     nameBn: parsed.nameBn ?? undefined,
+//     nidNumber: parsed.nidNumber,
+//     dateOfBirth: parsed.dateOfBirth ?? undefined, // ISO YYYY-MM-DD
+//     fatherName: parsed.fatherName ?? undefined,
+//     motherName: parsed.motherName ?? undefined,
+//     address: parsed.address ?? undefined,
+//   };
+// }
+
+export function extractFields(
+  text: string,
+  options: {
+    requireNidNumber?: boolean;
+  } = {},
+): OcrFields {
   const parsed = parseNidText(text);
 
-  if (!parsed.nidNumber) {
-    // Dev only: shows what Tesseract actually read, so a failed scan can be debugged.
+  if (!parsed.nidNumber && options.requireNidNumber) {
     if (config.node_env === NodeEnvTypes.DEVELOPMENT) {
-      console.log("[NID OCR] No valid NID number found in OCR text:\n", text);
+      console.log(
+        "[NID OCR] No valid NID number found in OCR text:\n",
+        text,
+      );
     }
 
     throw new AppError(
@@ -25,8 +58,8 @@ export function extractFields(text: string): OcrFields {
   return {
     nameEn: parsed.nameEn ?? undefined,
     nameBn: parsed.nameBn ?? undefined,
-    nidNumber: parsed.nidNumber,
-    dateOfBirth: parsed.dateOfBirth ?? undefined, // ISO YYYY-MM-DD
+    nidNumber: parsed.nidNumber ?? undefined,
+    dateOfBirth: parsed.dateOfBirth ?? undefined,
     fatherName: parsed.fatherName ?? undefined,
     motherName: parsed.motherName ?? undefined,
     address: parsed.address ?? undefined,
@@ -303,4 +336,48 @@ export async function readCardSide(
   return chosen
     ? { text: textByNid.get(chosen) ?? bestText, nidNumber: chosen }
     : { text: bestText, nidNumber: null };
+}
+
+export function getOcrSection(
+  ocrText: string | null,
+  side: "FRONT" | "BACK",
+): string {
+  if (!ocrText) return "";
+
+  const marker = `--- ${side} ---`;
+  const start = ocrText.indexOf(marker);
+
+  if (start === -1) return "";
+
+  const contentStart = start + marker.length;
+
+  const otherMarker =
+    side === "FRONT" ? "--- BACK ---" : "--- FRONT ---";
+
+  const otherStart = ocrText.indexOf(otherMarker, contentStart);
+
+  return ocrText
+    .slice(
+      contentStart,
+      otherStart === -1 ? undefined : otherStart,
+    )
+    .trim();
+}
+
+export function mergeOcrText(
+  previousOcrText: string | null,
+  updated: {
+    frontText?: string;
+    backText?: string;
+  },
+): string {
+  const frontText =
+    updated.frontText ??
+    getOcrSection(previousOcrText, "FRONT");
+
+  const backText =
+    updated.backText ??
+    getOcrSection(previousOcrText, "BACK");
+
+  return `--- FRONT ---\n${frontText}\n\n--- BACK ---\n${backText}`;
 }

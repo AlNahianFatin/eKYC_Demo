@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { ClearCookies } from "@/service/clearCookies";
 import { verifyToken } from "@/utils/jwt";
 import config, { NodeEnvTypes } from "@/config";
-import type { CustomCode } from "@/types/Response.type";
+import type { CustomCode, TResponseData } from "@/types/Response.type";
 import { cookies } from "next/headers";
 
 type Address = {
@@ -24,6 +24,7 @@ type NidUploadResponse = {
   message: string;
   data: {
     applicationId: string;
+    stepsCompleted?: number;
     governmentResponse: {
       verified: boolean;
       status: string;
@@ -53,6 +54,68 @@ const ALLOWED_IMAGE_TYPES = new Set([
   "image/png",
   "image/webp",
 ]);
+
+type NidImagesResponse = {
+  success: boolean;
+  message?: string;
+  data?: {
+    frontNidImage?: string | null;
+    backNidImage?: string | null;
+  } | null;
+};
+
+export const getNidImagesAction = async (): Promise<NidImagesResponse> => {
+  try {
+    const cookieStore = await cookies();
+    const accessToken = cookieStore.get("accessToken")?.value;
+
+    if (!accessToken) {
+      return {
+        success: false,
+        message: "Your session has expired. Please log in again.",
+      };
+    }
+
+    const response = await fetch(
+      `${BACKEND_URL}/application/getNidImages`,
+      {
+        method: "GET",
+        headers: {
+          Cookie: `accessToken=${accessToken}`,
+        },
+        cache: "no-store",
+      },
+    );
+
+    const result = (await response
+      .json()
+      .catch(() => null)
+    ) as
+      | NidImagesResponse
+      | null;
+
+    if (!response.ok || !result?.success || !result.data) {
+      return {
+        success: false,
+        message:
+          result?.message || "Failed to retrieve your application details.",
+      };
+    }
+
+    return {
+      success: true,
+      message: result?.message,
+      data: result?.data,
+    };
+  } catch (error) {
+    console.error("getNidImagesAction error:", error);
+
+    return {
+      success: false,
+      message: "Something went wrong while retrieving your NID images.",
+    };
+  }
+}
 
 function failure(message: string, statusCode = 500): NidUploadResponse {
   return {
@@ -84,26 +147,51 @@ function validateImage(file: File): string | null {
 }
 
 export const uploadNidImagesAction = async (
-  // applicationId: string,
   formData: FormData,
 ): Promise<NidUploadResponse> => {
-  const frontImage = formData.get("frontImage");
-  const backImage = formData.get("backImage");
+  const frontEntry = formData.get("frontImage");
+  const backEntry = formData.get("backImage");
 
-  if (!isFile(frontImage) || !isFile(backImage)) {
-    return failure("Please upload both sides of your NID card.", 400);
+  const frontImage = isFile(frontEntry) ? frontEntry : null;
+  const backImage = isFile(backEntry) ? backEntry : null;
+
+  const frontImageUnchanged =
+    formData.get("frontImageUnchanged") === "true";
+
+  const backImageUnchanged =
+    formData.get("backImageUnchanged") === "true";
+
+  // Each side must have either a new file or a previously uploaded image.
+  if (!frontImage && !frontImageUnchanged) {
+    return failure(
+      "Please upload the front side of your NID card.",
+      400,
+    );
   }
 
-  const frontError = validateImage(frontImage);
-  const backError = validateImage(backImage);
-
-  if (frontError || backError) {
-    return failure(frontError || backError || "Invalid image.", 400);
+  if (!backImage && !backImageUnchanged) {
+    return failure(
+      "Please upload the back side of your NID card.",
+      400,
+    );
   }
 
-  const payload = new FormData();
-  payload.append("frontImage", frontImage);
-  payload.append("backImage", backImage);
+  // Validate only files that are actually being uploaded.
+  if (frontImage) {
+    const frontError = validateImage(frontImage);
+
+    if (frontError) {
+      return failure(`Front image: ${frontError}`, 400);
+    }
+  }
+
+  if (backImage) {
+    const backError = validateImage(backImage);
+
+    if (backError) {
+      return failure(`Back image: ${backError}`, 400);
+    }
+  }
 
   const accessToken = await isAccessTokenExist();
 
@@ -126,6 +214,27 @@ export const uploadNidImagesAction = async (
       "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
     );
   }
+
+  const payload = new FormData();
+
+  if (frontImage) {
+    payload.append("frontImage", frontImage);
+  }
+
+  if (backImage) {
+    payload.append("backImage", backImage);
+  }
+
+  // These flags tell the backend to reuse the corresponding saved image.
+  payload.append(
+    "frontImageUnchanged",
+    String(frontImageUnchanged),
+  );
+
+  payload.append(
+    "backImageUnchanged",
+    String(backImageUnchanged),
+  );
 
   const res = await fetch(
     `${BACKEND_URL}/application/uploadNidImages`,
@@ -186,7 +295,10 @@ export const uploadNidImagesAction = async (
 
   // sessionStorage.setItem("ekyc:nid-application-id", String(applicationId));
 
-  return result;
+  return (
+    result ??
+    failure("Failed to upload or verify your NID images.", res.status)
+  );
 };
 
 export const continuePreviousApplicationAction = async (applicationId: string) => {
@@ -243,9 +355,6 @@ export const continuePreviousApplicationAction = async (applicationId: string) =
       const clearRecordResult = await clearRecordRes.json().catch(() => null);
 
       const result = await res.json().catch(() => null);
-
-
-      
 
       if (!result?.success || !result?.data?.accessToken || !result?.data?.refreshToken) {
         console.error("Continue application response is invalid:", {

@@ -74,6 +74,8 @@ const MobileNumberForm = ({ isMockProject = false }: { isMockProject?: boolean }
 
       setContactNumberError(message);
       toast.error(message);
+    }
+    finally {
       setLoading(false);
     }
   };

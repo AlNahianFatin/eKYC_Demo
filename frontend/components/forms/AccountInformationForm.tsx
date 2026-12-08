@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ import { CustomButton } from "../CustomButton";
 import { Services, type AccountInformationPayload } from "@/types/AccountInformation.type";
 import { submitAccountInformationAction } from "@/app/_actions/AccountInformationAction";
 import { useRouter } from "next/navigation";
+import { getMyApplicationDataAction } from "@/app/_actions/AccountPreviewAction";
 
 const SERVICES = [
     { value: Services.SMS_BANKING, label: "SMS Banking" },
@@ -43,6 +44,47 @@ const AccountInformationForm = () => {
 
     const [errors, setErrors] = useState<AccountInformationErrors>({});
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        // let isMounted = true;
+
+        const fetchApplicationData = async () => {
+            try {
+                const result = await getMyApplicationDataAction();
+
+                if (!result.success || !result.data) {
+                    return;
+                }
+
+                const {
+                    services,
+                    debitCardName,
+                    usaCitizen,
+                    
+                } = result.data;
+
+                if (frontNidImage) {
+                    setFrontNidImageUrl(frontNidImage);
+                }
+
+                if (backNidImage) {
+                    setBackNidImageUrl(backNidImage);
+                }
+            } catch (error) {
+                console.error("Failed to retrieve existing NID images:", error);
+            } finally {
+                if (isMounted) {
+                    setFetchingNidImages(false);
+                }
+            }
+        };
+
+        fetchNidImages();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
 
     const handleServiceChange = (
         service: AccountInformationFormValues["services"][number],
@@ -89,7 +131,7 @@ const AccountInformationForm = () => {
         const payload: AccountInformationPayload = {
             services: result.data.services,
             // ...(result.data.services.includes(Services.DEBIT_CARD) && {
-                debitCardName: result.data.debitCardName,
+            debitCardName: result.data.debitCardName,
             // }),
             usaCitizen: result.data.usaCitizen,
             beenInPublicFunctions: result.data.beenInPublicFunctions,
@@ -104,7 +146,6 @@ const AccountInformationForm = () => {
             const result = await submitAccountInformationAction(payload);
 
             if (!result.success) {
-                setLoading(false);
                 toast.error(result.message || "Something went wrong. Please try again");
                 return;
             }
@@ -112,14 +153,17 @@ const AccountInformationForm = () => {
             toast.success(result.message || "Account information submitted");
 
             router.push("/nominee-information");
-        } catch (error: unknown) {
+        }
+        catch (error: unknown) {
             const message =
                 error instanceof Error
                     ? error.message
                     : "Something went wrong. Please try again later";
 
-            setLoading(false);
             toast.error(message);
+        }
+        finally {
+            setLoading(false);
         }
     };
 

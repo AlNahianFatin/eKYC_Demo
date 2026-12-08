@@ -172,7 +172,7 @@ export default function CameraCapture({
                     >
                         <RiCameraSwitchFill size={17} className="mr-3" />
                         {facing === "environment"
-                            ? "Switch camera"
+                            ? "Use front camera"
                             : "Use rear camera"}
                     </button>
                 </div>

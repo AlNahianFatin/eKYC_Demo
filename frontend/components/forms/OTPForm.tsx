@@ -117,8 +117,9 @@ const OtpForm = ({ contactNumber, isMockProject = false }: OTPFormProps) => {
           ? error.message
           : "Something went wrong. Please try again later";
 
-      // setOtpError(message);
       toast.error(message);
+    }
+    finally {
       setResending(false);
     }
   };
@@ -168,6 +169,8 @@ const OtpForm = ({ contactNumber, isMockProject = false }: OTPFormProps) => {
 
       setOtpError(message);
       toast.error(message);
+    }
+    finally {
       setVerifying(false);
     }
   };

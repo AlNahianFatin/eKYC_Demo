@@ -13,6 +13,7 @@ import {
   BACK_SEARCH_ATTEMPTS,
   BACK_SIDE_ATTEMPTS,
   extractFields,
+  mergeOcrText,
   NUMBER_ATTEMPTS,
   readCardSide,
   withOcrWorker,
@@ -31,6 +32,7 @@ import { jwtUtils } from "../../utils/jwt";
 import type { SignOptions } from "jsonwebtoken";
 import crypto from "node:crypto";
 import { CustomCode } from "../../utils/sendResponse";
+import { deleteNidImage, uploadNidImage } from "../../utils/cloudinaryUpload";
 
 const OTP_LENGTH = 6;
 
@@ -181,90 +183,372 @@ async function isKnownNid(nidNumber: string): Promise<boolean> {
 
 async function uploadNidImages(
   applicationId: string,
+  contactNumber: string,
   payload: NidUploadRequest,
 ) {
-  if (!applicationId)
+  if (!applicationId) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
     );
+  }
+
+  let customCode: CustomCode | undefined;
+
+  const {
+    frontImage,
+    backImage,
+    frontImageUnchanged,
+    backImageUnchanged,
+  } = payload;
+
+  const frontChanged = Boolean(frontImage);
+  const backChanged = Boolean(backImage);
+
+  // -------------------------------------------------------
+  // 1. VALIDATE THE REQUEST
+  // -------------------------------------------------------
+
+  if (frontChanged && frontImageUnchanged) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "The front NID image cannot be both uploaded and marked unchanged",
+    );
+  }
+
+  if (backChanged && backImageUnchanged) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "The back NID image cannot be both uploaded and marked unchanged",
+    );
+  }
+
+  if (!frontChanged && !frontImageUnchanged) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "The front side of your NID card is required",
+    );
+  }
+
+  if (!backChanged && !backImageUnchanged) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "The back side of your NID card is required",
+    );
+  }
+
+  // -------------------------------------------------------
+  // 2. FETCH THE CURRENT APPLICATION
+  // -------------------------------------------------------
 
   const prevApplication = await prisma.application.findUnique({
-    where: { id: applicationId },
+    where: {
+      id: applicationId,
+    },
     select: {
+      id: true,
       contactNumber: true,
       nationalId: true,
       stepsCompleted: true,
       termsAccepted: true,
-      account: true
+
+      nameEn: true,
+      nameBn: true,
+      dateOfBirth: true,
+      fatherName: true,
+      motherName: true,
+      photo: true,
+
+      nidPresentAddress: true,
+      nidPermanentAddress: true,
+      nidCountry: true,
+
+      frontNidImage: true,
+      frontNidImagePublicId: true,
+
+      backNidImage: true,
+      backNidImagePublicId: true,
+
+      ocrText: true,
+      mockApiResponse: true,
     },
   });
 
-  if (!prevApplication?.contactNumber) {
+  if (!prevApplication) {
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Your account could not be found! Please start the account opening process from the beginning",
+    );
+  }
+
+  if (!prevApplication.contactNumber) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
     );
   }
 
-  const { front, back } = await withOcrWorker(async (worker) => {
-    const frontSide = await readCardSide(worker, payload.frontImage.buffer, {
-      attempts: NUMBER_ATTEMPTS,
-      findNumber: true,
-      isKnownNid,
+  // -------------------------------------------------------
+  // 3. FIND PREVIOUSLY SAVED NID DATA USING CONTACT NUMBER
+  // -------------------------------------------------------
+
+  const previousContactNumber =
+    contactNumber || prevApplication.contactNumber;
+
+  const prevApplicationNidImages =
+    await prisma.application.findFirst({
+      where: {
+        id: {
+          not: applicationId,
+        },
+        contactNumber: previousContactNumber,
+        OR: [
+          {
+            frontNidImage: {
+              not: null,
+            },
+          },
+          {
+            backNidImage: {
+              not: null,
+            },
+          },
+        ],
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: {
+        id: true,
+
+        nameEn: true,
+        nameBn: true,
+        dateOfBirth: true,
+        fatherName: true,
+        motherName: true,
+        photo: true,
+
+        nidPresentAddress: true,
+        nidPermanentAddress: true,
+        nidCountry: true,
+
+        nationalId: true,
+
+        frontNidImage: true,
+        frontNidImagePublicId: true,
+
+        backNidImage: true,
+        backNidImagePublicId: true,
+
+        ocrText: true,
+        mockApiResponse: true,
+      },
     });
 
-    // The number is normally on the front. Only search the back for it when
-    // the front did not give one.
-    const searchBack = frontSide.nidNumber === null;
+  // -------------------------------------------------------
+  // 4. RESOLVE THE SAVED IMAGE REFERENCES
+  // -------------------------------------------------------
 
-    const backSide = await readCardSide(worker, payload.backImage.buffer, {
-      attempts: searchBack ? BACK_SEARCH_ATTEMPTS : BACK_SIDE_ATTEMPTS,
-      findNumber: searchBack,
-      isKnownNid,
-    });
+  // Prefer images already saved in the current application.
+  // Otherwise, reuse the images from the previous application.
 
-    return { front: frontSide, back: backSide };
-  });
+  const savedFrontImage = prevApplication.frontNidImage
+    ? {
+      url: prevApplication.frontNidImage,
+      publicId: prevApplication.frontNidImagePublicId,
+    }
+    : {
+      url: prevApplicationNidImages?.frontNidImage ?? null,
+      publicId:
+        prevApplicationNidImages?.frontNidImagePublicId ?? null,
+    };
 
-  const frontText = front.text;
-  const backText = back.text;
+  const savedBackImage = prevApplication.backNidImage
+    ? {
+      url: prevApplication.backNidImage,
+      publicId: prevApplication.backNidImagePublicId,
+    }
+    : {
+      url: prevApplicationNidImages?.backNidImage ?? null,
+      publicId:
+        prevApplicationNidImages?.backNidImagePublicId ?? null,
+    };
 
-  const ocrText = `--- FRONT ---\n${frontText}\n\n--- BACK ---\n${backText}`;
-
-  const fields = extractFields(`${frontText}\n${backText}`);
-
-  // Prefer the number that was verified while scanning over a re-parse.
-  const nidNumber = front.nidNumber ?? back.nidNumber ?? fields.nidNumber;
-
-  if (!nidNumber)
+  // Validate unchanged images.
+  if (
+    frontImageUnchanged &&
+    (!savedFrontImage.url || !savedFrontImage.publicId)
+  ) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
-      "Could not scan your NID card. Please clean your camera and NID card and try again",
+      "The saved front NID image could not be found. Please upload it again",
     );
+  }
 
-  const otherApplications = await prisma.application.findMany({
-    where: {
-      nationalId: nidNumber,
-      // id: { not: applicationId },
-    },
-    include: { account: true }
-  });
+  if (
+    backImageUnchanged &&
+    (!savedBackImage.url || !savedBackImage.publicId)
+  ) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "The saved back NID image could not be found. Please upload it again",
+    );
+  }
 
-  // 1. Find an incomplete application that should be resumed.
-  const incompleteApplication = otherApplications.find(
-    (item) => !item.termsAccepted && !item.account && item.stepsCompleted > 0,
+  // -------------------------------------------------------
+  // 5. OCR ONLY THE CHANGED IMAGE SIDES
+  // -------------------------------------------------------
+
+  let frontResult: Awaited<
+    ReturnType<typeof readCardSide>
+  > | null = null;
+
+  let backResult: Awaited<
+    ReturnType<typeof readCardSide>
+  > | null = null;
+
+  if (frontImage || backImage) {
+    const results = await withOcrWorker(async (worker) => {
+      let front: Awaited<
+        ReturnType<typeof readCardSide>
+      > | null = null;
+
+      let back: Awaited<
+        ReturnType<typeof readCardSide>
+      > | null = null;
+
+      if (frontImage) {
+        front = await readCardSide(worker, frontImage.buffer, {
+          attempts: NUMBER_ATTEMPTS,
+          findNumber: true,
+          isKnownNid,
+        });
+      }
+
+      if (backImage) {
+        // If the front was uploaded, search the back for an NID
+        // only when the front OCR could not identify one.
+        //
+        // If the front was not uploaded, use the existing NID
+        // number when available.
+
+        const existingNidNumber =
+          prevApplication.nationalId ??
+          prevApplicationNidImages?.nationalId;
+
+        const shouldSearchBackForNumber = frontImage
+          ? !front?.nidNumber
+          : !existingNidNumber;
+
+        back = await readCardSide(worker, backImage.buffer, {
+          attempts: shouldSearchBackForNumber
+            ? BACK_SEARCH_ATTEMPTS
+            : BACK_SIDE_ATTEMPTS,
+          findNumber: shouldSearchBackForNumber,
+          isKnownNid,
+        });
+      }
+
+      return {
+        front,
+        back,
+      };
+    });
+
+    frontResult = results.front;
+    backResult = results.back;
+  }
+
+  const frontText = frontResult?.text;
+  const backText = backResult?.text;
+
+  const changedOcrText = [
+    frontText,
+    backText,
+  ]
+    .filter((value): value is string => Boolean(value))
+    .join("\n");
+
+  const fields = changedOcrText
+    ? extractFields(changedOcrText, {
+      requireNidNumber: false,
+    })
+    : null;
+
+  // -------------------------------------------------------
+  // 6. RESOLVE THE NID NUMBER
+  // -------------------------------------------------------
+
+  // Every newly uploaded image gets the highest precedence.
+  // The front image is checked first, followed by the back image.
+  //
+  // If neither changed image contains an NID number, use the
+  // current application, followed by the previous application.
+
+  const nidNumber =
+    frontResult?.nidNumber ??
+    backResult?.nidNumber ??
+    fields?.nidNumber ??
+    prevApplication.nationalId ??
+    prevApplicationNidImages?.nationalId;
+
+  if (!nidNumber) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Could not identify your NID number. Please upload a clearer NID image",
+    );
+  }
+
+  // -------------------------------------------------------
+  // 7. CHECK ALL APPLICATIONS ASSOCIATED WITH THIS NID
+  // -------------------------------------------------------
+
+  // Do not filter by contactNumber here.
+  //
+  // A user may have changed their contact number or may be
+  // applying with another number. The NID is the identity
+  // reference for finding a resumable application.
+
+  const applicationsWithSameNid =
+    await prisma.application.findMany({
+      where: {
+        nationalId: nidNumber,
+      },
+      include: {
+        account: true,
+      },
+      orderBy: {
+        createdAt: "desc",
+      },
+    });
+
+  // Find an incomplete application that can be resumed.
+  //
+  // This includes the current application as well as
+  // applications created with another contact number.
+
+  const resumableApplication = applicationsWithSameNid.find(
+    (application) =>
+      !application.termsAccepted &&
+      !application.account &&
+      application.stepsCompleted > 3,
   );
 
-  if (incompleteApplication) {
+  if (resumableApplication) {
     return {
-      applicationId: incompleteApplication.id,
-      stepsCompleted: incompleteApplication.stepsCompleted,
+      applicationId: resumableApplication.id,
+      stepsCompleted: resumableApplication.stepsCompleted,
       customCode: CustomCode.RESUME_EXISTING_APPLICATION,
     };
   }
 
-  // 2. Enforce the maximum of two applications per NID.
+  // Exclude the current application when calculating
+  // restrictions for additional applications.
+
+  const otherApplications = applicationsWithSameNid.filter(
+    (application) => application.id !== applicationId,
+  );
+
   if (otherApplications.length >= 2) {
     return {
       customCode: CustomCode.MAX_APPLICATIONS_REACHED,
@@ -272,168 +556,349 @@ async function uploadNidImages(
   }
 
   const account = await prisma.account.findFirst({
-    where: { nationalId: nidNumber }
+    where: {
+      nationalId: nidNumber,
+    },
   });
+
   if (otherApplications.length === 1 && account) {
     return {
       customCode: CustomCode.MAX_LIMIT_REACHED,
     };
   }
 
-  // 3. If an existing submitted application exists,
-  // allow another application only after checking its product.
   if (otherApplications.some((item) => item.termsAccepted)) {
+    customCode =
+      CustomCode.SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT;
+  }
+
+  // -------------------------------------------------------
+  // 8. NO IMAGE CHANGED: COPY SAVED NID DATA
+  // -------------------------------------------------------
+
+  if (!frontChanged && !backChanged) {
+    const source = prevApplicationNidImages;
+
+    const application = await prisma.application.update({
+      where: {
+        id: applicationId,
+      },
+      data: {
+        // Preserve current values when they already exist.
+        nameEn:
+          prevApplication.nameEn ?? source?.nameEn ?? null,
+
+        nameBn:
+          prevApplication.nameBn ?? source?.nameBn ?? null,
+
+        dateOfBirth:
+          prevApplication.dateOfBirth ?? source?.dateOfBirth ?? null,
+
+        fatherName:
+          prevApplication.fatherName ?? source?.fatherName ?? null,
+
+        motherName:
+          prevApplication.motherName ?? source?.motherName ?? null,
+
+        photo:
+          prevApplication.photo ?? source?.photo ?? null,
+
+        nidPresentAddress:
+          prevApplication.nidPresentAddress ??
+          source?.nidPresentAddress ??
+          null,
+
+        nidPermanentAddress:
+          prevApplication.nidPermanentAddress ??
+          source?.nidPermanentAddress ??
+          null,
+
+        nidCountry:
+          prevApplication.nidCountry ??
+          source?.nidCountry ??
+          "Bangladesh",
+
+        nationalId: nidNumber,
+
+        ...(frontImageUnchanged && {
+          frontNidImage: savedFrontImage.url,
+          frontNidImagePublicId: savedFrontImage.publicId,
+        }),
+
+        ...(backImageUnchanged && {
+          backNidImage: savedBackImage.url,
+          backNidImagePublicId: savedBackImage.publicId,
+        }),
+
+        ocrText:
+          prevApplication.ocrText ??
+          source?.ocrText ??
+          null,
+
+        mockApiResponse:
+          prevApplication.mockApiResponse ??
+          source?.mockApiResponse ??
+          null,
+
+        ...(prevApplication.stepsCompleted < 3 && {
+          stepsCompleted: 3,
+        }),
+      },
+      select: {
+        id: true,
+        stepsCompleted: true,
+        termsAccepted: true,
+      },
+    });
+
     return {
-      customCode: CustomCode.SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT,
+      ...application,
+      customCode,
     };
   }
 
+  // -------------------------------------------------------
+  // 9. VERIFY THE IDENTIFIED NID
+  // -------------------------------------------------------
+
   const governmentResponse: BangladeshNidMockResponse =
     await verifyNidWithGovernment(nidNumber);
-  // const governmentResponse = await governmentResponseService.getNidRecord(nidNumber);
 
-  if (!governmentResponse)
+  if (!governmentResponse) {
     throw new AppError(
       httpStatus.NOT_ACCEPTABLE,
       "NID record not found! You can not open an account with us",
     );
+  }
 
-  const customer = await prisma.application.findUnique({
-    where: {
-      id: applicationId,
-    },
-  });
+  // -------------------------------------------------------
+  // 10. UPLOAD ONLY THE CHANGED IMAGES
+  // -------------------------------------------------------
 
-  if (!customer)
-    throw new AppError(
-      httpStatus.NOT_FOUND,
-      "Your account could not be found! Please start the account opening process from the beginning",
+  const uploadedAssets: UploadApiResponse[] = [];
+
+  let frontUploadResult: UploadApiResponse | null = null;
+  let backUploadResult: UploadApiResponse | null = null;
+
+  try {
+    if (frontImage) {
+      frontUploadResult = await uploadNidImage(frontImage.buffer);
+      uploadedAssets.push(frontUploadResult);
+    }
+
+    if (backImage) {
+      backUploadResult = await uploadNidImage(backImage.buffer);
+      uploadedAssets.push(backUploadResult);
+    }
+
+    // -----------------------------------------------------
+    // 11. PREPARE DATABASE UPDATE
+    // -----------------------------------------------------
+
+    const presentAddress = [
+      governmentResponse.presentAddress?.house,
+      governmentResponse.presentAddress?.road,
+      governmentResponse.presentAddress?.postOffice,
+      governmentResponse.presentAddress?.district,
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+    const permanentAddress = [
+      governmentResponse.permanentAddress?.house,
+      governmentResponse.permanentAddress?.road,
+      governmentResponse.permanentAddress?.postOffice,
+      governmentResponse.permanentAddress?.district,
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+    const mergedOcrText = mergeOcrText(
+      prevApplication.ocrText ??
+      prevApplicationNidImages?.ocrText ??
+      null,
+      {
+        ...(frontText !== undefined && {
+          frontText,
+        }),
+        ...(backText !== undefined && {
+          backText,
+        }),
+      },
     );
 
-  const nidFrontImageUploadResult = await new Promise<UploadApiResponse>(
-    (resolve, reject) => {
-      cloudinary.uploader
-        .upload_stream(
-          {
-            resource_type: "auto",
-          },
+    const dateOfBirth = fields?.dateOfBirth
+      ? new Date(fields.dateOfBirth)
+      : null;
 
-          async (error, result) => {
-            if (error) {
-              return reject(error);
-            }
+    const validDateOfBirth =
+      dateOfBirth && !Number.isNaN(dateOfBirth.getTime())
+        ? dateOfBirth
+        : null;
 
-            if (!result) {
-              return reject(
-                new AppError(
-                  httpStatus.INTERNAL_SERVER_ERROR,
-                  "No result returned from Cloudinary",
-                ),
-              );
-            }
+    const updateData = {
+      // Update fields extracted from changed images.
+      ...(fields?.nameEn && {
+        nameEn: fields.nameEn,
+      }),
 
-            resolve(result);
-          },
-        )
-        .end(payload.frontImage.buffer);
-    },
-  );
+      ...(fields?.nameBn && {
+        nameBn: fields.nameBn,
+      }),
 
-  const nidBackImageUploadResult = await new Promise<UploadApiResponse>(
-    (resolve, reject) => {
-      cloudinary.uploader
-        .upload_stream(
-          {
-            resource_type: "auto",
-          },
+      ...(validDateOfBirth && {
+        dateOfBirth: validDateOfBirth,
+      }),
 
-          async (error, result) => {
-            if (error) {
-              return reject(error);
-            }
+      ...(fields?.fatherName && {
+        fatherName: fields.fatherName,
+      }),
 
-            if (!result) {
-              return reject(
-                new AppError(
-                  httpStatus.INTERNAL_SERVER_ERROR,
-                  "No result returned from Cloudinary",
-                ),
-              );
-            }
-
-            resolve(result);
-          },
-        )
-        .end(payload.backImage.buffer);
-    },
-  );
-
-  const presentAddress = `${governmentResponse.presentAddress?.house}, ${governmentResponse.presentAddress?.road}, ${governmentResponse.presentAddress?.postOffice}, ${governmentResponse.presentAddress?.district}`;
-  const permanentAddress = `${governmentResponse.permanentAddress?.house}, ${governmentResponse.permanentAddress?.road}, ${governmentResponse.permanentAddress?.postOffice}, ${governmentResponse.permanentAddress?.district}`;
-
-  const application = await prisma.application.update({
-    where: { id: applicationId },
-    data: {
-      id: applicationId,
-      nameEn: fields.nameEn ?? null,
-      nameBn: fields.nameBn ?? null,
-      dateOfBirth: fields.dateOfBirth ? new Date(fields.dateOfBirth) : null,
-
-      fatherName: fields.fatherName ?? null,
-      motherName: fields.motherName ?? null,
+      ...(fields?.motherName && {
+        motherName: fields.motherName,
+      }),
 
       photo: governmentResponse.photo,
 
-      // presentHouse: governmentResponse.presentAddress?.house ?? null,
-      // presentRoad: governmentResponse.presentAddress?.road ?? null,
-      // presentPostOffice: governmentResponse.presentAddress?.postOffice ?? null,
-      // presentDistrict: governmentResponse.presentAddress?.district ?? null,
+      nidPresentAddress: presentAddress || null,
 
-      // permanentHouse: governmentResponse.permanentAddress?.house ?? null,
-      // permanentRoad: governmentResponse.permanentAddress?.road ?? null,
-      // permanentPostOffice:
-      //   governmentResponse.permanentAddress?.postOffice ?? null,
-      // permanentDistrict: governmentResponse.permanentAddress?.district ?? null,
-
-      nidPresentAddress: presentAddress ?? null,
-      nidPermanentAddress: permanentAddress ?? null,
+      nidPermanentAddress: permanentAddress || null,
 
       nidCountry: governmentResponse.country ?? "Bangladesh",
 
-      frontNidImagePublicId: nidFrontImageUploadResult.public_id ?? null,
-      frontNidImage: nidFrontImageUploadResult.secure_url ?? null,
-      backNidImagePublicId: nidBackImageUploadResult.public_id ?? null,
-      backNidImage: nidBackImageUploadResult.secure_url ?? null,
-      ocrText,
-      mockApiResponse: JSON.stringify(governmentResponse),
       nationalId: nidNumber,
 
-      ...(prevApplication.stepsCompleted < 3 &&
-        { stepsCompleted: 3 }
-      )
-    },
-    select: {
-      id: true,
-      createdAt: true,
-      termsAccepted: true,
-      stepsCompleted: true
-    },
-  });
+      ocrText: mergedOcrText,
 
-  if (config.node_env === NodeEnvTypes.DEVELOPMENT)
-    console.log(
-      "\nRecord: ",
-      application,
-      "\nocr: ",
-      fields,
-      "\nrawText:\n",
-      ocrText,
-      "\nMock response: ",
-      governmentResponse,
-    );
+      mockApiResponse: JSON.stringify(governmentResponse),
 
-  return { ...application, customCode: undefined };
+      // Reuse unchanged image references when necessary.
+      ...(frontImageUnchanged && {
+        frontNidImage: savedFrontImage.url,
+        frontNidImagePublicId: savedFrontImage.publicId,
+      }),
+
+      ...(backImageUnchanged && {
+        backNidImage: savedBackImage.url,
+        backNidImagePublicId: savedBackImage.publicId,
+      }),
+
+      // Replace only changed image references.
+      ...(frontUploadResult && {
+        frontNidImage: frontUploadResult.secure_url,
+        frontNidImagePublicId: frontUploadResult.public_id,
+      }),
+
+      ...(backUploadResult && {
+        backNidImage: backUploadResult.secure_url,
+        backNidImagePublicId: backUploadResult.public_id,
+      }),
+
+      ...(prevApplication.stepsCompleted < 3 && {
+        stepsCompleted: 3,
+      }),
+    };
+
+    // -----------------------------------------------------
+    // 12. UPDATE THE CURRENT APPLICATION
+    // -----------------------------------------------------
+
+    const application = await prisma.application.update({
+      where: {
+        id: applicationId,
+      },
+      data: updateData,
+      select: {
+        id: true,
+        createdAt: true,
+        termsAccepted: true,
+        stepsCompleted: true,
+      },
+    });
+
+    // -----------------------------------------------------
+    // 13. DELETE ONLY REPLACED CURRENT APPLICATION ASSETS
+    // -----------------------------------------------------
+
+    const oldAssetsToDelete: string[] = [];
+
+    if (
+      frontUploadResult &&
+      prevApplication.frontNidImagePublicId
+    ) {
+      oldAssetsToDelete.push(
+        prevApplication.frontNidImagePublicId,
+      );
+    }
+
+    if (
+      backUploadResult &&
+      prevApplication.backNidImagePublicId
+    ) {
+      oldAssetsToDelete.push(
+        prevApplication.backNidImagePublicId,
+      );
+    }
+
+    // Do not delete assets belonging to the source application.
+    // They may still be referenced by that application.
+
+    for (const publicId of oldAssetsToDelete) {
+      try {
+        await deleteNidImage(publicId);
+      } catch (error) {
+        console.error(
+          `Failed to delete previous Cloudinary image (${publicId}):`,
+          error,
+        );
+      }
+    }
+
+    // -----------------------------------------------------
+    // 14. DEVELOPMENT LOGGING
+    // -----------------------------------------------------
+
+    if (config.node_env === NodeEnvTypes.DEVELOPMENT) {
+      console.log(
+        "\nUpdated application:",
+        application,
+        "\nChanged sides:",
+        {
+          front: frontChanged,
+          back: backChanged,
+        },
+        "\nIdentified NID:",
+        nidNumber,
+        "\nExtracted fields:",
+        fields,
+        "\nGovernment response:",
+        governmentResponse,
+      );
+    }
+
+    return {
+      ...application,
+      customCode,
+    };
+  } catch (error) {
+    // Clean up newly uploaded Cloudinary assets if the
+    // upload/database operation fails.
+
+    for (const asset of uploadedAssets) {
+      try {
+        await deleteNidImage(asset.public_id);
+      } catch (cleanupError) {
+        console.error(
+          `Failed to clean up newly uploaded Cloudinary image (${asset.public_id}):`,
+          cleanupError,
+        );
+      }
+    }
+
+    throw error;
+  }
 }
+
 
 const MAX_SELFIE_BYTES = 3 * 1024 * 1024;
 
@@ -618,6 +1083,31 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     );
   }
 
+  const existingAccounts = await prisma.account.findMany({
+    where: {
+      nationalId: application.nationalId,
+      id: { not: application.nationalId },
+      termsAccepted: true,
+    },
+    select: {
+      accountType: true,
+      product: true,
+    },
+  });
+
+  const sameAccountProductExists = existingAccounts.some(
+    (item) =>
+      item.accountType === accountType &&
+      item.product === product,
+  );
+
+  if (sameAccountProductExists) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "You already have an account with this product using this NID. Please select a different product.",
+    );
+  }
+
   const existingApplications = await prisma.application.findMany({
     where: {
       nationalId: application.nationalId,
@@ -630,13 +1120,13 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     },
   });
 
-  const sameProductExists = existingApplications.some(
+  const sameApplicationProductExists = existingApplications.some(
     (item) =>
       item.accountType === accountType &&
       item.product === product,
   );
 
-  if (sameProductExists) {
+  if (sameApplicationProductExists) {
     throw new AppError(
       httpStatus.CONFLICT,
       "You have already applied for this product using this NID. Please select a different product.",
@@ -1689,6 +2179,30 @@ async function continuePreviousApplication(
   return { accessToken, refreshToken };
 }
 
+async function getNidImages(contactNumber: string) {
+  if (!contactNumber)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+    );
+
+  const application = await prisma.application.findFirst({
+    where: {
+      contactNumber,
+      contactNumberVerified: true
+    },
+    select: {
+      contactNumberVerified: true,
+      frontNidImage: true,
+      backNidImage: true,
+      nationalId: true,
+      photo: true
+    },
+  });
+
+  return { frontNidImage: application?.frontNidImage, backNidImage: application?.backNidImage };
+}
+
 export const applicationService = {
   SubmitContactNumber,
   VerifyContactNumber,
@@ -1705,5 +2219,6 @@ export const applicationService = {
   submitSignature,
   myApplicationData,
   confirmMyApplication,
-  continuePreviousApplication
+  continuePreviousApplication,
+  getNidImages
 };

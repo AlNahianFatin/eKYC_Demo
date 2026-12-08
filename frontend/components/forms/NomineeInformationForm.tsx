@@ -276,13 +276,17 @@ const NomineeInformationForm = () => {
             toast.success(result.message);
 
             router.push("/upload-signature");
-        } catch (error: unknown) {
+        } 
+        catch (error: unknown) {
             const message =
                 error instanceof Error
                     ? error.message
                     : "Something went wrong. Please try again later";
 
             toast.error(message);
+        }
+        finally {
+            setLoading(false);
         }
     };
 

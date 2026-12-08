@@ -9,7 +9,6 @@ import {
   selectProductZodSchema,
   submitAccountInfoZodSchema,
   SubmitContactNumberZodSchema,
-  submitNomineeInfoZodSchema,
   submitPersonalInfoZodSchema,
 } from "./application.validation";
 import { upload } from "../../lib/multer";
@@ -33,8 +32,8 @@ router.post("/resendOtp", auth(), applicationController.resendOtp);
 
 router.post(
   "/uploadNidImages",
-  nidUpload,
   auth(),
+  nidUpload,
   applicationController.uploadNidImages,
 );
 
@@ -131,5 +130,7 @@ router.post("/continuePreviousApplication",
   auth(),
   applicationController.continuePreviousApplication
 );
+
+router.get("/getNidImages", auth(), applicationController.getNidImages)
 
 export const applicationRoutes = router;

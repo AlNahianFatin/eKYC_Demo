@@ -140,26 +140,23 @@ async function uploadNidImages(
   next: NextFunction,
 ) {
   try {
-    const applicationId = req.user?.applicationId as string;
+    const applicationId = req.user?.applicationId as string | undefined;
+    const contactNumber = req.user?.contactNumber as string | undefined;
 
-    const body = nidUploadBodyZodSchema.safeParse(req.body);
-
-    if (!body.success) {
-      res.status(httpStatus.BAD_REQUEST).json({
-        success: false,
-        message: "Invalid applicationId",
-        issues: body.error.flatten(),
-      });
-      return;
-    }
-
-    if (!applicationId)
+    if (!applicationId) {
       throw new AppError(
         httpStatus.BAD_REQUEST,
         "Please complete the account opening process step by step",
       );
+    }
+    
+    if (!contactNumber) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please complete the account opening process step by step",
+      );
+    }
 
-    // Multer .fields() stores files in req.files.
     const files = req.files as
       | {
         frontImage?: Express.Multer.File[];
@@ -170,40 +167,69 @@ async function uploadNidImages(
     const frontImage = files?.frontImage?.[0];
     const backImage = files?.backImage?.[0];
 
-    if (!frontImage || !backImage) {
-      res.status(httpStatus.BAD_REQUEST).json({
-        success: false,
-        message:
-          "Both front side and back side images of your NID are required",
-      });
-      return;
+    const frontFlag = req.body.frontImageUnchanged;
+    const backFlag = req.body.backImageUnchanged;
+
+    if (
+      !["true", "false"].includes(frontFlag) ||
+      !["true", "false"].includes(backFlag)
+    ) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Invalid NID image upload information",
+      );
+    }
+
+    const frontImageUnchanged = frontFlag === "true";
+    const backImageUnchanged = backFlag === "true";
+
+    if (
+      (frontImage && frontImageUnchanged) ||
+      (backImage && backImageUnchanged)
+    ) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "An uploaded image cannot also be marked as unchanged",
+      );
+    }
+
+    if (!frontImage && !frontImageUnchanged) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please upload the front side of your NID card",
+      );
+    }
+
+    if (!backImage && !backImageUnchanged) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please upload the back side of your NID card",
+      );
     }
 
     for (const file of [frontImage, backImage]) {
+      if (!file) continue;
+
       if (!hasValidImageSignature(file.buffer, file.mimetype)) {
-        res.status(httpStatus.BAD_REQUEST).json({
-          success: false,
-          message: `Invalid image content for ${file.fieldname}.`,
-        });
-        return;
+        throw new AppError(
+          httpStatus.BAD_REQUEST,
+          `Invalid image content for ${file.fieldname}.`,
+        );
       }
     }
 
-    const payload = {
+    const result = await applicationService.uploadNidImages(applicationId, contactNumber, {
       frontImage,
       backImage,
-    };
-
-    const result = await applicationService.uploadNidImages(
-      applicationId,
-      payload as unknown as NidUploadRequest,
-    );
+      frontImageUnchanged,
+      backImageUnchanged,
+    });
 
     sendResponse(res, {
       success: true,
       statusCode: httpStatus.OK,
-      customCode: result.customCode,
-      message: "NID images verified successfully",
+      customCode: result.customCode || undefined,
+      message: "NID images processed successfully",
       data: result,
     });
   } catch (error) {
@@ -670,7 +696,7 @@ async function continuePreviousApplication(
   }
 }
 
-// async function getNidRecord(req: Request, res: Response, next: NextFunction) {
+// async function getNidImages(req: Request, res: Response, next: NextFunction) {
 //   try {
 //     const parsed = nidRecordIdSchema.safeParse(req.params);
 
@@ -704,50 +730,23 @@ async function continuePreviousApplication(
 //   }
 // }
 
-// async function getNidImage(req: Request, res: Response, next: NextFunction) {
-//   try {
-//     const parsed = nidRecordIdSchema.safeParse(req.params);
-//     const side = req.params.side;
+async function getNidImages(req: Request, res: Response, next: NextFunction) {
+  const contactNumber = req.user?.contactNumber as string;
 
-//     if (!parsed.success || (side !== "front" && side !== "back")) {
-//       res.status(httpStatus.BAD_REQUEST).json({
-//         success: false,
-//         message: "Invalid record id or image side",
-//       });
-//       return;
-//     }
+  try {
+    const result = await applicationService.getNidImages(contactNumber);
 
-//     const image = await nidService.getNidImage(parsed.data.id, side);
-
-//     if (!image) {
-//       res.status(httpStatus.NOT_FOUND).json({
-//         success: false,
-//         message: "NID record not found",
-//       });
-//       return;
-//     }
-
-//     const isFront = side === "front";
-
-//     const bytes = isFront ? image.frontNidImage : image.backNidImage;
-
-//     const mimeType = isFront ? image.frontMimeType : image.backMimeType;
-
-//     const filename: string = String(
-//       isFront ? image.frontFileName : image.backFileName,
-//     );
-
-//     const safeFilename = filename.replace(/["\\]/g, "_");
-
-//     res.setHeader("Content-Type", mimeType);
-//     res.setHeader("Content-Disposition", `inline; filename="${safeFilename}"`);
-//     res.setHeader("Cache-Control", "no-store");
-
-//     res.send(Buffer.from(bytes));
-//   } catch (error) {
-//     next(error);
-//   }
-// }
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message:
+        "NID images retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
 
 export const applicationController = {
   SubmitContactNumber,
@@ -765,7 +764,7 @@ export const applicationController = {
   submitSignature,
   myApplicationData,
   confirmMyApplication,
-  continuePreviousApplication
+  continuePreviousApplication,
+  getNidImages,
   // getNidRecord,
-  // getNidImage,
 };

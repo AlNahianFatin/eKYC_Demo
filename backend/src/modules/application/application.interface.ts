@@ -19,8 +19,10 @@ import type {
 
 export interface NidUploadRequest {
   applicationId?: string;
-  frontImage: Express.Multer.File;
-  backImage: Express.Multer.File;
+  frontImage?: Express.Multer.File;
+  backImage?: Express.Multer.File;
+  frontImageUnchanged: boolean;
+  backImageUnchanged: boolean;
 }
 
 export interface OcrFields {
@@ -29,7 +31,7 @@ export interface OcrFields {
   fatherName?: string;
   motherName?: string;
   dateOfBirth?: string;
-  nidNumber: string;
+  nidNumber?: string;
   address?: string;
 }
 

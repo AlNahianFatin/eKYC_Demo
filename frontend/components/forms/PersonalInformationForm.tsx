@@ -490,14 +490,18 @@ export function PersonalInformationForm({
             );
 
             router.push("/account-information");
-        } catch (error: unknown) {
+        }
+        catch (error: unknown) {
             const message =
                 error instanceof Error
                     ? error.message
                     : "Something went wrong. Please try again later.";
 
             toast.error(message);
-        } 
+        }
+        finally {
+            setLoading(false);
+        }
     };
 
     return (

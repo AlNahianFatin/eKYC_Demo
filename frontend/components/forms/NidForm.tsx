@@ -12,7 +12,7 @@ import { FaUpload } from "react-icons/fa";
 import { toast } from "sonner";
 import CameraCapture from "@/components/CameraCapture";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
-import { continuePreviousApplicationAction, uploadNidImagesAction } from "@/app/_actions/NidUploadAction";
+import { continuePreviousApplicationAction, getNidImagesAction, uploadNidImagesAction } from "@/app/_actions/NidUploadAction";
 import { CustomCode, type TResponseData } from "@/types/Response.type";
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../ui/alert-dialog";
 import { steps } from "../Steps";
@@ -37,8 +37,23 @@ const ALLOWED_IMAGE_TYPES = new Set([
 
 type NidSide = "front" | "back";
 
+type TNidImages = {
+    frontNidImage?: string | null;
+    backNidImage?: string | null;
+};
+
+type TNidImagesResponse = {
+    success: boolean;
+    message?: string;
+    data?: TNidImages;
+};
+
 const NidForm = () => {
     const router = useRouter();
+
+    const [frontNidImageUrl, setFrontNidImageUrl] = useState("");
+    const [backNidImageUrl, setBackNidImageUrl] = useState("");
+    const [fetchingNidImages, setFetchingNidImages] = useState(true);
 
     const [resumeDialogOpen, setResumeDialogOpen] = useState(false);
     const [resumeApplication, setResumeApplication] = useState<{
@@ -59,6 +74,42 @@ const NidForm = () => {
     const [success, setSuccess] = useState("");
 
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const fetchNidImages = async () => {
+            try {
+                const result = (await getNidImagesAction()) as TNidImagesResponse;
+
+                if (!isMounted || !result.success || !result.data) {
+                    return;
+                }
+
+                const { frontNidImage, backNidImage } = result.data;
+
+                if (frontNidImage) {
+                    setFrontNidImageUrl(frontNidImage);
+                }
+
+                if (backNidImage) {
+                    setBackNidImageUrl(backNidImage);
+                }
+            } catch (error) {
+                console.error("Failed to retrieve existing NID images:", error);
+            } finally {
+                if (isMounted) {
+                    setFetchingNidImages(false);
+                }
+            }
+        };
+
+        fetchNidImages();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
 
     useEffect(() => {
         if (!frontImage) {
@@ -91,20 +142,59 @@ const NidForm = () => {
         setError("");
         setSuccess("");
 
-        if (!frontImage || !backImage) {
-            setError("Please upload both sides of your NID card.");
+        // A side is valid if it has a new file OR an existing saved image.
+        const hasFrontImage = Boolean(frontImage || frontNidImageUrl);
+        const hasBackImage = Boolean(backImage || backNidImageUrl);
+
+        if (!hasFrontImage) {
+            const message = "Please upload the front side of your NID card.";
+            setError(message);
+            toast.error(message);
+            return;
+        }
+
+        if (!hasBackImage) {
+            const message = "Please upload the back side of your NID card.";
+            setError(message);
+            toast.error(message);
             return;
         }
 
         setLoading(true);
-
-        const formData = new FormData();
-
-        formData.append("frontImage", frontImage);
-        formData.append("backImage", backImage);
-
-        // startTransition(async () => {
         try {
+            const formData = new FormData();
+
+            // Append only newly selected files.
+            if (frontImage) {
+                formData.append("frontImage", frontImage);
+            }
+
+            if (backImage) {
+                formData.append("backImage", backImage);
+            }
+
+            // Tell the backend which saved images should be reused.
+            const frontImageUnchanged = !frontImage && Boolean(frontNidImageUrl);
+            const backImageUnchanged = !backImage && Boolean(backNidImageUrl);
+
+            formData.append(
+                "frontImageUnchanged",
+                String(frontImageUnchanged),
+            );
+
+            formData.append(
+                "backImageUnchanged",
+                String(backImageUnchanged),
+            );
+
+            const hasNewUploads = Boolean(frontImage || backImage);
+
+            if (!hasNewUploads) {
+                toast.info("Your existing NID images will be reused.");
+            } else if (frontImageUnchanged || backImageUnchanged) {
+                toast.info("Only your updated NID image(s) will be uploaded.");
+            }
+
             // biome-ignore lint/suspicious/noExplicitAny: <s>
             const result: TResponseData<any> = await uploadNidImagesAction(formData);
             // const result = await NidUploadAction(applicationId, formData);
@@ -115,19 +205,10 @@ const NidForm = () => {
                 return;
             }
 
-            // Browser-only storage: never use this inside a Server Action.
-            sessionStorage.setItem("ekyc:nid-uploaded", "1");
-            sessionStorage.setItem(
-                "ekyc:nid-application-id",
-                result?.data?.applicationId as string,
-            );
-
             if (result.customCode && result.customCode === CustomCode.MAX_APPLICATIONS_REACHED) {
                 const message = "You cannot apply for more than 2 accounts!";
                 setError(message);
                 toast.error(message);
-
-                setLoading(false);
                 return;
             }
 
@@ -135,21 +216,24 @@ const NidForm = () => {
                 const message = "You already have an account and have applied for another. Cannot apply for any more account!";
                 setError(message);
                 toast.error(message);
-
-                setLoading(false);
                 return;
             }
+
+            // Browser-only storage: never use this inside a Server Action.
+            sessionStorage.setItem("ekyc:nid-uploaded", "1");
+            sessionStorage.setItem(
+                "ekyc:nid-application-id",
+                result?.data?.applicationId as string,
+            );
 
             if (result.customCode && result.customCode === CustomCode.SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT) {
                 const message = "You already have an account with us! Your second account must be of another product than the previous one.";
 
                 setSuccess(result.message);
                 toast.info(message);
-
-                setLoading(false);
             }
 
-            if (result.customCode && result.customCode === CustomCode.RESUME_EXISTING_APPLICATION) {
+            else if (result.customCode && result.customCode === CustomCode.RESUME_EXISTING_APPLICATION) {
                 setResumeApplication({
                     applicationId: result.data.applicationId,
                     stepsCompleted: result.data.stepsCompleted,
@@ -158,22 +242,17 @@ const NidForm = () => {
                 setSuccess(result.message);
                 toast.success(result.message);
 
-                setLoading(false);
-
                 setResumeDialogOpen(true);
+                return;
             }
 
             else {
                 setSuccess(result.message);
                 toast.success(result.message);
-
-                setLoading(false);
-
-                router.push("/liveliness");
             }
-
-            // router.push("/liveliness");
-        } catch (error: unknown) {
+            router.push("/liveliness");
+        }
+        catch (error: unknown) {
             const message =
                 error instanceof Error
                     ? error.message
@@ -181,7 +260,8 @@ const NidForm = () => {
 
             setError(message);
             toast.error(message);
-
+        }
+        finally {
             setLoading(false);
         }
     };
@@ -189,8 +269,10 @@ const NidForm = () => {
     const setImage = (side: NidSide, file: File) => {
         if (side === "front") {
             setFrontImage(file);
+            setFrontNidImageUrl("");
         } else {
             setBackImage(file);
+            setBackNidImageUrl("");
         }
     };
 
@@ -248,8 +330,10 @@ const NidForm = () => {
     const removeImage = (side: NidSide) => {
         if (side === "front") {
             setFrontImage(null);
+            setFrontNidImageUrl("");
         } else {
             setBackImage(null);
+            setBackNidImageUrl("");
         }
 
         setError("");
@@ -261,78 +345,83 @@ const NidForm = () => {
         title: string,
         file: File | null,
         preview: string,
-    ) => (
-        <div className="flex w-full min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg sm:p-4 md:p-5">
-            <h2 className="mb-4 text-base font-semibold text-gray-800">
-                {title}
-            </h2>
+        existingImageUrl: string,
+    ) => {
+        const imagePreview = preview || existingImageUrl;
 
-            <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-400 bg-gray-100 p-4 sm:px-2 md:min-w-xs">
-                {preview ? (
-                    <div className="w-full">
-                        <Image
-                            src={preview}
-                            alt={`${title} preview`}
-                            width={500}
-                            height={300}
-                            unoptimized
-                            className="h-40 w-full rounded-lg object-contain"
-                        />
+        return (
+            <div className="flex w-full min-w-0 flex-col rounded-2xl border border-gray-200 bg-white p-3 shadow-lg sm:p-4 md:p-5">
+                <h2 className="mb-4 text-base font-semibold text-gray-800">
+                    {title}
+                </h2>
 
-                        <p className="mt-3 break-all text-center text-sm text-gray-600">
-                            {file?.name}
-                        </p>
+                <div className="flex min-h-52 flex-col items-center justify-center rounded-xl border-2 border-dashed border-gray-400 bg-gray-100 p-4 sm:px-2 md:min-w-xs">
+                    {imagePreview ? (
+                        <div className="w-full">
+                            <Image
+                                src={imagePreview}
+                                alt={`${title} preview`}
+                                width={500}
+                                height={300}
+                                unoptimized
+                                className="h-40 w-full rounded-lg object-contain"
+                            />
 
-                        <button
-                            type="button"
-                            onClick={() => removeImage(side)}
-                            className="mt-3 w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 hover:cursor-pointer inline-flex items-center justify-center shadow-sm shadow-red-600/20 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-                        >
-                            Remove image
-                        </button>
-                    </div>
-                ) : (
-                    <>
-                        <span className="m-7">
-                            <FaUpload size={30} color="green" />
-                        </span>
+                            <p className="mt-3 break-all text-center text-sm text-gray-600">
+                                {file?.name || "Previously uploaded NID image"}
+                            </p>
 
-                        <p className="text-center text-sm font-medium text-gray-700">
-                            Take a photo or browse files
-                        </p>
-
-                        <p className="mt-1 text-xs text-gray-500">
-                            JPG, PNG or WebP · Maximum 5 MB
-                        </p>
-
-                        <div className="mt-5 flex w-full flex-col gap-2 sm:flex-row">
                             <button
                                 type="button"
-                                onClick={() => setCameraSide(side)}
-                                className="w-full flex-1 inline-flex items-center justify-center rounded-xl text-white font-semibold text-sm px-3 py-3 shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20"
+                                onClick={() => removeImage(side)}
+                                className="mt-3 w-full rounded-lg border border-red-200 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 hover:cursor-pointer inline-flex items-center justify-center shadow-sm shadow-red-600/20 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
                             >
-                                Take a photo
+                                Remove image
                             </button>
-
-                            <label className="border border-emerald-700 bg-white px-3 py-2.5 text-center  text-emerald-700 hover:bg-emerald-600 hover:text-white sm:w-auto w-full flex-1 inline-flex items-center justify-center rounded-xl font-semibold text-sm shadow-lg transition hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-emerald-600/20">
-                                Browse files
-
-                                <input
-                                    type="file"
-                                    accept="image/jpeg,image/png,image/webp"
-                                    className="hidden"
-                                    onChange={(event) =>
-                                        handleImageChange(event, side)
-                                    }
-                                />
-
-                            </label>
                         </div>
-                    </>
-                )}
+                    ) : (
+                        <>
+                            <span className="m-7">
+                                <FaUpload size={30} color="green" />
+                            </span>
+
+                            <p className="text-center text-sm font-medium text-gray-700">
+                                Take a photo or browse files
+                            </p>
+
+                            <p className="mt-1 text-xs text-gray-500">
+                                JPG, PNG or WebP · Maximum 5 MB
+                            </p>
+
+                            <div className="mt-5 flex w-full flex-col gap-2 sm:flex-row">
+                                <button
+                                    type="button"
+                                    onClick={() => setCameraSide(side)}
+                                    className="border border-emerald-700 bg-white px-3 py-2.5 text-center  text-emerald-700 hover:bg-emerald-600 hover:text-white sm:w-auto w-full flex-1 inline-flex items-center justify-center rounded-xl font-semibold text-sm shadow-lg transition hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-emerald-600/20"
+                                >
+                                    Take a photo
+                                </button>
+
+                                <label className="w-full flex-1 inline-flex items-center justify-center rounded-xl text-white font-semibold text-sm px-3 py-3 shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20">
+                                    Browse files
+
+                                    <input
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        className="hidden"
+                                        onChange={(event) =>
+                                            handleImageChange(event, side)
+                                        }
+                                    />
+
+                                </label>
+                            </div>
+                        </>
+                    )}
+                </div>
             </div>
-        </div>
-    );
+        );
+    }
 
     return (
         <div className="flex w-full justify-center">
@@ -344,6 +433,7 @@ const NidForm = () => {
                             "Front side of NID",
                             frontImage,
                             frontPreview,
+                            frontNidImageUrl,
                         )}
 
                         {renderUploadCard(
@@ -351,6 +441,7 @@ const NidForm = () => {
                             "Back side of NID",
                             backImage,
                             backPreview,
+                            backNidImageUrl,
                         )}
                     </div>
 
@@ -376,8 +467,7 @@ const NidForm = () => {
                     <div className="mt-7">
                         <button
                             type="submit"
-                            disabled={loading || !frontImage || !backImage
-                            }
+                            disabled={loading || fetchingNidImages}
                             className="w-full rounded-xl bg-emerald-600 px-6 py-3.5 text-center text-md font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:scale-[1.02] hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-400 disabled:shadow-gray-400/50 disabled:hover:scale-100 flex justify-center hover:cursor-pointer"
                         >
                             {loading ? (
