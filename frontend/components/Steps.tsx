@@ -2,7 +2,7 @@
 
 import { Fragment } from "react";
 import { HiDotsHorizontal } from "react-icons/hi";
-import { toast } from "sonner";
+// import { toast } from "sonner";
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -41,11 +41,11 @@ const Steps = ({ stepNumber }: { stepNumber: number }) => {
             Math.abs(step.number - stepNumber) <= 2
     );
 
-    const handleBlockedNavigation = (step: Step) => {
-        if (step.number > stepNumber) {
-            toast.error("Please complete previous steps first!");
-        }
-    };
+    // const handleBlockedNavigation = (step: Step) => {
+    //     if (step.number > stepNumber) {
+    //         toast.error("Please complete previous steps first!");
+    //     }
+    // };
 
     return (
         <Breadcrumb className="my-4">
@@ -59,7 +59,7 @@ const Steps = ({ stepNumber }: { stepNumber: number }) => {
 
                     const isActive = step.number === stepNumber;
                     const isCompleted = step.number < stepNumber;
-                    const isFuture = step.number > stepNumber;
+                    // const isFuture = step.number > stepNumber;
 
                     return (
                         <Fragment key={step.number}>
@@ -94,23 +94,11 @@ const Steps = ({ stepNumber }: { stepNumber: number }) => {
                                     >
                                         <span>{step.title}</span>
                                     </BreadcrumbPage>
-                                ) : isFuture ? (
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            handleBlockedNavigation(step)
-                                        }
-                                        className="flex items-center gap-2 rounded-full bg-white px-3 py-1 text-black transition-colors hover:bg-emerald-700 hover:text-white hover:cursor-pointer"
-                                    >
-                                        <span className="hidden sm:inline">
-                                            {step.title}
-                                        </span>
-                                    </button>
                                 ) : (
                                     <BreadcrumbLink href={step.href}
-                                        className={`flex items-center gap-2 rounded-full px-3 py-1 transition-colors ${isCompleted
-                                            ? "bg-white text-emerald-700 hover:bg-emerald-700 hover:text-white"
-                                            : "bg-white text-black hover:bg-emerald-700 hover:text-white"
+                                        className={`flex items-center gap-2 rounded-full px-3 py-1 bg-white hover:bg-emerald-600 hover:text-white transition-colors ${isCompleted
+                                            ? "text-emerald-700"
+                                            : "text-black"
                                             }`}>
                                         <span className="hidden sm:inline">
                                             {step.title}
@@ -127,3 +115,19 @@ const Steps = ({ stepNumber }: { stepNumber: number }) => {
 };
 
 export default Steps;
+
+
+
+// : isFuture ? (
+//     <button
+//         type="button"
+//         onClick={() =>
+//             handleBlockedNavigation(step)
+//         }
+//         className="flex items-center gap-2 rounded-full bg-white px-3 py-1 text-black transition-colors hover:bg-emerald-700 hover:text-white hover:cursor-pointer"
+//     >
+//         <span className="hidden sm:inline">
+//             {step.title}
+//         </span>
+//     </button>
+// ) 

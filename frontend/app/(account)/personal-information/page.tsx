@@ -1,7 +1,9 @@
 import AuthGuard from "@/components/auth/auth-guard";
 import Steps from "@/components/Steps";
 import { PersonalInformationForm } from "@/components/forms/PersonalInformationForm";
-import { getNidPersonalInformationAction } from "../_actions/PersonalInformationAction";
+import { getNidPersonalInformationAction } from "@/app/_actions/PersonalInformationAction";
+import { Suspense } from "react";
+import RedirectToast from "@/components/auth/redirect-toast";
 
 type NidResponse = {
   success: boolean;
@@ -20,6 +22,10 @@ export default async function PersonalInformationPage() {
 
   return (
     <AuthGuard>
+      <Suspense fallback={null}>
+        <RedirectToast />
+      </Suspense>
+
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto flex flex-col items-center">
           <Steps stepNumber={7} />

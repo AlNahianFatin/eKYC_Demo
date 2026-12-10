@@ -34,16 +34,17 @@ const OtpForm = ({ contactNumber, isMockProject = false }: OTPFormProps) => {
   const paramsOtp = searchParams.get("otp")?.trim() ?? "";
 
   useEffect(() => {
-    if (isMockProject) {
-      if (!paramsOtp) {
-        toast.error("OTP not found!");
+    if (!isMockProject)
+      return;
 
-        router.replace("/create-account");
-      }
-
-      toast.info("OTP is logged in console to mock OTP sending via SMS");
-      console.log("OTP: ", paramsOtp, "\nOTP is logged in console to mock OTP sending via SMS");
+    if (!paramsOtp) {
+      toast.error("OTP not found!");
+      router.replace("/create-account");
+      return;
     }
+
+    toast.info("OTP is logged in console to mock OTP sending via SMS");
+    console.log("OTP: ", paramsOtp, "\nOTP is logged in console to mock OTP sending via SMS");
   }, [isMockProject, paramsOtp, router]);
 
   const maskedContactNumber =

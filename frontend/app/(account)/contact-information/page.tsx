@@ -1,7 +1,9 @@
 import AuthGuard from "@/components/auth/auth-guard";
 import ContactInformationForm from "@/components/forms/ContactInformationForm";
 import Steps from "@/components/Steps";
-import { getNidAddressesAction } from "../_actions/ContactInformationAction";
+import { getNidAddressesAction } from "@/app/_actions/ContactInformationAction";
+import { Suspense } from "react";
+import RedirectToast from "@/components/auth/redirect-toast";
 
 type NidAddressesResponse = {
   success: boolean;
@@ -19,6 +21,10 @@ export default async function ContactInformationPage() {
 
   return (
     <AuthGuard>
+      <Suspense fallback={null}>
+        <RedirectToast />
+      </Suspense>
+
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto flex flex-col items-center">
           <Steps stepNumber={6} />

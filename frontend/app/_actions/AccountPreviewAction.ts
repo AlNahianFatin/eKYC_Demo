@@ -90,6 +90,8 @@ export interface ApplicationPreviewData {
   relativeInPublicFunctions: boolean;
   relativeHighOfficial: boolean;
   signatureImage: string;
+  stepsCompleted: number;
+  parentId: string;
   createdAt: string;
   updatedAt: string;
   nationalId: string;

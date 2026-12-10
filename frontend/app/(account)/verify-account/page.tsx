@@ -3,11 +3,11 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Steps from "@/components/Steps";
 import { verifyToken } from "@/utils/jwt";
-import Loading from "../loading";
+import Loading from "@/app/loading";
 import config from "@/config";
 import OtpForm from "@/components/forms/OtpForm";
 
-async function VerifyAccountContent() {
+export default async function VerifyAccountPage() {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get("accessToken")?.value;
 
@@ -41,24 +41,14 @@ async function VerifyAccountContent() {
             </div>
           </div>
 
-          {isMockProject ? (
+          <Suspense fallback={<Loading />}>
             <OtpForm
               contactNumber={contactNumber}
               isMockProject={isMockProject}
             />
-          ) : (
-            <OtpForm contactNumber={contactNumber} />
-          )}
+          </Suspense>
         </div>
       </div>
     </div>
-  );
-}
-
-export default function VerifyAccountPage() {
-  return (
-    <Suspense fallback={<Loading />}>
-      <VerifyAccountContent />
-    </Suspense>
   );
 }

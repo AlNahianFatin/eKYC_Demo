@@ -2,11 +2,12 @@ import AuthGuard from "@/components/auth/auth-guard";
 import ProductSelectionForm from "@/components/forms/ProductSelectionForm";
 import Steps from "@/components/Steps";
 import { Suspense } from "react";
-import Loading from "../loading";
+import Loading from "@/app/loading";
 import {
   type BranchesResponse,
   getAllBranches,
-} from "../_actions/ProductSelectionAction";
+} from "@/app/_actions/ProductSelectionAction";
+import RedirectToast from "@/components/auth/redirect-toast";
 
 export default async function ProductSelectionPage() {
   const result: BranchesResponse = await getAllBranches();
@@ -14,6 +15,10 @@ export default async function ProductSelectionPage() {
 
   return (
     <AuthGuard>
+      <Suspense fallback={null}>
+        <RedirectToast />
+      </Suspense>
+
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
         <div className="max-w-4xl mx-auto flex flex-col items-center">
           <Steps stepNumber={5} />

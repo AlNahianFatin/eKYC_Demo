@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import AuthGuard from "@/components/auth/auth-guard";
 import LivelinessClient from "@/components/LivelinessClient";
+import RedirectToast from "@/components/auth/redirect-toast";
 
 function LivelinessLoading() {
   return (
@@ -15,6 +16,10 @@ function LivelinessLoading() {
 async function LivelinessPageContent() {
   return (
     <AuthGuard>
+      <Suspense fallback={null}>
+        <RedirectToast />
+      </Suspense>
+
       <LivelinessClient />
     </AuthGuard>
   );

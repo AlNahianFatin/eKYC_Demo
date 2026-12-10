@@ -93,6 +93,7 @@ async function VerifyContactNumber(applicationId: string, otp: string) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0,
     );
 
   if (!otp)
@@ -114,6 +115,7 @@ async function VerifyContactNumber(applicationId: string, otp: string) {
     throw new AppError(
       httpStatus.NOT_FOUND,
       "Provide contact number before verifying your account",
+      customer?.stepsCompleted
     );
 
   if (otp !== customer.temporaryOtp?.otp)
@@ -141,6 +143,7 @@ async function resendOtp(applicationId: string) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const customer = await prisma.application.findUnique({
@@ -156,6 +159,7 @@ async function resendOtp(applicationId: string) {
     throw new AppError(
       httpStatus.NOT_FOUND,
       "Provide contact number before verifying your account",
+      0
     );
 
   const randomOtp = Array.from({ length: OTP_LENGTH }, () =>
@@ -190,6 +194,7 @@ async function uploadNidImages(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
   }
 
@@ -278,6 +283,7 @@ async function uploadNidImages(
     throw new AppError(
       httpStatus.NOT_FOUND,
       "Your account could not be found! Please start the account opening process from the beginning",
+      0
     );
   }
 
@@ -285,6 +291,7 @@ async function uploadNidImages(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      prevApplication.stepsCompleted
     );
   }
 
@@ -382,6 +389,7 @@ async function uploadNidImages(
     throw new AppError(
       httpStatus.BAD_REQUEST,
       "The saved front NID image could not be found. Please upload it again",
+      prevApplication.stepsCompleted
     );
   }
 
@@ -392,6 +400,7 @@ async function uploadNidImages(
     throw new AppError(
       httpStatus.BAD_REQUEST,
       "The saved back NID image could not be found. Please upload it again",
+      prevApplication.stepsCompleted
     );
   }
 
@@ -496,6 +505,7 @@ async function uploadNidImages(
     throw new AppError(
       httpStatus.BAD_REQUEST,
       "Could not identify your NID number. Please upload a clearer NID image",
+      prevApplication.stepsCompleted
     );
   }
 
@@ -668,6 +678,7 @@ async function uploadNidImages(
     throw new AppError(
       httpStatus.NOT_ACCEPTABLE,
       "NID record not found! You can not open an account with us",
+      0
     );
   }
 
@@ -929,6 +940,7 @@ async function verifyFace(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
+      0
     );
   }
 
@@ -936,6 +948,7 @@ async function verifyFace(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      application.stepsCompleted
     );
   }
 
@@ -943,6 +956,7 @@ async function verifyFace(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
+      application.stepsCompleted
     );
   }
 
@@ -963,6 +977,7 @@ async function verifyFace(
     throw new AppError(
       httpStatus.NOT_ACCEPTABLE,
       comparison.reason || "The face images could not be compared.",
+      application.stepsCompleted
     );
   }
 
@@ -971,6 +986,7 @@ async function verifyFace(
     throw new AppError(
       httpStatus.INTERNAL_SERVER_ERROR,
       "FACE_MATCH_THRESHOLD must be a number between 0 and 100.",
+      application.stepsCompleted
     );
   }
 
@@ -979,6 +995,7 @@ async function verifyFace(
     throw new AppError(
       httpStatus.NOT_ACCEPTABLE,
       "Your selfie does not sufficiently match the photograph on your NID.",
+      application.stepsCompleted
     );
   }
 
@@ -1007,6 +1024,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const {
@@ -1019,7 +1037,10 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
   } = payload;
 
   if (!accountType)
-    throw new AppError(httpStatus.BAD_REQUEST, "Please select an account type");
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please select an account type",
+    );
 
   if (!transactionPlan)
     throw new AppError(
@@ -1066,6 +1087,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
+      0
     );
   }
 
@@ -1073,6 +1095,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      application.stepsCompleted
     );
   }
 
@@ -1080,6 +1103,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
+      application.stepsCompleted
     );
   }
 
@@ -1105,6 +1129,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     throw new AppError(
       httpStatus.CONFLICT,
       "You already have an account with this product using this NID. Please select a different product.",
+      application.stepsCompleted
     );
   }
 
@@ -1130,6 +1155,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     throw new AppError(
       httpStatus.CONFLICT,
       "You have already applied for this product using this NID. Please select a different product.",
+      application.stepsCompleted
     );
   }
 
@@ -1155,6 +1181,7 @@ async function getAddresses(applicationId: string) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const application = await prisma.application.findUnique({
@@ -1165,6 +1192,7 @@ async function getAddresses(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
+      0
     );
   }
 
@@ -1172,6 +1200,7 @@ async function getAddresses(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      application.stepsCompleted
     );
   }
 
@@ -1179,6 +1208,7 @@ async function getAddresses(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
+      application.stepsCompleted
     );
   }
 
@@ -1193,6 +1223,7 @@ async function getAddresses(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
+      application.stepsCompleted
     );
   }
 
@@ -1211,6 +1242,7 @@ async function addContactInformation(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const {
@@ -1239,6 +1271,7 @@ async function addContactInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
+      0
     );
   }
 
@@ -1246,6 +1279,7 @@ async function addContactInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      application.stepsCompleted
     );
   }
 
@@ -1253,6 +1287,7 @@ async function addContactInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
+      application.stepsCompleted
     );
   }
 
@@ -1267,6 +1302,7 @@ async function addContactInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
+      application.stepsCompleted
     );
   }
 
@@ -1302,6 +1338,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const application = await prisma.application.findUnique({
@@ -1312,6 +1349,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
+      0
     );
   }
 
@@ -1319,6 +1357,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      application.stepsCompleted
     );
   }
 
@@ -1326,6 +1365,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
+      application.stepsCompleted
     );
   }
 
@@ -1340,6 +1380,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
+      application.stepsCompleted
     );
   }
 
@@ -1347,6 +1388,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
+      application.stepsCompleted
     );
   }
 
@@ -1366,6 +1408,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const {
@@ -1394,6 +1437,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
+      0
     );
   }
 
@@ -1401,6 +1445,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      application.stepsCompleted
     );
   }
 
@@ -1408,6 +1453,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
+      application.stepsCompleted
     );
   }
 
@@ -1422,6 +1468,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
+      application.stepsCompleted
     );
   }
 
@@ -1429,6 +1476,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
+      application.stepsCompleted
     );
   }
 
@@ -1485,6 +1533,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const {
@@ -1505,6 +1554,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
+      0
     );
   }
 
@@ -1512,6 +1562,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      application.stepsCompleted
     );
   }
 
@@ -1519,6 +1570,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
+      application.stepsCompleted
     );
   }
 
@@ -1533,6 +1585,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
+      application.stepsCompleted
     );
   }
 
@@ -1540,6 +1593,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
+      application.stepsCompleted
     );
   }
   if (
@@ -1550,6 +1604,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
+      application.stepsCompleted
     );
   }
 
@@ -1583,6 +1638,7 @@ async function submitNomineeInformation(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const {
@@ -1608,6 +1664,7 @@ async function submitNomineeInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
+      0
     );
   }
 
@@ -1615,6 +1672,7 @@ async function submitNomineeInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      application.stepsCompleted
     );
   }
 
@@ -1622,6 +1680,7 @@ async function submitNomineeInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
+      application.stepsCompleted
     );
   }
 
@@ -1636,6 +1695,7 @@ async function submitNomineeInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
+      application.stepsCompleted
     );
   }
 
@@ -1643,6 +1703,7 @@ async function submitNomineeInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
+      application.stepsCompleted
     );
   }
 
@@ -1654,6 +1715,7 @@ async function submitNomineeInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
+      application.stepsCompleted
     );
   }
 
@@ -1661,6 +1723,7 @@ async function submitNomineeInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete account information submission before submitting your nominee information",
+      application.stepsCompleted
     );
   }
 
@@ -1682,6 +1745,7 @@ async function submitNomineeInformation(
                 new AppError(
                   httpStatus.INTERNAL_SERVER_ERROR,
                   "No result returned from Cloudinary",
+                  application.stepsCompleted
                 ),
               );
             }
@@ -1711,6 +1775,7 @@ async function submitNomineeInformation(
                 new AppError(
                   httpStatus.INTERNAL_SERVER_ERROR,
                   "No result returned from Cloudinary",
+                  application.stepsCompleted
                 ),
               );
             }
@@ -1740,6 +1805,7 @@ async function submitNomineeInformation(
                 new AppError(
                   httpStatus.INTERNAL_SERVER_ERROR,
                   "No result returned from Cloudinary",
+                  application.stepsCompleted
                 ),
               );
             }
@@ -1803,6 +1869,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const application = await prisma.application.findUnique({
@@ -1818,6 +1885,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
+      0
     );
   }
 
@@ -1825,6 +1893,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      application.stepsCompleted
     );
   }
 
@@ -1832,6 +1901,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
+      application.stepsCompleted
     );
   }
 
@@ -1846,6 +1916,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
+      application.stepsCompleted
     );
   }
 
@@ -1853,6 +1924,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
+      application.stepsCompleted
     );
   }
 
@@ -1864,6 +1936,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
+      application.stepsCompleted
     );
   }
 
@@ -1871,6 +1944,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete account information submission before submitting your nominee information",
+      application.stepsCompleted
     );
   }
 
@@ -1878,6 +1952,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete nominee information submission before submitting your signature",
+      application.stepsCompleted
     );
   }
 
@@ -1899,6 +1974,7 @@ async function submitSignature(
                 new AppError(
                   httpStatus.INTERNAL_SERVER_ERROR,
                   "No result returned from Cloudinary",
+                  0
                 ),
               );
             }
@@ -1931,6 +2007,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const application = await prisma.application.findUnique({
@@ -1947,6 +2024,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
+      0
     );
   }
 
@@ -1954,6 +2032,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      application.stepsCompleted
     );
   }
 
@@ -1961,6 +2040,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
+      application.stepsCompleted
     );
   }
 
@@ -1975,6 +2055,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
+      application.stepsCompleted
     );
   }
 
@@ -1982,6 +2063,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
+      application.stepsCompleted
     );
   }
 
@@ -1993,6 +2075,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
+      application.stepsCompleted
     );
   }
 
@@ -2000,6 +2083,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete account information submission before submitting your nominee information",
+      application.stepsCompleted
     );
   }
 
@@ -2007,6 +2091,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete nominee information submission before submitting your signature",
+      application.stepsCompleted
     );
   }
 
@@ -2014,6 +2099,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete signature submission before confirming your application",
+      application.stepsCompleted
     );
   }
 
@@ -2028,6 +2114,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const application = await prisma.application.findUnique({
@@ -2044,6 +2131,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
+      0
     );
   }
 
@@ -2051,6 +2139,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
+      application.stepsCompleted
     );
   }
 
@@ -2058,6 +2147,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
+      application.stepsCompleted
     );
   }
 
@@ -2072,6 +2162,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
+      application.stepsCompleted
     );
   }
 
@@ -2079,6 +2170,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
+      application.stepsCompleted
     );
   }
 
@@ -2090,6 +2182,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
+      application.stepsCompleted
     );
   }
 
@@ -2097,6 +2190,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete account information submission before submitting your nominee information",
+      application.stepsCompleted
     );
   }
 
@@ -2104,6 +2198,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete nominee information submission before submitting your signature",
+      application.stepsCompleted
     );
   }
 
@@ -2111,6 +2206,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete signature submission before confirming your application",
+      application.stepsCompleted
     );
   }
 
@@ -2118,6 +2214,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.BAD_REQUEST,
       "Please read and accept all the terms and conditions first!",
+      application.stepsCompleted
     );
 
   const updatedApplication = await prisma.application.update({
@@ -2141,6 +2238,7 @@ async function continuePreviousApplication(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const application = await prisma.application.findUnique({
@@ -2150,7 +2248,11 @@ async function continuePreviousApplication(
   });
 
   if (!application)
-    throw new AppError(httpStatus.NOT_FOUND, "Your application not found! Please restart your application");
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "Your application not found! Please restart your application",
+      0,
+    );
 
   const jwtPayload = {
     applicationId: application.id,
@@ -2184,6 +2286,7 @@ async function getNidImages(contactNumber: string) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
+      0
     );
 
   const application = await prisma.application.findFirst({
@@ -2203,6 +2306,35 @@ async function getNidImages(contactNumber: string) {
   return { frontNidImage: application?.frontNidImage, backNidImage: application?.backNidImage };
 }
 
+async function myData(applicationId: string) {
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.FORBIDDEN,
+      "Please complete the account opening process step by step",
+      0
+    );
+
+  const application = await prisma.application.findUnique({
+    where: {
+      id: applicationId,
+    },
+    include: {
+      nominee: true,
+      branch: true,
+    },
+  });
+
+  if (!application) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "Your application not found! Please complete the process step by step",
+      0
+    );
+  }
+
+  return application;
+}
+
 export const applicationService = {
   SubmitContactNumber,
   VerifyContactNumber,
@@ -2220,5 +2352,6 @@ export const applicationService = {
   myApplicationData,
   confirmMyApplication,
   continuePreviousApplication,
-  getNidImages
+  getNidImages,
+  myData
 };

@@ -113,7 +113,6 @@ router.post(
   applicationController.submitSignature,
 );
 
-// router.get("/getMyApplicationData/:applicationId",
 router.get(
   "/getMyApplicationData",
   auth(),
@@ -131,6 +130,16 @@ router.post("/continuePreviousApplication",
   applicationController.continuePreviousApplication
 );
 
-router.get("/getNidImages", auth(), applicationController.getNidImages)
+router.get(
+  "/getNidImages",
+  auth(),
+  applicationController.getNidImages
+);
+
+router.get(
+  "/getMyData",
+  auth(),
+  applicationController.myData,
+);
 
 export const applicationRoutes = router;

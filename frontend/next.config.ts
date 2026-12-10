@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "20mb",
     },
+    instantInsights: {
+      validationLevel: "manual-warning",
+    },
   },
 
   // Allow the camera on our own origin only (needed for the liveness check).

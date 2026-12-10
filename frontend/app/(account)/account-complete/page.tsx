@@ -7,10 +7,16 @@ import {
   LuShieldCheck,
 } from "react-icons/lu";
 import AuthGuard from "@/components/auth/auth-guard";
+import { Suspense } from "react";
+import RedirectToast from "@/components/auth/redirect-toast";
 
 export default async function AccountCompletePage() {
   return (
     <AuthGuard>
+      <Suspense fallback={null}>
+        <RedirectToast />
+      </Suspense>
+
       <div className="min-h-[calc(100vh-80px)] bg-slate-50 px-4 py-10 sm:px-6 lg:px-8 flex items-center justify-center">
         <div className="mx-auto w-full max-w-3xl">
           <div className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-xl hover:shadow-2xl transition duration-300">

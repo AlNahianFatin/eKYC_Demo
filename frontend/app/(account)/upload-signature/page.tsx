@@ -1,10 +1,16 @@
 import AuthGuard from "@/components/auth/auth-guard";
+import RedirectToast from "@/components/auth/redirect-toast";
 import SignatureForm from "@/components/forms/SignatureForm";
 import Steps from "@/components/Steps";
+import { Suspense } from "react";
 
 export default async function UploadSignaturePage() {
   return (
     <AuthGuard>
+      <Suspense fallback={null}>
+        <RedirectToast />
+      </Suspense>
+
       <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto flex flex-col items-center">
           <Steps stepNumber={10} />

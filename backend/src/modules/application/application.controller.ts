@@ -696,40 +696,6 @@ async function continuePreviousApplication(
   }
 }
 
-// async function getNidImages(req: Request, res: Response, next: NextFunction) {
-//   try {
-//     const parsed = nidRecordIdSchema.safeParse(req.params);
-
-//     if (!parsed.success) {
-//       res.status(httpStatus.BAD_REQUEST).json({
-//         success: false,
-//         message: "Invalid record id",
-//       });
-//       return;
-//     }
-
-//     const record = await nidService.getNidRecord(parsed.data.id);
-
-//     if (!record) {
-//       res.status(httpStatus.NOT_FOUND).json({
-//         success: false,
-//         message: "NID record not found",
-//       });
-//       return;
-//     }
-
-//     res.json({
-//       success: true,
-//       data: {
-//         ...record,
-//         mockApiResponse: JSON.parse(record.mockApiResponse),
-//       },
-//     });
-//   } catch (error) {
-//     next(error);
-//   }
-// }
-
 async function getNidImages(req: Request, res: Response, next: NextFunction) {
   const contactNumber = req.user?.contactNumber as string;
 
@@ -741,6 +707,28 @@ async function getNidImages(req: Request, res: Response, next: NextFunction) {
       statusCode: httpStatus.OK,
       message:
         "NID images retrieved successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function myData(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const applicationId = req.user?.applicationId as string;
+    // const applicationId = req.params.applicationId as string;
+
+    const result = await applicationService.myData(applicationId);
+
+    sendResponse(res, {
+      success: true,
+      statusCode: httpStatus.OK,
+      message: "Application data retrieved successfully",
       data: result,
     });
   } catch (error) {
@@ -766,5 +754,6 @@ export const applicationController = {
   confirmMyApplication,
   continuePreviousApplication,
   getNidImages,
+  myData
   // getNidRecord,
 };

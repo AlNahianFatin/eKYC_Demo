@@ -1,7 +1,7 @@
 export class AppError extends Error {
   public statusCode: number;
 
-  constructor(statusCode: number, message: string, stack = "") {
+  constructor(statusCode: number, message: string, stack: string | number = "") {
     super(message); // throw new Error(message)
 
     this.statusCode = statusCode;
