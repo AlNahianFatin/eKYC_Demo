@@ -4,6 +4,7 @@ import { PersonalInformationForm } from "@/components/forms/PersonalInformationF
 import { getNidPersonalInformationAction } from "@/app/_actions/PersonalInformationAction";
 import { Suspense } from "react";
 import RedirectToast from "@/components/auth/redirect-toast";
+import { connection } from "next/server";
 
 type NidResponse = {
   success: boolean;
@@ -18,6 +19,8 @@ type NidResponse = {
 };
 
 export default async function PersonalInformationPage() {
+  await connection();
+
   const result: NidResponse = await getNidPersonalInformationAction();
 
   return (

@@ -63,11 +63,11 @@ const NidForm = () => {
 
     const [cameraSide, setCameraSide] = useState<NidSide | null>(null);
 
-    const [frontImage, setFrontImage] = useState<File | null>(null);
-    const [backImage, setBackImage] = useState<File | null>(null);
+    const [frontNidImage, setFrontNidImage] = useState<File | null>(null);
+    const [backNidImage, setBackNidImage] = useState<File | null>(null);
 
-    const [frontPreview, setFrontPreview] = useState("");
-    const [backPreview, setBackPreview] = useState("");
+    const [frontNidPreview, setFrontNidPreview] = useState("");
+    const [backNidPreview, setBackNidPreview] = useState("");
 
     const [error, setError] = useState("");
 
@@ -112,29 +112,28 @@ const NidForm = () => {
     }, []);
 
     useEffect(() => {
-        if (!frontImage) {
-            setFrontPreview("");
+        if (!frontNidImage) {
+            setFrontNidPreview("");
             return;
         }
 
-        const previewUrl = URL.createObjectURL(frontImage);
-        setFrontPreview(previewUrl);
+        const previewUrl = URL.createObjectURL(frontNidImage);
+        setFrontNidPreview(previewUrl);
 
         return () => URL.revokeObjectURL(previewUrl);
-    }, [frontImage]);
+    }, [frontNidImage]);
 
     useEffect(() => {
-        if (!backImage) {
-            setBackPreview("");
+        if (!backNidImage) {
+            setBackNidPreview("");
             return;
         }
 
-        const previewUrl = URL.createObjectURL(backImage);
-        setBackPreview(previewUrl);
+        const previewUrl = URL.createObjectURL(backNidImage);
+        setBackNidPreview(previewUrl);
 
         return () => URL.revokeObjectURL(previewUrl);
-    }, [backImage]);
-
+    }, [backNidImage]);
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -143,17 +142,17 @@ const NidForm = () => {
         setSuccess("");
 
         // A side is valid if it has a new file OR an existing saved image.
-        const hasFrontImage = Boolean(frontImage || frontNidImageUrl);
-        const hasBackImage = Boolean(backImage || backNidImageUrl);
+        const hasFrontNidImage = Boolean(frontNidImage || frontNidImageUrl);
+        const hasBackNidImage = Boolean(backNidImage || backNidImageUrl);
 
-        if (!hasFrontImage) {
+        if (!hasFrontNidImage) {
             const message = "Please upload the front side of your NID card.";
             setError(message);
             toast.error(message);
             return;
         }
 
-        if (!hasBackImage) {
+        if (!hasBackNidImage) {
             const message = "Please upload the back side of your NID card.";
             setError(message);
             toast.error(message);
@@ -161,21 +160,22 @@ const NidForm = () => {
         }
 
         setLoading(true);
+        
         try {
             const formData = new FormData();
 
             // Append only newly selected files.
-            if (frontImage) {
-                formData.append("frontImage", frontImage);
+            if (frontNidImage) {
+                formData.append("frontImage", frontNidImage);
             }
 
-            if (backImage) {
-                formData.append("backImage", backImage);
+            if (backNidImage) {
+                formData.append("backImage", backNidImage);
             }
 
             // Tell the backend which saved images should be reused.
-            const frontImageUnchanged = !frontImage && Boolean(frontNidImageUrl);
-            const backImageUnchanged = !backImage && Boolean(backNidImageUrl);
+            const frontImageUnchanged = !frontNidImage && Boolean(frontNidImageUrl);
+            const backImageUnchanged = !backNidImage && Boolean(backNidImageUrl);
 
             formData.append(
                 "frontImageUnchanged",
@@ -187,7 +187,7 @@ const NidForm = () => {
                 String(backImageUnchanged),
             );
 
-            const hasNewUploads = Boolean(frontImage || backImage);
+            const hasNewUploads = Boolean(frontNidImage || backNidImage);
 
             if (!hasNewUploads) {
                 toast.info("Your existing NID images will be reused.");
@@ -268,10 +268,10 @@ const NidForm = () => {
 
     const setImage = (side: NidSide, file: File) => {
         if (side === "front") {
-            setFrontImage(file);
+            setFrontNidImage(file);
             setFrontNidImageUrl("");
         } else {
-            setBackImage(file);
+            setBackNidImage(file);
             setBackNidImageUrl("");
         }
     };
@@ -329,10 +329,10 @@ const NidForm = () => {
 
     const removeImage = (side: NidSide) => {
         if (side === "front") {
-            setFrontImage(null);
+            setFrontNidImage(null);
             setFrontNidImageUrl("");
         } else {
-            setBackImage(null);
+            setBackNidImage(null);
             setBackNidImageUrl("");
         }
 
@@ -431,16 +431,16 @@ const NidForm = () => {
                         {renderUploadCard(
                             "front",
                             "Front side of NID",
-                            frontImage,
-                            frontPreview,
+                            frontNidImage,
+                            frontNidPreview,
                             frontNidImageUrl,
                         )}
 
                         {renderUploadCard(
                             "back",
                             "Back side of NID",
-                            backImage,
-                            backPreview,
+                            backNidImage,
+                            backNidPreview,
                             backNidImageUrl,
                         )}
                     </div>
@@ -470,7 +470,12 @@ const NidForm = () => {
                             disabled={loading || fetchingNidImages}
                             className="w-full rounded-xl bg-emerald-600 px-6 py-3.5 text-center text-md font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:scale-[1.02] hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-400 disabled:shadow-gray-400/50 disabled:hover:scale-100 flex justify-center hover:cursor-pointer"
                         >
-                            {loading ? (
+                            {fetchingNidImages ? (
+                                <span className="flex items-center gap-3">
+                                    <AiOutlineLoading3Quarters className="size-5 animate-spin" />
+                                    Loading...
+                                </span>
+                            ) : loading ? (
                                 <span className="flex items-center gap-3">
                                     <AiOutlineLoading3Quarters className="size-5 animate-spin" />
                                     Uploading...
@@ -539,11 +544,6 @@ const NidForm = () => {
                                     toast.error("Unable to retrieve your previous application.");
                                     return;
                                 }
-
-                                // sessionStorage.setItem(
-                                //     "ekyc:nid-application-id",
-                                //     resumeApplication.applicationId,
-                                // );
 
                                 const result = await continuePreviousApplicationAction(resumeApplication.applicationId);
 

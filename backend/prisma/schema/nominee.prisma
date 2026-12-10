@@ -1,18 +1,18 @@
 model nominee {
     id Int @id @default(autoincrement())
 
-    name         String
-    dateOfBirth  String
-    relation     NomineeRelations
-    documentType NomineeDocuments
-    nidNumber    String
+    name           String
+    dateOfBirth    String
+    relation       NomineeRelations
+    documentType   NomineeDocuments
+    documentNumber String
 
-    nomineeImage          String
-    nomineeImagePublicId  String
-    frontNidImage         String
-    frontNidImagePublicId String
-    backNidImage          String
-    backNidImagePublicId  String
+    nomineeImage               String
+    nomineeImagePublicId       String
+    frontDocumentImage         String
+    frontDocumentImagePublicId String
+    backDocumentImage          String
+    backDocumentImagePublicId  String
 
     area       String
     country    String

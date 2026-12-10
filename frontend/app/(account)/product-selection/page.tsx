@@ -8,8 +8,11 @@ import {
   getAllBranches,
 } from "@/app/_actions/ProductSelectionAction";
 import RedirectToast from "@/components/auth/redirect-toast";
+import { connection } from "next/server";
 
 export default async function ProductSelectionPage() {
+  await connection();
+
   const result: BranchesResponse = await getAllBranches();
   const branch = result.data;
 

@@ -3,6 +3,7 @@ import { getMyDataAction } from "@/app/_actions/MyData";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { Suspense, type ReactNode } from "react";
+import config, { NodeEnvTypes } from "@/config";
 
 interface StepGuardProps {
   children: ReactNode;
@@ -51,47 +52,51 @@ async function StepGuardContent({ children }: StepGuardProps) {
 
   const result = await getMyDataAction();
 
-  console.log("[StepGuard]", {
-    pathname,
-    requestedStep,
-    success: result.success,
-    statusCode: result.statusCode,
-    message: result.message,
-    stepsCompleted: result.data?.stepsCompleted,
-  });
+  if (config.node_env === NodeEnvTypes.DEVELOPMENT) {
+    console.log("[StepGuard]", {
+      pathname,
+      requestedStep,
+      success: result.success,
+      statusCode: result.statusCode,
+      message: result.message,
+      stepsCompleted: result.data?.stepsCompleted,
+    });
+  }
 
   // No valid session/application.
   if (result.statusCode === 401) {
-    redirectToStep(1, result.message);
+    redirectToStep(0, result.message);
   }
 
-  const completedStep = Number(result.data?.stepsCompleted);
+  const completedStep = Number(result.data?.stepsCompleted) || 0;
 
   // Backend validation failure, e.g. HTTP 409.
   if (!result.success) {
     if (Number.isFinite(completedStep) && completedStep >= 0) {
       redirectToStep(
-        Math.max(1, Math.min(completedStep, 11)),
+        Math.max(0, Math.min(completedStep, 11)),
         result.message,
       );
     }
 
     // No progress information was returned by the backend.
     // Do not pretend that step 1 is necessarily the last completed step.
-    console.error(
-      "[StepGuard] Backend did not return stepsCompleted:",
-      result,
-    );
+    if (config.node_env === NodeEnvTypes.DEVELOPMENT) {
+      console.error(
+        "[StepGuard] Backend did not return stepsCompleted:",
+        result,
+      );
+    }
 
     redirectToStep(
-      Math.max(1, requestedStep - 1),
+      Math.max(0, requestedStep - 1),
       result.message,
     );
   }
 
   if (!Number.isFinite(completedStep)) {
     redirectToStep(
-      1,
+      0,
       "Unable to determine your application progress.",
     );
   }
@@ -100,7 +105,7 @@ async function StepGuardContent({ children }: StepGuardProps) {
 
   if (requestedStep > nextAllowedStep) {
     redirectToStep(
-      Math.max(1, Math.min(completedStep, 11)),
+      Math.max(0, Math.min(completedStep, 11)),
       "Please complete the previous steps first!",
     );
   }

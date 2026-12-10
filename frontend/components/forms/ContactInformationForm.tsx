@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { FaChevronDown } from "react-icons/fa";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
@@ -35,6 +35,7 @@ import {
 import { submitContactInformationAction } from "@/app/_actions/ContactInformationAction";
 import { useRouter } from "next/navigation";
 import type { ContactAddressPayload, MailingAddress } from "@/types/ContactInformation.type";
+import { getMyDataAction } from "@/app/_actions/MyData";
 
 interface AddressState {
     area: string;
@@ -72,6 +73,52 @@ const createEmptyAddress = (): AddressState => ({
     district: "",
     postOffice: null,
 });
+
+interface SavedAddressData {
+    area?: string | null;
+    division?: string | null;
+    district?: string | null;
+    postOffice?: string | null;
+    subDistrict?: string | null;
+    postalCode?: string | number | null;
+}
+
+const buildAddress = ({
+    area,
+    division,
+    district,
+    postOffice,
+    subDistrict,
+    postalCode,
+}: SavedAddressData): AddressState => {
+    const validDivision = DIVISIONS.includes(
+        division as BangladeshDivision,
+    )
+        ? (division as BangladeshDivision)
+        : "";
+
+    const validDistrict = validDivision &&
+        district &&
+        getDistricts(validDivision).includes(district)
+        ? district
+        : "";
+
+    const matchingPostOffice = validDistrict
+        ? getPostOffices(validDivision, validDistrict).find(
+            (office) =>
+                office.name === postOffice &&
+                office.thana === subDistrict &&
+                String(office.postalCode) === String(postalCode),
+        ) ?? null
+        : null;
+
+    return {
+        area: area ?? "",
+        division: validDivision,
+        district: validDistrict,
+        postOffice: matchingPostOffice,
+    };
+};
 
 const createEmptyErrors = (): AddressErrors => ({
     area: "",
@@ -420,6 +467,8 @@ const ContactInformationForm = ({
 }: ContactInformationFormProps) => {
     const router = useRouter();
 
+    const [isInitializing, setIsInitializing] = useState(true);
+
     const [loading, setLoading] = useState(false);
 
     const [permanentAddress, setPermanentAddress] =
@@ -444,6 +493,109 @@ const ContactInformationForm = ({
     const effectivePresentAddress = sameAsPermanent
         ? permanentAddress
         : presentAddress;
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const fetchData = async () => {
+            try {
+                const result = await getMyDataAction();
+
+                if (!isMounted) return;
+
+                // No existing contact information record.
+                if (!result.success || !result.data) {
+                    setPermanentAddress(createEmptyAddress());
+                    setPresentAddress(createEmptyAddress());
+                    setSameAsPermanent(false);
+                    setMailingAddress("");
+                    setPermanentErrors(createEmptyErrors());
+                    setPresentErrors(createEmptyErrors());
+                    return;
+                }
+
+                const data = result.data;
+
+                // Restore permanent address.
+                const permanent = buildAddress({
+                    area: data.permanentAddress,
+                    division: data.permanentDivision,
+                    district: data.permanentDistrict,
+                    postOffice: data.permanentPostOffice,
+                    subDistrict: data.permanentSubDistrict,
+                    postalCode: data.permanentPostalCode,
+                });
+
+                // Restore present address.
+                const present = buildAddress({
+                    area: data.presentAddress,
+                    division: data.presentDivision,
+                    district: data.presentDistrict,
+                    postOffice: data.presentPostOffice,
+                    subDistrict: data.presentSubDistrict,
+                    postalCode: data.presentPostalCode,
+                });
+
+                setPermanentAddress(permanent);
+                setPresentAddress(present);
+
+                // The submission payload does not contain a separate
+                // sameAsPermanent property, so determine it from the addresses.
+                const hasPermanentAddress =
+                    !!permanent.area.trim() &&
+                    !!permanent.division &&
+                    !!permanent.district &&
+                    !!permanent.postOffice;
+
+                const addressesAreSame =
+                    hasPermanentAddress &&
+                    permanent.area.trim() === present.area.trim() &&
+                    permanent.division === present.division &&
+                    permanent.district === present.district &&
+                    permanent.postOffice?.name === present.postOffice?.name &&
+                    permanent.postOffice?.thana === present.postOffice?.thana &&
+                    permanent.postOffice?.postalCode ===
+                    present.postOffice?.postalCode;
+
+                setSameAsPermanent(addressesAreSame);
+
+                // Restore preferred mailing address.
+                setMailingAddress(
+                    data.mailingAddress === "PERMANENT" ||
+                        data.mailingAddress === "PRESENT"
+                        ? data.mailingAddress
+                        : "",
+                );
+
+                // Clear previous validation errors.
+                setPermanentErrors(createEmptyErrors());
+                setPresentErrors(createEmptyErrors());
+                setMailingAddressError("");
+            } catch (error) {
+                console.error(
+                    "Failed to retrieve contact information:",
+                    error,
+                );
+
+                if (isMounted) {
+                    setPermanentAddress(createEmptyAddress());
+                    setPresentAddress(createEmptyAddress());
+                    setSameAsPermanent(false);
+                    setMailingAddress("");
+                }
+            } finally {
+                if (isMounted) {
+                    setIsInitializing(false);
+                }
+            }
+        };
+
+        fetchData();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
 
     const clearPermanentError = (field: keyof AddressErrors) => {
         setPermanentErrors((previous) => ({
@@ -586,6 +738,7 @@ const ContactInformationForm = ({
                 prefix="permanent"
                 nidAddress={nidPermanentAddress}
                 value={permanentAddress}
+                disabled={isInitializing}
                 errors={permanentErrors}
                 onChange={setPermanentAddress}
                 onErrorChange={clearPermanentError}
@@ -603,6 +756,7 @@ const ContactInformationForm = ({
                     <Checkbox
                         id="same-as-permanent"
                         checked={sameAsPermanent}
+                        disabled={isInitializing}
                         onCheckedChange={(checked) =>
                             handleSameAsPermanentChange(checked === true)
                         }
@@ -623,7 +777,7 @@ const ContactInformationForm = ({
                 nidAddress={nidPresentAddress}
                 value={effectivePresentAddress}
                 errors={presentErrors}
-                disabled={sameAsPermanent}
+                disabled={isInitializing || sameAsPermanent}
                 onChange={setPresentAddress}
                 onErrorChange={clearPresentError}
             />
@@ -644,6 +798,7 @@ const ContactInformationForm = ({
                 <RadioGroup
                     value={mailingAddress}
                     onValueChange={handleMailingAddressChange}
+                    disabled={isInitializing}
                     className="mt-4 flex w-full flex-wrap justify-around gap-4"
                 >
                     <div className="flex items-center gap-3">
@@ -685,14 +840,20 @@ const ContactInformationForm = ({
             {/* SUBMIT */}
             <div className="mt-5 flex justify-center">
                 <CustomButton
-                    disabled={loading}
+                    disabled={loading || isInitializing}
                     className="px-8 py-4 text-lg"
                     preChildren={
-                        loading && (
+                        (loading || isInitializing) && (
                             <AiOutlineLoading3Quarters className="mr-3 size-5 animate-spin" />
                         )
                     }
-                    text={loading ? "Proceeding..." : "Proceed"}
+                    text={
+                        isInitializing
+                            ? "Loading..."
+                            : loading
+                                ? "Proceeding..."
+                                : "Proceed"
+                    }
                 />
             </div>
         </form>

@@ -1646,7 +1646,7 @@ async function submitNomineeInformation(
     dateOfBirth,
     relation,
     documentType,
-    nidNumber,
+    documentNumber,
 
     area,
     country,
@@ -1824,14 +1824,14 @@ async function submitNomineeInformation(
         dateOfBirth,
         relation,
         documentType,
-        nidNumber,
+        documentNumber,
 
         nomineeImage: nomineeImageUploadResult.secure_url,
         nomineeImagePublicId: nomineeImageUploadResult.public_id,
-        frontNidImage: frontImageUploadResult.secure_url,
-        frontNidImagePublicId: frontImageUploadResult.public_id,
-        backNidImage: backImageUploadResult.secure_url,
-        backNidImagePublicId: backImageUploadResult.public_id,
+        frontDocumentImage: frontImageUploadResult.secure_url,
+        frontDocumentImagePublicId: frontImageUploadResult.public_id,
+        backDocumentImage: backImageUploadResult.secure_url,
+        backDocumentImagePublicId: backImageUploadResult.public_id,
 
         area,
         country,

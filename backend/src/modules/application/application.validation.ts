@@ -360,7 +360,7 @@ export const submitNomineeInfoZodSchema = z.object({
 
   documentType: z.enum(NomineeDocuments, "Please select a valid document type"),
 
-  nidNumber: z
+  documentNumber: z
     .string("Please enter your document number")
     .trim()
     .min(1, "Document number is required"),
@@ -375,7 +375,7 @@ export const submitNomineeInfoZodSchema = z.object({
     },
   ),
 
-  frontImage: getCustomFileSchema<File | null>(
+  frontDocumentImage: getCustomFileSchema<File | null>(
     `Nominee document front image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
   ).refine(
     (value) =>
@@ -385,7 +385,7 @@ export const submitNomineeInfoZodSchema = z.object({
     },
   ),
 
-  backImage: getCustomFileSchema<File | null>(
+  backDocumentImage: getCustomFileSchema<File | null>(
     `Nominee document back image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
   ).refine(
     (value) =>
@@ -422,14 +422,14 @@ export const submitNomineeInfoZodSchema = z.object({
     .min(1, "Please select nominee's post office"),
 })
   .superRefine((data, ctx) => {
-    const docNum = data.nidNumber;
+    const docNum = data.documentNumber;
 
     if (data.documentType === NomineeDocuments.NID) {
       // Validates strictly 10 or 13 numeric digits
       if (!/^\d{10}$|^\d{13}$/.test(docNum)) {
         ctx.addIssue({
           code: "custom",
-          path: ["nidNumber"],
+          path: ["documentNumber"],
           message: "Please enter a valid 10 or 13-digit NID number",
         });
       }
@@ -438,7 +438,7 @@ export const submitNomineeInfoZodSchema = z.object({
       if (docNum.length !== 9) {
         ctx.addIssue({
           code: "custom",
-          path: ["nidNumber"],
+          path: ["documentNumber"],
           message: "Passport number must be exactly 9 characters long",
         });
       }
@@ -447,7 +447,7 @@ export const submitNomineeInfoZodSchema = z.object({
       if (!docNum) {
         ctx.addIssue({
           code: "custom",
-          path: ["nidNumber"],
+          path: ["documentNumber"],
           message: "Please enter your driving license number",
         });
       }

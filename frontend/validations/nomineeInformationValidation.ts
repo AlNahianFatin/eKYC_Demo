@@ -39,7 +39,7 @@
 //         documentType: z
 //             .enum(Documents, "Please select a valid document type"),
 
-//         nidNumber: z
+//         documentNumber: z
 //             .string()
 //             .trim()
 //             .length(10, "Please enter the 10-digit NID number"),
@@ -76,17 +76,17 @@
 //     })
 //     .superRefine((data, ctx) => {
 //         if (data.documentType === Documents.NID) {
-//             if (!/^\d{10}$/.test(data.nidNumber)) {
+//             if (!/^\d{10}$/.test(data.documentNumber)) {
 //                 ctx.addIssue({
 //                     code: "custom",
-//                     path: ["nidNumber"],
+//                     path: ["documentNumber"],
 //                     message: "Please enter a valid 10-digit NID number",
 //                 });
 //             }
-//         } else if (!data.nidNumber.trim()) {
+//         } else if (!data.documentNumber.trim()) {
 //             ctx.addIssue({
 //                 code: "custom",
-//                 path: ["nidNumber"],
+//                 path: ["documentNumber"],
 //                 message: `Please enter your ${data.documentType === Documents.PASSPORT
 //                         ? "passport"
 //                         : "driving license"
@@ -146,14 +146,14 @@ export const nomineeInformationSchema = z
         documentType: z
             .enum(NomineeDocuments, "Please select a valid document type"),
 
-        nidNumber: z
+        documentNumber: z
             .string("Please enter your document number")
             .trim()
             .min(1, "Document number is required"),
 
         nomineeImage: imageSchema,
-        frontImage: imageSchema,
-        backImage: imageSchema,
+        frontDocumentImage: imageSchema,
+        backDocumentImage: imageSchema,
 
         area: z
             .string("Please enter valid area")
@@ -182,14 +182,14 @@ export const nomineeInformationSchema = z
             .min(1, "Please select nominee's post office"),
     })
     .superRefine((data, ctx) => {
-        const docNum = data.nidNumber;
+        const docNum = data.documentNumber;
 
         if (data.documentType === NomineeDocuments.NID) {
             // Validates strictly 10 or 13 numeric digits
             if (!/^\d{10}$|^\d{13}$/.test(docNum)) {
                 ctx.addIssue({
                     code: "custom",
-                    path: ["nidNumber"],
+                    path: ["documentNumber"],
                     message: "Please enter a valid 10 or 13-digit NID number",
                 });
             }
@@ -198,7 +198,7 @@ export const nomineeInformationSchema = z
             if (docNum.length !== 9) {
                 ctx.addIssue({
                     code: "custom",
-                    path: ["nidNumber"],
+                    path: ["documentNumber"],
                     message: "Passport number must be exactly 9 characters long",
                 });
             }
@@ -207,7 +207,7 @@ export const nomineeInformationSchema = z
             if (!docNum) {
                 ctx.addIssue({
                     code: "custom",
-                    path: ["nidNumber"],
+                    path: ["documentNumber"],
                     message: "Please enter your driving license number",
                 });
             }

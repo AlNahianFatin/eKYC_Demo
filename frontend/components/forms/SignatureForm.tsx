@@ -248,16 +248,18 @@ const SignatureForm = () => {
                                 type="button"
                                 onClick={() => setCameraSide(side)}
                                 disabled={disabled}
-                                className="inline-flex w-full min-w-0 flex-1 items-center justify-center rounded-xl bg-emerald-600 px-3 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition-all hover:scale-[1.02] hover:bg-emerald-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-400 disabled:opacity-70 disabled:hover:scale-100 cursor-pointer"
+                                className="inline-flex w-full min-w-0 flex-1 items-center justify-center rounded-xl bg-white px-3 py-3 text-sm font-semibold text-emerald-700 shadow-lg shadow-emerald-600/20 transition-all hover:scale-[1.02] hover:bg-emerald-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-400 disabled:text-white disabled:opacity-70 
+                                disabled:border-gray-300 disabled:hover:scale-100 
+                                disabled:shadow-gray-400/20 cursor-pointer border border-emerald-700 hover:text-white"
                             >
                                 Take a photo
                             </button>
 
                             <label
                                 aria-disabled={disabled}
-                                className={`inline-flex w-full min-w-0 flex-1 items-center justify-center rounded-xl border px-3 py-3 text-center text-sm font-semibold shadow-lg transition-all sm:w-auto ${disabled
-                                    ? "cursor-not-allowed border-gray-300 bg-gray-400 text-white opacity-70 shadow-gray-400/20"
-                                    : "cursor-pointer border-emerald-700 bg-white text-emerald-700 shadow-emerald-600/20 hover:scale-[1.02] hover:bg-emerald-600 hover:text-white active:scale-[0.98]"
+                                className={`inline-flex w-full min-w-0 flex-1 items-center justify-center rounded-xl border px-3 py-3 text-center text-sm font-semibold shadow-lg text-white transition-all sm:w-auto ${disabled
+                                    ? "cursor-not-allowed border-gray-300 bg-gray-400 opacity-70 shadow-gray-400/20"
+                                    : "cursor-pointer bg-emerald-600 shadow-emerald-600/20 hover:scale-[1.02] hover:bg-emerald-700 active:scale-[0.98]"
                                     }`}
                             >
                                 Browse files

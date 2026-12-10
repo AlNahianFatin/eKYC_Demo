@@ -18,11 +18,11 @@ export interface NomineeInformationPayload {
     dateOfBirth: string;
     relation: NomineeRelations;
     documentType: NomineeDocuments;
-    nidNumber: string;
+    documentNumber: string;
 
     nomineeImage: File;
-    frontImage: File;
-    backImage: File;
+    frontDocumentImage: File;
+    backDocumentImage: File;
 
     area: string;
     country: string;

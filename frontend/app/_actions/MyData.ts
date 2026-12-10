@@ -1,4 +1,3 @@
-
 "use server";
 
 import type { TResponseData } from "@/types/Response.type";
@@ -14,10 +13,10 @@ export interface NomineeData {
     dateOfBirth: string;
     relation: string;
     documentType: string;
-    nidNumber: string;
+    documentNumber: string;
     nomineeImage: string;
-    frontNidImage: string;
-    backNidImage: string;
+    frontDocumentImage: string;
+    backDocumentImage: string;
     area: string;
     country: string;
     division: string;

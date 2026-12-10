@@ -20,7 +20,7 @@ import { CustomButton } from "../CustomButton";
 import { Services, type AccountInformationPayload } from "@/types/AccountInformation.type";
 import { submitAccountInformationAction } from "@/app/_actions/AccountInformationAction";
 import { useRouter } from "next/navigation";
-import { getMyApplicationDataAction } from "@/app/_actions/AccountPreviewAction";
+import { getMyDataAction } from "@/app/_actions/MyData";
 
 const SERVICES = [
     { value: Services.SMS_BANKING, label: "SMS Banking" },
@@ -29,57 +29,121 @@ const SERVICES = [
     { value: Services.E_STATEMENT, label: "E-Statement" },
 ] as const;
 
+const toServices = (services: unknown): Services[] => {
+    if (!Array.isArray(services)) return [];
+
+    const validServices = new Set<string>(Object.values(Services));
+
+    return services.filter(
+        (service): service is Services =>
+            typeof service === "string" && validServices.has(service),
+    );
+};
+
+const toBoolean = (value: unknown): boolean => {
+    if (typeof value === "boolean") return value;
+
+    if (value === "true") return true;
+    if (value === "false") return false;
+
+    return false;
+};
+
+const initialFormData: AccountInformationFormValues = {
+    services: [],
+    debitCardName: "",
+    usaCitizen: false,
+    beenInPublicFunctions: false,
+    beenHighOfficial: false,
+    relativeInPublicFunctions: false,
+    relativeHighOfficial: false,
+};
+
 const AccountInformationForm = () => {
+    type BooleanField =
+        | "usaCitizen"
+        | "beenInPublicFunctions"
+        | "beenHighOfficial"
+        | "relativeInPublicFunctions"
+        | "relativeHighOfficial";
+
+    const handleBooleanChange = (
+        field: BooleanField,
+        value: string,
+    ) => {
+        if (value !== "true" && value !== "false") return;
+
+        setFormValues((prev) => ({
+            ...prev,
+            [field]: value === "true",
+        }));
+
+        setErrors((prev) => ({
+            ...prev,
+            [field]: undefined,
+        }));
+    };
+
     const router = useRouter();
 
-    const [formData, setFormValues] = useState({
-        services: [] as AccountInformationFormValues["services"],
-        debitCardName: "",
-        usaCitizen: false as null | true | false,
-        beenInPublicFunctions: false as null | true | false,
-        beenHighOfficial: false as null | true | false,
-        relativeInPublicFunctions: false as null | true | false,
-        relativeHighOfficial: false as null | true | false,
-    });
+    const [formData, setFormValues] =
+        useState<AccountInformationFormValues>(initialFormData);
+
+    const [isInitializing, setIsInitializing] = useState(true);
 
     const [errors, setErrors] = useState<AccountInformationErrors>({});
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        // let isMounted = true;
+        let isMounted = true;
 
-        const fetchApplicationData = async () => {
+        const fetchData = async () => {
             try {
-                const result = await getMyApplicationDataAction();
+                const result = await getMyDataAction();
 
+                if (!isMounted) return;
+
+                // No previous record: use default values.
                 if (!result.success || !result.data) {
+                    setFormValues(initialFormData);
                     return;
                 }
 
-                const {
-                    services,
-                    debitCardName,
-                    usaCitizen,
-                    
-                } = result.data;
+                const data = result.data;
 
-                if (frontNidImage) {
-                    setFrontNidImageUrl(frontNidImage);
-                }
-
-                if (backNidImage) {
-                    setBackNidImageUrl(backNidImage);
-                }
+                // Previous record exists: populate saved values.
+                setFormValues({
+                    services: toServices(data.services),
+                    debitCardName: data.debitCardName ?? "",
+                    usaCitizen: toBoolean(data.usaCitizen),
+                    beenInPublicFunctions: toBoolean(
+                        data.beenInPublicFunctions,
+                    ),
+                    beenHighOfficial: toBoolean(data.beenHighOfficial),
+                    relativeInPublicFunctions: toBoolean(
+                        data.relativeInPublicFunctions,
+                    ),
+                    relativeHighOfficial: toBoolean(
+                        data.relativeHighOfficial,
+                    ),
+                });
             } catch (error) {
-                console.error("Failed to retrieve existing NID images:", error);
+                console.error(
+                    "Failed to retrieve existing account information:",
+                    error,
+                );
+
+                if (isMounted) {
+                    setFormValues(initialFormData);
+                }
             } finally {
                 if (isMounted) {
-                    setFetchingNidImages(false);
+                    setIsInitializing(false);
                 }
             }
         };
 
-        fetchNidImages();
+        fetchData();
 
         return () => {
             isMounted = false;
@@ -95,9 +159,6 @@ const AccountInformationForm = () => {
             services: checked
                 ? [...prev.services, service]
                 : prev.services.filter((item) => item !== service),
-            // ...(service === "DEBIT_CARD" && !checked
-            //     ? { debitCardName: "" }
-            //     : {}),
         }));
 
         setErrors((prev) => ({
@@ -128,6 +189,7 @@ const AccountInformationForm = () => {
         }
 
         setErrors({});
+
         const payload: AccountInformationPayload = {
             services: result.data.services,
             // ...(result.data.services.includes(Services.DEBIT_CARD) && {
@@ -183,6 +245,7 @@ const AccountInformationForm = () => {
                             >
                                 <Checkbox
                                     id={service.value}
+                                    disabled={isInitializing || loading}
                                     checked={formData.services.includes(
                                         service.value
                                     )}
@@ -213,6 +276,7 @@ const AccountInformationForm = () => {
 
                             <Input
                                 id="debitCardName"
+                                disabled={isInitializing || loading}
                                 placeholder="Enter your preferred name"
                                 value={formData.debitCardName}
                                 aria-invalid={Boolean(errors.debitCardName)}
@@ -251,7 +315,7 @@ const AccountInformationForm = () => {
                             I am a Citizen/Green card holder/Resident of U.S.A
                         </FieldLabel>
 
-                        <RadioGroup
+                        {/* <RadioGroup
                             value={formData.usaCitizen}
                             onValueChange={(value) => {
                                 setFormValues((prev) => ({
@@ -285,6 +349,29 @@ const AccountInformationForm = () => {
                                     No
                                 </Label>
                             </div>
+                        </RadioGroup> */}
+
+                        <RadioGroup
+                            value={
+                                isInitializing
+                                    ? ""
+                                    : String(formData.usaCitizen)
+                            }
+                            onValueChange={(value) =>
+                                handleBooleanChange("usaCitizen", value)
+                            }
+                            disabled={isInitializing}
+                            className="flex flex-wrap justify-end gap-10 pr-6"
+                        >
+                            <div className="flex items-center gap-2">
+                                <RadioGroupItem value="true" id="usaCitizen-yes" />
+                                <Label htmlFor="usaCitizen-yes">Yes</Label>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                <RadioGroupItem value="false" id="usaCitizen-no" />
+                                <Label htmlFor="usaCitizen-no">No</Label>
+                            </div>
                         </RadioGroup>
 
                     </Field>
@@ -308,7 +395,7 @@ const AccountInformationForm = () => {
                             01. Are you currently or have you ever been in prominent public functions (for example Head of State or of government, senior politician, senior government, judicial, or military official, senior executive of state owned corporations, important political party officials)?
                         </FieldLabel>
 
-                        <RadioGroup
+                        {/* <RadioGroup
                             value={formData.beenInPublicFunctions}
                             onValueChange={(value) => {
                                 setFormValues((prev) => ({
@@ -342,6 +429,35 @@ const AccountInformationForm = () => {
                                     No
                                 </Label>
                             </div>
+                        </RadioGroup> */}
+
+                        <RadioGroup
+                            value={
+                                isInitializing
+                                    ? ""
+                                    : String(formData.beenInPublicFunctions)
+                            }
+                            onValueChange={(value) =>
+                                handleBooleanChange("beenInPublicFunctions", value)
+                            }
+                            disabled={isInitializing}
+                            className="flex flex-wrap justify-end gap-10 pr-6"
+                        >
+                            <div className="flex items-center gap-2">
+                                <RadioGroupItem
+                                    value="true"
+                                    id="beenInPublicFunctions-yes"
+                                />
+                                <Label htmlFor="beenInPublicFunctions-yes">Yes</Label>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                <RadioGroupItem
+                                    value="false"
+                                    id="beenInPublicFunctions-no"
+                                />
+                                <Label htmlFor="beenInPublicFunctions-no">No</Label>
+                            </div>
                         </RadioGroup>
 
                     </Field>
@@ -358,7 +474,7 @@ const AccountInformationForm = () => {
                             02. Are you currently or have you ever been Chief or High Official of any international organization (for example member of senior management, i.e. director, deputy director and member of the boards or equivalent functions)?
                         </FieldLabel>
 
-                        <RadioGroup
+                        {/* <RadioGroup
                             value={formData.beenHighOfficial}
                             onValueChange={(value) => {
                                 setFormValues((prev) => ({
@@ -392,6 +508,29 @@ const AccountInformationForm = () => {
                                     No
                                 </Label>
                             </div>
+                        </RadioGroup> */}
+
+                        <RadioGroup
+                            value={
+                                isInitializing
+                                    ? ""
+                                    : String(formData.beenHighOfficial)
+                            }
+                            onValueChange={(value) =>
+                                handleBooleanChange("beenHighOfficial", value)
+                            }
+                            disabled={isInitializing}
+                            className="flex flex-wrap justify-end gap-10 pr-6"
+                        >
+                            <div className="flex items-center gap-2">
+                                <RadioGroupItem value="true" id="beenHighOfficial-yes" />
+                                <Label htmlFor="beenHighOfficial-yes">Yes</Label>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                <RadioGroupItem value="false" id="beenHighOfficial-no" />
+                                <Label htmlFor="beenHighOfficial-no">No</Label>
+                            </div>
                         </RadioGroup>
 
                     </Field>
@@ -408,7 +547,7 @@ const AccountInformationForm = () => {
                             03. Are any of your close family members or close associate currently or have ever been involved in prominent public functions (for example Head of State or of government /senior politician / senior government / judicial or military official / senior executive of state owned corporations / important political party officials)?
                         </FieldLabel>
 
-                        <RadioGroup
+                        {/* <RadioGroup
                             value={formData.relativeInPublicFunctions}
                             onValueChange={(value) => {
                                 setFormValues((prev) => ({
@@ -442,6 +581,35 @@ const AccountInformationForm = () => {
                                     No
                                 </Label>
                             </div>
+                        </RadioGroup> */}
+
+                        <RadioGroup
+                            value={
+                                isInitializing
+                                    ? ""
+                                    : String(formData.relativeInPublicFunctions)
+                            }
+                            onValueChange={(value) =>
+                                handleBooleanChange("relativeInPublicFunctions", value)
+                            }
+                            disabled={isInitializing}
+                            className="flex flex-wrap justify-end gap-10 pr-6"
+                        >
+                            <div className="flex items-center gap-2">
+                                <RadioGroupItem
+                                    value="true"
+                                    id="relativeInPublicFunctions-yes"
+                                />
+                                <Label htmlFor="relativeInPublicFunctions-yes">Yes</Label>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                <RadioGroupItem
+                                    value="false"
+                                    id="relativeInPublicFunctions-no"
+                                />
+                                <Label htmlFor="relativeInPublicFunctions-no">No</Label>
+                            </div>
                         </RadioGroup>
 
                     </Field>
@@ -458,7 +626,7 @@ const AccountInformationForm = () => {
                             04. Are any of your family members or close associate currently or have ever been Chief or High Official of any international organization (for example member of senior management, i.e. director, deputy director and member id of the boards or equivalent functions)?
                         </FieldLabel>
 
-                        <RadioGroup
+                        {/* <RadioGroup
                             value={formData.relativeHighOfficial}
                             onValueChange={(value) => {
                                 setFormValues((prev) => ({
@@ -492,6 +660,29 @@ const AccountInformationForm = () => {
                                     No
                                 </Label>
                             </div>
+                        </RadioGroup> */}
+
+                        <RadioGroup
+                            value={
+                                isInitializing
+                                    ? ""
+                                    : String(formData.relativeHighOfficial)
+                            }
+                            onValueChange={(value) =>
+                                handleBooleanChange("relativeHighOfficial", value)
+                            }
+                            disabled={isInitializing}
+                            className="flex flex-wrap justify-end gap-10 pr-6"
+                        >
+                            <div className="flex items-center gap-2">
+                                <RadioGroupItem value="true" id="relativeHighOfficial-yes" />
+                                <Label htmlFor="relativeHighOfficial-yes">Yes</Label>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                <RadioGroupItem value="false" id="relativeHighOfficial-no" />
+                                <Label htmlFor="relativeHighOfficial-no">No</Label>
+                            </div>
                         </RadioGroup>
 
                     </Field>
@@ -506,14 +697,20 @@ const AccountInformationForm = () => {
             {/* Submit */}
             <div className="mt-5 flex justify-center">
                 <CustomButton
-                    disabled={loading}
+                    disabled={isInitializing || loading}
                     className="px-8 py-4 text-lg"
                     preChildren={
-                        loading && (
+                        (isInitializing || loading) && (
                             <AiOutlineLoading3Quarters className="mr-3 size-5 animate-spin" />
                         )
                     }
-                    text={loading ? "Proceeding..." : "Proceed"}
+                    text={
+                        isInitializing
+                            ? "Loading..."
+                            : loading
+                                ? "Proceeding..."
+                                : "Proceed"
+                    }
                 />
             </div>
         </form>

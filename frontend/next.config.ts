@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "20mb",
     },
     instantInsights: {
-      validationLevel: "manual-warning",
+      validationLevel: "manual-warning", // disable implicit Instant UI validation warnings during development
     },
   },
 
