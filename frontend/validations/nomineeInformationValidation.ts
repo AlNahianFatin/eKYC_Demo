@@ -4,6 +4,7 @@ import { NomineeDocuments, NomineeRelations } from "@/types/NomineeInformation.t
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const ALLOWED_IMAGE_TYPES = [
+    "image/jpg",
     "image/jpeg",
     "image/png",
     "image/webp",

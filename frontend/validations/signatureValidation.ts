@@ -3,6 +3,7 @@ import { z } from "zod";
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const ALLOWED_IMAGE_TYPES = [
+    "image/jpg",
     "image/jpeg",
     "image/png",
     "image/webp",
@@ -19,7 +20,8 @@ export const signatureSchema = z
             .refine(
                 (file) => file.size <= MAX_FILE_SIZE,
                 "Image size must not exceed 5 MB"
-            ),
+            )
+            .nullable(),
     })
 
 export type SignatureFormValues = z.infer<

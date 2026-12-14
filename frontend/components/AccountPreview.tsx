@@ -9,7 +9,7 @@ import {
     RadioGroup,
     RadioGroupItem,
 } from "@/components/ui/radio-group";
-import { type ApplicationPreviewData, confirmMyApplicationAction, getMyApplicationDataAction } from "@/app/_actions/AccountPreviewAction";
+import { confirmMyApplicationAction, getMyApplicationDataAction } from "@/app/_actions/AccountPreviewAction";
 import { FaFileImage } from "react-icons/fa";
 import Loading from "@/app/loading";
 import { FiAlertCircle } from "react-icons/fi";
@@ -18,10 +18,11 @@ import { CustomButton } from "./CustomButton";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
+import type { Application } from "@/types/Application.type";
 
 
 interface ApplicationPreviewProps {
-    initialData?: ApplicationPreviewData;
+    initialData?: Application;
 }
 
 const services = [
@@ -255,7 +256,7 @@ export default function AccountPreview({
 }: ApplicationPreviewProps) {
     const router = useRouter();
     const [application, setApplication] =
-        useState<ApplicationPreviewData | null>(initialData ?? null);
+        useState<Application | null>(initialData ?? null);
 
     const [loading, setLoading] = useState(!initialData);
     const [error, setError] = useState("");
@@ -731,7 +732,7 @@ export default function AccountPreview({
 
                                 <PreviewField
                                     label="Document Number"
-                                    value={nominee.nidNumber}
+                                    value={nominee.documentNumber}
                                 />
 
                                 <PreviewField

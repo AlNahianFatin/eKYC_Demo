@@ -85,8 +85,8 @@ model application {
 
     stepsCompleted Int @default(0)
 
-    parentId String?  @unique
-    account  account? @relation(fields: [parentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+    parentId      String?  @unique
+    parentAccount account? @relation(fields: [parentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt

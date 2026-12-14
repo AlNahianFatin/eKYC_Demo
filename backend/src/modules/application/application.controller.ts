@@ -553,6 +553,7 @@ async function submitSignature(
 ) {
   try {
     const applicationId = req.user?.applicationId as string;
+    // const payload = req?.body
     const files = req.files as {
       [fieldname: string]: Express.Multer.File[];
     };
@@ -587,6 +588,7 @@ async function submitSignature(
     const result = await applicationService.submitSignature(
       applicationId,
       signatureImage,
+      payload
     );
 
     sendResponse(res, {

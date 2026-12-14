@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { ClearCookies } from "@/service/clearCookies";
 import { verifyToken } from "@/utils/jwt";
 import config, { NodeEnvTypes } from "@/config";
-import type { CustomCode, TResponseData } from "@/types/Response.type";
+import type { CustomCode } from "@/types/Response.type";
 import { cookies } from "next/headers";
 
 type Address = {

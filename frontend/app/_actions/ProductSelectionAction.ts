@@ -28,7 +28,7 @@ type ProductSelectionPayload = {
   accountType: string;
   transactionPlan: string;
   ownershipType: string;
-  branchId: string;
+  branchId: number;
   currency: string;
   product: string;
 };

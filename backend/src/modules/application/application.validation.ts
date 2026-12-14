@@ -50,21 +50,21 @@ export const nidUploadBodyZodSchema = z.object({
 export const selectProductZodSchema = z.object({
   accountType: z.enum(
     [AccountType.CURRENT, AccountType.SAVINGS],
-    "Please enter a valid account type",
+    "Please select a valid account type",
   ),
   transactionPlan: z.enum(
     [TransactionPlan.SIMPLIFIED, TransactionPlan.REGULAR],
-    "Please enter a valid transaction plan",
+    "Please select a valid transaction plan",
   ),
   ownershipType: z.enum(
     [OwnershipType.INDIVIDUAL, OwnershipType.SHARED],
-    "Please enter a valid ownership type",
+    "Please select a valid ownership type",
   ),
   branchId: z.coerce.number("Invalid branch ID"),
   currency: z.string().min(1),
   product: z.enum(
     [Product.PERSONAL_RETAIL, Product.INTEREST_FREE, Product.REGULAR],
-    "Please enter a valid product type",
+    "Please select a valid product type",
   ),
 });
 
@@ -473,11 +473,6 @@ export type NomineeInformationPayload = z.infer<
 export const submitSignatureZodSchema = z.object({
   signatureImage: getCustomFileSchema<File | null>(
     `Signature image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
-  ).refine(
-    (value) =>
-      typeof value === "object" && value !== null && "mimetype" in value,
-    {
-      message: "Signature image is required",
-    },
   ),
+  signatureImageUnchanged: unchangedSchema,
 });

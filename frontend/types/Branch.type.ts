@@ -1,5 +1,5 @@
 export interface Branch {
-    id: string,
+    id: number,
     name: string,
     contactNumber: string,
     house: string,

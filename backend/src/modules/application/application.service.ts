@@ -8,6 +8,7 @@ import type {
   NomineeInformationPayload,
   PersonalInformationPayload,
   SelectProduct,
+  UploadSignaturePayload,
 } from "./application.interface";
 import {
   BACK_SEARCH_ATTEMPTS,
@@ -21,7 +22,6 @@ import {
 import { verifyNidWithGovernment } from "../../../services/government-api-client";
 import { prisma } from "../../lib/prisma";
 import type { UploadApiResponse } from "cloudinary";
-import { cloudinary } from "../../lib/cloudinary";
 import config, { NodeEnvTypes } from "../../config";
 import {
   downloadGovernmentPhoto,
@@ -525,7 +525,7 @@ async function uploadNidImages(
         nationalId: nidNumber,
       },
       include: {
-        account: true,
+        parentAccount: true,
       },
       orderBy: {
         createdAt: "desc",
@@ -540,7 +540,7 @@ async function uploadNidImages(
   const resumableApplication = applicationsWithSameNid.find(
     (application) =>
       !application.termsAccepted &&
-      !application.account &&
+      !application.parentAccount &&
       application.stepsCompleted > 3,
   );
 
@@ -2064,6 +2064,7 @@ async function submitNomineeInformation(
 async function submitSignature(
   applicationId: string,
   signatureImage: Express.Multer.File | null,
+  payload: UploadSignaturePayload,
 ) {
   if (!applicationId)
     throw new AppError(
@@ -2156,50 +2157,113 @@ async function submitSignature(
     );
   }
 
-  const signatureImageUploadResult = await new Promise<UploadApiResponse>(
-    (resolve, reject) => {
-      cloudinary.uploader
-        .upload_stream(
-          {
-            resource_type: "auto",
-          },
+  const signatureImageUnchanged = payload.signatureImageUnchanged;
 
-          async (error, result) => {
-            if (error) {
-              return reject(error);
-            }
+  if (signatureImageUnchanged && signatureImage) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `Signature image cannot be uploaded and marked unchanged simultaneously.`,
+      application.stepsCompleted,
+    );
+  }
 
-            if (!result) {
-              return reject(
-                new AppError(
-                  httpStatus.INTERNAL_SERVER_ERROR,
-                  "No result returned from Cloudinary",
-                  0
-                ),
-              );
-            }
+  if (signatureImageUnchanged && (!application.signatureImage || !application.signatureImagePublicId)) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `Signature image is marked unchanged, but its saved Cloudinary image could not be found. Please upload it again.`,
+      application.stepsCompleted,
+    );
+  }
 
-            resolve(result);
-          },
+  if (!signatureImageUnchanged && !signatureImage) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `Please upload your signature.`,
+      application.stepsCompleted,
+    );
+  }
+
+  try {
+    let signatureImageUploadResult: UploadApiResponse | null = null;
+
+    if (signatureImage) {
+      signatureImageUploadResult = await uploadImage(
+        signatureImage.buffer,
+      );
+    }
+
+    const finalSignatureImage =
+      signatureImageUploadResult?.secure_url ??
+      application?.signatureImage;
+
+    if (!finalSignatureImage) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Your signature is required. Please upload the signature image.",
+        application.stepsCompleted,
+      );
+    }
+
+    const signatureImageUrl =
+      signatureImageUploadResult?.secure_url ??
+      application?.signatureImage;
+
+    const signatureImagePublicId =
+      signatureImageUploadResult?.public_id ??
+      application?.signatureImagePublicId;
+
+    if (!signatureImageUrl || !signatureImagePublicId) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Signature image must be uploaded or have valid existing Cloudinary references.",
+        application.stepsCompleted,
+      );
+    }
+
+    // TypeScript now knows all six values are strings.
+    const data = {
+      signatureImage: signatureImageUrl,
+      signatureImagePublicId,
+    };
+
+    const updatedApplication = await prisma.application.update({
+      where: {
+        id: applicationId,
+      },
+      data: {
+        ...data,
+        ...(application.stepsCompleted < 10 &&
+          { stepsCompleted: 10 }
         )
-        .end(signatureImage?.buffer);
-    },
-  );
+      },
+    });
 
-  const updatedApplication = await prisma.application.update({
-    where: {
-      id: applicationId,
-    },
-    data: {
-      signatureImage: signatureImageUploadResult.secure_url ?? null,
-      signatureImagePublicId: signatureImageUploadResult.public_id ?? null,
-      ...(application.stepsCompleted < 10 &&
-        { stepsCompleted: 10 }
-      )
-    },
-  });
+    if (signatureImageUploadResult && application.signatureImagePublicId) {
+      try {
+        await deleteImage(application.signatureImagePublicId);
+      }
+      catch (error) {
+        console.log("Cloudinary image deletion failed: ", error);
 
-  return updatedApplication;
+        deleteImage(application.signatureImagePublicId);
+      }
+    }
+    return updatedApplication;
+  }
+  catch (error) {
+    try {
+      if (application.signatureImagePublicId)
+        await deleteImage(application?.signatureImagePublicId);
+    }
+    catch (error) {
+      console.log("Cloudinary image deletion failed: ", error);
+
+      if (application.signatureImagePublicId)
+        deleteImage(application?.signatureImagePublicId);
+    }
+
+    throw error;
+  }
 }
 
 async function myApplicationData(applicationId: string) {
@@ -2521,6 +2585,7 @@ async function myData(applicationId: string) {
     include: {
       nominee: true,
       branch: true,
+      parentAccount: true
     },
   });
 

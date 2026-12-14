@@ -156,3 +156,6 @@ export interface NomineeInformationPayload {
   frontDocumentImageUnchanged: boolean;
   backDocumentImageUnchanged: boolean;
 }
+export interface UploadSignaturePayload {
+  signatureImageUnchanged: boolean;
+}

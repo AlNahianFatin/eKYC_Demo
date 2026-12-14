@@ -16,6 +16,7 @@ import { CustomButton } from "../CustomButton";
 import { type SignatureErrors, signatureSchema } from "@/validations/signatureValidation";
 import { submitSignatureAction } from "@/app/_actions/SignatureAction";
 import { FieldError, FieldGroup } from "../ui/field";
+import { getMyDataAction } from "@/app/_actions/MyData";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
@@ -33,10 +34,47 @@ const SignatureForm = () => {
 
     const [cameraSide, setCameraSide] = useState<"signatureImage" | null>(null);
 
+    const [signatureImageUrl, setSignatureImageUrl] = useState("");
     const [signatureImage, setSignatureImage] = useState<File | null>(null);
     const [signaturePreview, setSignaturePreview] = useState("");
 
+    const [isInitializing, setIsInitializing] = useState(true);
     const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const fetchSignatureImage = async () => {
+            try {
+                const result = await getMyDataAction();
+
+                if (!isMounted || !result.success || !result.data) {
+                    return;
+                }
+
+                const { signatureImage } = result.data;
+
+                if (!signatureImage) {
+                    setSignatureImageUrl("");
+                    return;
+                }
+
+                setSignatureImageUrl(signatureImage || "");
+            } catch (error) {
+                console.error("Failed to retrieve existing signature images:", error);
+            } finally {
+                if (isMounted) {
+                    setIsInitializing(false);
+                }
+            }
+        };
+
+        fetchSignatureImage();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
 
     useEffect(() => {
         if (!signatureImage) {
@@ -52,6 +90,15 @@ const SignatureForm = () => {
 
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+
+        const hasSignatureImage = Boolean(signatureImage || signatureImageUrl);
+
+        if (!hasSignatureImage) {
+            const message = "Please upload your signature";
+            setErrors({ signatureImage: message });
+            toast.error(message);
+            return;
+        }
 
         const validationResult = signatureSchema.safeParse({
             signatureImage,
@@ -76,11 +123,27 @@ const SignatureForm = () => {
         setLoading(true);
 
         try {
-            const validatedData = validationResult.data;
+            validationResult.data;
 
             const payload = new FormData();
 
-            payload.append("signatureImage", validatedData.signatureImage);
+            // payload.append("signatureImage", validatedData.signatureImage);
+
+            if (signatureImage) {
+                payload.append("signatureImage", signatureImage);
+            }
+
+            const signatureImageUnchanged = !signatureImage && Boolean(signatureImageUrl);
+            payload.append(
+                "signatureImageUnchanged",
+                String(signatureImageUnchanged),
+            );
+
+            if (signatureImageUnchanged)
+                toast.info("Your existing signature is kept unchanged");
+            else {
+                toast.info("Your updated signature image is going to be uploaded");
+            }
 
             const result = await submitSignatureAction(payload);
 
@@ -188,6 +251,7 @@ const SignatureForm = () => {
 
     const removeImage = () => {
         setSignatureImage(null);
+        setSignatureImageUrl("");
 
         const errorField = getImageErrorField();
 
@@ -217,7 +281,7 @@ const SignatureForm = () => {
                             className="h-40 w-full rounded-lg object-contain" />
 
                         <p className="mt-3 break-all text-center text-sm text-gray-600">
-                            {file?.name}
+                            {file?.name || (signatureImageUrl ? "Previously uploaded signature" : "")}
                         </p>
 
                         <button
@@ -303,7 +367,7 @@ const SignatureForm = () => {
                             "signatureImage",
                             "Applicant's Signature",
                             signatureImage,
-                            signaturePreview,
+                            signaturePreview || signatureImageUrl,
                             false,
                             errors.signatureImage
                         )}
@@ -313,14 +377,20 @@ const SignatureForm = () => {
 
                 <div className="mt-7 flex justify-center">
                     <CustomButton
-                        disabled={loading}
+                        disabled={isInitializing || loading}
                         className="px-8 py-4 text-lg"
                         preChildren={
-                            loading && (
+                            (isInitializing || loading) && (
                                 <AiOutlineLoading3Quarters className="mr-3 size-5 animate-spin" />
                             )
                         }
-                        text={loading ? "Proceeding..." : "Proceed"}
+                        text={
+                            isInitializing
+                                ? "Loading..."
+                                : loading
+                                    ? "Proceeding..."
+                                    : "Proceed"
+                        }
                     />
                 </div>
             </form>

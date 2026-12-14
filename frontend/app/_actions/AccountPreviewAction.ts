@@ -1,116 +1,17 @@
 "use server";
 
 import { cookies } from "next/headers";
+import type { Application } from "@/types/Application.type";
 import type { TResponseData } from "@/types/Response.type";
 
 const BACKEND_URL = (
   process.env.BACKEND_URL ?? "http://localhost:5000/api/v1"
 ).replace(/\/+$/, "");
 
-export interface NomineeData {
-  id: number;
-  name: string;
-  dateOfBirth: string;
-  relation: string;
-  documentType: string;
-  nidNumber: string;
-  nomineeImage: string;
-  frontDocumentImage: string;
-  backDocumentImage: string;
-  area: string;
-  country: string;
-  division: string;
-  district: string;
-  postOffice: string;
-  postalCode: string;
-}
-
-export interface BranchData {
-  id: number;
-  name: string;
-  contactNumber: string;
-  house: string;
-  road: string;
-  postOffice: string;
-  district: string;
-}
-
-export interface ApplicationPreviewData {
-  id: string;
-  nameEn: string;
-  nameBn: string;
-  dateOfBirth: string;
-  fatherName: string;
-  motherName: string;
-  photo: string;
-  contactNumber: string;
-  nidPresentAddress: string;
-  nidPermanentAddress: string;
-  nidCountry: string;
-  frontNidImage: string;
-  backNidImage: string;
-  maritalStatus: string;
-  spouseName: string;
-  gender: string;
-  religion: string;
-  email: string;
-  profession: string;
-  professionType: string;
-  organizationName: string;
-  sourceOfFund: string;
-  monthlyIncome: string;
-  nationality: string;
-  residentialStatus: string;
-  eTin: string;
-  accountType: string;
-  transactionPlan: string;
-  ownershipType: string;
-  branchId: number;
-  currency: string;
-  product: string;
-  presentAddress: string;
-  presentCountry: string;
-  presentDivision: string;
-  presentDistrict: string;
-  presentSubDistrict: string;
-  presentPostOffice: string;
-  presentPostalCode: number;
-  permanentAddress: string;
-  permanentCountry: string;
-  permanentDivision: string;
-  permanentDistrict: string;
-  permanentSubDistrict: string;
-  permanentPostOffice: string;
-  permanentPostalCode: number;
-  mailingAddress: string;
-  services: string[];
-  debitCardName: string;
-  usaCitizen: boolean;
-  beenInPublicFunctions: boolean;
-  beenHighOfficial: boolean;
-  relativeInPublicFunctions: boolean;
-  relativeHighOfficial: boolean;
-  signatureImage: string;
-  stepsCompleted: number;
-  parentId: string;
-  createdAt: string;
-  updatedAt: string;
-  nationalId: string;
-  nominee: NomineeData | null;
-  branch: BranchData | null;
-}
-
-// interface ApplicationPreviewResponse {
-//   success: boolean;
-//   statusCode: number;
-//   message: string;
-//   data?: ApplicationPreviewData;
-// }
-
 export interface ApplicationActionResult {
   success: boolean;
   message: string;
-  data?: ApplicationPreviewData;
+  data?: Application;
 }
 
 export async function getMyApplicationDataAction(): Promise<ApplicationActionResult> {
