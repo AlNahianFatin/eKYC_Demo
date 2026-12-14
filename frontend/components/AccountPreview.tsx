@@ -262,8 +262,6 @@ export default function AccountPreview({
 
     const [termsAccepted, setTermsAccepted] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    // const [confirmationMessage, setConfirmationMessage] = useState("");
-    // const [confirmationError, setConfirmationError] = useState(false);
 
     useEffect(() => {
         if (initialData) return;
@@ -341,13 +339,10 @@ export default function AccountPreview({
 
         try {
             setSubmitting(true);
-            // setConfirmationMessage("");
-            // setConfirmationError(false);
 
             const result = await confirmMyApplicationAction({ termsAccepted });
 
             if (!result.success) {
-                // setConfirmationError(true);
                 toast.error(result.message);
                 return;
             }
@@ -357,7 +352,6 @@ export default function AccountPreview({
         }
         // biome-ignore lint/suspicious/noExplicitAny: <s>
         catch (err: any) {
-            // setConfirmationError(true);
             toast.error(err?.message || "Something went wrong while confirming your application.");
         }
     };
@@ -574,6 +568,18 @@ export default function AccountPreview({
                     />
                 </div>
 
+                {
+                    application.eTin != null &&
+                    String(application.eTin).trim() !== "" &&
+                    Number(application.eTin) !== 0 &&
+                    <div className="mt-5">
+                        <PreviewText
+                            label="e-TIN Number"
+                            value={application.eTin}
+                        />
+                    </div>
+                }
+
                 <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
                     <PreviewText
                         label="NID Present Address"
@@ -764,12 +770,12 @@ export default function AccountPreview({
                         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                             <PreviewImage
                                 title="Nominee NID Front Side"
-                                src={nominee.frontNidImage}
+                                src={nominee.frontDocumentImage}
                             />
 
                             <PreviewImage
                                 title="Nominee NID Back Side"
-                                src={nominee.backNidImage}
+                                src={nominee.backDocumentImage}
                             />
                         </div>
                     </div>
@@ -816,22 +822,6 @@ export default function AccountPreview({
                 </div>
             </PreviewSection>
 
-            {/* <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-                <Checkbox
-                    checked
-                    disabled
-                    className="mt-0.5 data-[state=checked]:border-emerald-700 data-[state=checked]:bg-emerald-700 disabled:opacity-100"
-                />
-
-                <p className="text-xs leading-relaxed text-gray-700">
-                    I have read and accepted the{" "}
-                    <span className="font-semibold text-emerald-700">
-                        terms & conditions
-                    </span>
-                    .
-                </p>
-            </div> */}
-
             <div className="space-y-4">
                 <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
                     <Checkbox
@@ -839,8 +829,6 @@ export default function AccountPreview({
                         checked={termsAccepted}
                         onCheckedChange={(checked) => {
                             setTermsAccepted(checked === true);
-                            // setConfirmationMessage("");
-                            // setConfirmationError(false);
                         }}
                         disabled={submitting}
                         className="mt-1 data-[state=checked]:border-emerald-700 data-[state=checked]:bg-emerald-700"
@@ -857,15 +845,6 @@ export default function AccountPreview({
                         <span className="ml-1 text-red-500">*</span>
                     </Label>
                 </div>
-
-                {/* {confirmationMessage && (
-                    <p
-                        className={`text-center text-sm font-medium ${confirmationError ? "text-red-600" : "text-emerald-700"
-                            }`}
-                    >
-                        {confirmationMessage}
-                    </p>
-                )} */}
 
                 <div className="flex justify-center">
                     <CustomButton

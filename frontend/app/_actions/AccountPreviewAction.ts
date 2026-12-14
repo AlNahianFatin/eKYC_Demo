@@ -1,7 +1,7 @@
 "use server";
 
-import { TResponseData } from "@/types/Response.type";
 import { cookies } from "next/headers";
+import type { TResponseData } from "@/types/Response.type";
 
 const BACKEND_URL = (
   process.env.BACKEND_URL ?? "http://localhost:5000/api/v1"
@@ -15,8 +15,8 @@ export interface NomineeData {
   documentType: string;
   nidNumber: string;
   nomineeImage: string;
-  frontNidImage: string;
-  backNidImage: string;
+  frontDocumentImage: string;
+  backDocumentImage: string;
   area: string;
   country: string;
   division: string;
@@ -61,6 +61,7 @@ export interface ApplicationPreviewData {
   monthlyIncome: string;
   nationality: string;
   residentialStatus: string;
+  eTin: string;
   accountType: string;
   transactionPlan: string;
   ownershipType: string;
