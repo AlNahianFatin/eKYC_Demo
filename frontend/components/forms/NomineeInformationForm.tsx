@@ -282,6 +282,32 @@ const NomineeInformationForm = () => {
     const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
+        // A side is valid if it has a new file OR an existing saved image.
+        const hasNomineeImage = Boolean(nomineeImage || nomineeImageUrl);
+        const hasFrontDocumentImage = Boolean(frontDocumentImage || frontDocumentImageUrl);
+        const hasBackDocumentImage = Boolean(backDocumentImage || backDocumentImageUrl);
+
+        if (!hasNomineeImage) {
+            const message = "Please upload the nominee image";
+            setErrors({ nomineeImage: message });
+            toast.error(message);
+            return;
+        }
+
+        if (!hasFrontDocumentImage) {
+            const message = "Please upload the front side of your nominee document.";
+            setErrors({ frontDocumentImage: message });
+            toast.error(message);
+            return;
+        }
+
+        if (!hasBackDocumentImage) {
+            const message = "Please upload the back side of your nominee document.";
+            setErrors({ backDocumentImage: message });
+            toast.error(message);
+            return;
+        }
+
         const validationResult = nomineeInformationSchema.safeParse({
             ...formData,
             nomineeImage,
@@ -305,6 +331,33 @@ const NomineeInformationForm = () => {
         }
 
         setErrors({});
+
+        // // A side is valid if it has a new file OR an existing saved image.
+        // const hasNomineeImage = Boolean(nomineeImage || nomineeImageUrl);
+        // const hasFrontDocumentImage = Boolean(frontDocumentImage || frontDocumentImageUrl);
+        // const hasBackDocumentImage = Boolean(backDocumentImage || backDocumentImageUrl);
+
+        // if (!hasNomineeImage) {
+        //     const message = "Please upload the nominee image";
+        //     setErrors({ nomineeImage: message });
+        //     toast.error(message);
+        //     return;
+        // }
+
+        // if (!hasFrontDocumentImage) {
+        //     const message = "Please upload the front side of your nominee document.";
+        //     setErrors({ frontDocumentImage: message });
+        //     toast.error(message);
+        //     return;
+        // }
+
+        // if (!hasBackDocumentImage) {
+        //     const message = "Please upload the back side of your nominee document.";
+        //     setErrors({ backDocumentImage: message });
+        //     toast.error(message);
+        //     return;
+        // }
+
         setLoading(true);
 
         try {
@@ -318,11 +371,11 @@ const NomineeInformationForm = () => {
             }
 
             if (frontDocumentImage) {
-                payload.append("frontImage", frontDocumentImage);
+                payload.append("frontDocumentImage", frontDocumentImage);
             }
 
             if (backDocumentImage) {
-                payload.append("backImage", backDocumentImage);
+                payload.append("backDocumentImage", backDocumentImage);
             }
 
             // Tell the backend which saved images should be reused.

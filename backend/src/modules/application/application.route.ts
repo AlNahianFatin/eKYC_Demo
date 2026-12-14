@@ -89,11 +89,11 @@ router.post(
     },
 
     {
-      name: "frontImage",
+      name: "frontDocumentImage",
       maxCount: 1,
     },
     {
-      name: "backImage",
+      name: "backDocumentImage",
       maxCount: 1,
     },
   ]),

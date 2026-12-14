@@ -32,7 +32,7 @@ import { jwtUtils } from "../../utils/jwt";
 import type { SignOptions } from "jsonwebtoken";
 import crypto from "node:crypto";
 import { CustomCode } from "../../utils/sendResponse";
-import { deleteNidImage, uploadNidImage } from "../../utils/cloudinaryUpload";
+import { deleteImage, uploadImage } from "../../utils/cloudinaryUpload";
 
 const OTP_LENGTH = 6;
 
@@ -693,12 +693,12 @@ async function uploadNidImages(
 
   try {
     if (frontImage) {
-      frontUploadResult = await uploadNidImage(frontImage.buffer);
+      frontUploadResult = await uploadImage(frontImage.buffer);
       uploadedAssets.push(frontUploadResult);
     }
 
     if (backImage) {
-      backUploadResult = await uploadNidImage(backImage.buffer);
+      backUploadResult = await uploadImage(backImage.buffer);
       uploadedAssets.push(backUploadResult);
     }
 
@@ -856,7 +856,7 @@ async function uploadNidImages(
 
     for (const publicId of oldAssetsToDelete) {
       try {
-        await deleteNidImage(publicId);
+        await deleteImage(publicId);
       } catch (error) {
         console.error(
           `Failed to delete previous Cloudinary image (${publicId}):`,
@@ -897,7 +897,7 @@ async function uploadNidImages(
 
     for (const asset of uploadedAssets) {
       try {
-        await deleteNidImage(asset.public_id);
+        await deleteImage(asset.public_id);
       } catch (cleanupError) {
         console.error(
           `Failed to clean up newly uploaded Cloudinary image (${asset.public_id}):`,
@@ -1630,16 +1630,17 @@ async function submitAccountInformation(
 async function submitNomineeInformation(
   applicationId: string,
   nomineeImage: Express.Multer.File | null,
-  frontImage: Express.Multer.File | null,
-  backImage: Express.Multer.File | null,
+  frontDocumentImage: Express.Multer.File | null,
+  backDocumentImage: Express.Multer.File | null,
   payload: NomineeInformationPayload,
 ) {
-  if (!applicationId)
+  if (!applicationId) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
+  }
 
   const {
     name,
@@ -1654,38 +1655,51 @@ async function submitNomineeInformation(
     district,
     postOffice,
     postalCode,
+
+    nomineeImageUnchanged,
+    frontDocumentImageUnchanged,
+    backDocumentImageUnchanged,
   } = payload;
 
+  // -------------------------------------------------------
+  // 1. FETCH THE CURRENT APPLICATION
+  // -------------------------------------------------------
+
   const application = await prisma.application.findUnique({
-    where: { id: applicationId },
+    where: {
+      id: applicationId,
+    },
+    include: {
+      nominee: true,
+    },
   });
 
   if (!application) {
     throw new AppError(
-      httpStatus.CONFLICT,
-      "Your application not found! Please complete the process step by step",
-      0
+      httpStatus.NOT_FOUND,
+      "Your application was not found. Please complete the process step by step",
+      0,
     );
   }
 
   if (!application.contactNumberVerified) {
     throw new AppError(
       httpStatus.CONFLICT,
-      "Complete contact number verification before uploading your NID image",
-      application.stepsCompleted
+      "Complete contact number verification before submitting nominee information",
+      application.stepsCompleted,
     );
   }
 
-  if (!application?.nationalId || !application.photo) {
+  if (!application.nationalId || !application.photo) {
     throw new AppError(
       httpStatus.CONFLICT,
-      "Complete NID verification before submitting your selfie",
-      application.stepsCompleted
+      "Complete NID verification before submitting nominee information",
+      application.stepsCompleted,
     );
   }
 
   if (
-    !application?.accountType ||
+    !application.accountType ||
     !application.transactionPlan ||
     !application.ownershipType ||
     !application.branchId ||
@@ -1694,16 +1708,19 @@ async function submitNomineeInformation(
   ) {
     throw new AppError(
       httpStatus.CONFLICT,
-      "Complete product selection before submitting your contact information",
-      application.stepsCompleted
+      "Complete product selection before submitting nominee information",
+      application.stepsCompleted,
     );
   }
 
-  if (!application.permanentAddress || !application.presentAddress) {
+  if (
+    !application.permanentAddress ||
+    !application.presentAddress
+  ) {
     throw new AppError(
       httpStatus.CONFLICT,
-      "Complete contact information submission before submitting your personal information",
-      application.stepsCompleted
+      "Complete contact information submission before submitting nominee information",
+      application.stepsCompleted,
     );
   }
 
@@ -1714,151 +1731,330 @@ async function submitNomineeInformation(
   ) {
     throw new AppError(
       httpStatus.CONFLICT,
-      "Complete personal information submission before submitting your account information",
-      application.stepsCompleted
+      "Complete personal information submission before submitting nominee information",
+      application.stepsCompleted,
     );
   }
 
   if (!application.services || !application.debitCardName) {
     throw new AppError(
       httpStatus.CONFLICT,
-      "Complete account information submission before submitting your nominee information",
-      application.stepsCompleted
+      "Complete account information submission before submitting nominee information",
+      application.stepsCompleted,
     );
   }
 
-  const nomineeImageUploadResult = await new Promise<UploadApiResponse>(
-    (resolve, reject) => {
-      cloudinary.uploader
-        .upload_stream(
-          {
-            resource_type: "auto",
-          },
+  // -------------------------------------------------------
+  // 2. RESOLVE EXISTING NOMINEE INFORMATION
+  // -------------------------------------------------------
 
-          async (error, result) => {
-            if (error) {
-              return reject(error);
-            }
+  const existingNominee = application.nominee;
 
-            if (!result) {
-              return reject(
-                new AppError(
-                  httpStatus.INTERNAL_SERVER_ERROR,
-                  "No result returned from Cloudinary",
-                  application.stepsCompleted
-                ),
-              );
-            }
-
-            resolve(result);
-          },
-        )
-        .end(nomineeImage?.buffer);
+  const imageChecks = [
+    {
+      name: "Nominee image",
+      unchanged: nomineeImageUnchanged,
+      file: nomineeImage,
+      existingUrl: existingNominee?.nomineeImage,
+      existingPublicId: existingNominee?.nomineeImagePublicId,
     },
-  );
-
-  const frontImageUploadResult = await new Promise<UploadApiResponse>(
-    (resolve, reject) => {
-      cloudinary.uploader
-        .upload_stream(
-          {
-            resource_type: "auto",
-          },
-
-          async (error, result) => {
-            if (error) {
-              return reject(error);
-            }
-
-            if (!result) {
-              return reject(
-                new AppError(
-                  httpStatus.INTERNAL_SERVER_ERROR,
-                  "No result returned from Cloudinary",
-                  application.stepsCompleted
-                ),
-              );
-            }
-
-            resolve(result);
-          },
-        )
-        .end(frontImage?.buffer);
+    {
+      name: "Front document image",
+      unchanged: frontDocumentImageUnchanged,
+      file: frontDocumentImage,
+      existingUrl: existingNominee?.frontDocumentImage,
+      existingPublicId: existingNominee?.frontDocumentImagePublicId,
     },
-  );
-
-  const backImageUploadResult = await new Promise<UploadApiResponse>(
-    (resolve, reject) => {
-      cloudinary.uploader
-        .upload_stream(
-          {
-            resource_type: "auto",
-          },
-
-          async (error, result) => {
-            if (error) {
-              return reject(error);
-            }
-
-            if (!result) {
-              return reject(
-                new AppError(
-                  httpStatus.INTERNAL_SERVER_ERROR,
-                  "No result returned from Cloudinary",
-                  application.stepsCompleted
-                ),
-              );
-            }
-
-            resolve(result);
-          },
-        )
-        .end(backImage?.buffer);
+    {
+      name: "Back document image",
+      unchanged: backDocumentImageUnchanged,
+      file: backDocumentImage,
+      existingUrl: existingNominee?.backDocumentImage,
+      existingPublicId: existingNominee?.backDocumentImagePublicId,
     },
-  );
+  ] as const;
 
-  const nominee = await prisma.$transaction(async (tx) => {
-    const createdNominee = await tx.nominee.create({
-      data: {
-        name,
-        dateOfBirth,
-        relation,
-        documentType,
-        documentNumber,
-
-        nomineeImage: nomineeImageUploadResult.secure_url,
-        nomineeImagePublicId: nomineeImageUploadResult.public_id,
-        frontDocumentImage: frontImageUploadResult.secure_url,
-        frontDocumentImagePublicId: frontImageUploadResult.public_id,
-        backDocumentImage: backImageUploadResult.secure_url,
-        backDocumentImagePublicId: backImageUploadResult.public_id,
-
-        area,
-        country,
-        division,
-        district,
-        postOffice,
-        postalCode,
-
-        application: {
-          connect: { id: applicationId },
-        },
-      },
-    });
-
-    if (application.stepsCompleted < 9) {
-      await tx.application.update({
-        where: { id: applicationId },
-        data: {
-          stepsCompleted: 9,
-        },
-      });
+  for (const image of imageChecks) {
+    if (image.unchanged && image.file) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        `${image.name} cannot be uploaded and marked unchanged simultaneously.`,
+        application.stepsCompleted,
+      );
     }
 
-    return createdNominee;
-  });
+    if (image.unchanged && (!image.existingUrl || !image.existingPublicId)) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        `${image.name} is marked unchanged, but its saved Cloudinary image could not be found. Please upload it again.`,
+        application.stepsCompleted,
+      );
+    }
 
-  return nominee;
+    if (!image.unchanged && !image.file) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        `Please upload ${image.name.toLowerCase()}.`,
+        application.stepsCompleted,
+      );
+    }
+  }
+
+  // -------------------------------------------------------
+  // 3. TRACK NEWLY UPLOADED CLOUDINARY ASSETS
+  // -------------------------------------------------------
+
+  const newlyUploaded: UploadApiResponse[] = [];
+
+  try {
+    // -----------------------------------------------------
+    // 4. UPLOAD ONLY CHANGED IMAGES
+    // -----------------------------------------------------
+
+    // IMPORTANT:
+    // uploadImage accepts Buffer, not Express.Multer.File.
+    // Therefore, pass file.buffer.
+
+    let nomineeImageUploadResult: UploadApiResponse | null = null;
+    let frontDocumentImageUploadResult: UploadApiResponse | null = null;
+    let backDocumentImageUploadResult: UploadApiResponse | null = null;
+
+    if (nomineeImage) {
+      nomineeImageUploadResult = await uploadImage(
+        nomineeImage.buffer,
+      );
+
+      newlyUploaded.push(nomineeImageUploadResult);
+    }
+
+    if (frontDocumentImage) {
+      frontDocumentImageUploadResult = await uploadImage(
+        frontDocumentImage.buffer,
+      );
+
+      newlyUploaded.push(frontDocumentImageUploadResult);
+    }
+
+    if (backDocumentImage) {
+      backDocumentImageUploadResult = await uploadImage(
+        backDocumentImage.buffer,
+      );
+
+      newlyUploaded.push(backDocumentImageUploadResult);
+    }
+
+    // -----------------------------------------------------
+    // 5. RESOLVE FINAL IMAGE URLS AND PUBLIC IDS
+    // -----------------------------------------------------
+
+    // Newly uploaded images take precedence.
+    // Otherwise, preserve the existing image.
+
+    const finalNomineeImage =
+      nomineeImageUploadResult?.secure_url ??
+      existingNominee?.nomineeImage;
+
+    const finalFrontDocumentImage =
+      frontDocumentImageUploadResult?.secure_url ??
+      existingNominee?.frontDocumentImage;
+
+    const finalBackDocumentImage =
+      backDocumentImageUploadResult?.secure_url ??
+      existingNominee?.backDocumentImage;
+
+    // -----------------------------------------------------
+    // 6. GUARANTEE REQUIRED IMAGE URLS
+    // -----------------------------------------------------
+
+    // Runtime validation above ensures that each image either
+    // has a new upload or an existing image.
+    //
+    // These checks also make the types safe for Prisma.
+
+    if (
+      !finalNomineeImage ||
+      !finalFrontDocumentImage ||
+      !finalBackDocumentImage
+    ) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "All nominee images are required. Please upload the missing images.",
+        application.stepsCompleted,
+      );
+    }
+
+    // -----------------------------------------------------
+    // 7. PREPARE PRISMA DATA
+    // -----------------------------------------------------
+
+    const nomineeImageUrl =
+      nomineeImageUploadResult?.secure_url ??
+      existingNominee?.nomineeImage;
+
+    const nomineeImagePublicId =
+      nomineeImageUploadResult?.public_id ??
+      existingNominee?.nomineeImagePublicId;
+
+    const frontDocumentImageUrl =
+      frontDocumentImageUploadResult?.secure_url ??
+      existingNominee?.frontDocumentImage;
+
+    const frontDocumentImagePublicId =
+      frontDocumentImageUploadResult?.public_id ??
+      existingNominee?.frontDocumentImagePublicId;
+
+    const backDocumentImageUrl =
+      backDocumentImageUploadResult?.secure_url ??
+      existingNominee?.backDocumentImage;
+
+    const backDocumentImagePublicId =
+      backDocumentImageUploadResult?.public_id ??
+      existingNominee?.backDocumentImagePublicId;
+
+    // Explicitly validate all six required Cloudinary values.
+    if (
+      !nomineeImageUrl ||
+      !nomineeImagePublicId ||
+      !frontDocumentImageUrl ||
+      !frontDocumentImagePublicId ||
+      !backDocumentImageUrl ||
+      !backDocumentImagePublicId
+    ) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "All nominee images must be uploaded or have valid existing Cloudinary references.",
+        application.stepsCompleted,
+      );
+    }
+
+    // TypeScript now knows all six values are strings.
+    const nomineeData = {
+      name,
+      dateOfBirth,
+      relation,
+      documentType,
+      documentNumber,
+
+      nomineeImage: nomineeImageUrl,
+      nomineeImagePublicId,
+
+      frontDocumentImage: frontDocumentImageUrl,
+      frontDocumentImagePublicId,
+
+      backDocumentImage: backDocumentImageUrl,
+      backDocumentImagePublicId,
+
+      area,
+      country,
+      division,
+      district,
+      postOffice,
+      postalCode,
+    };
+
+    // -----------------------------------------------------
+    // 8. SAVE NOMINEE INFORMATION
+    // -----------------------------------------------------
+
+    const nominee = await prisma.$transaction(async (tx) => {
+      const savedNominee = await tx.nominee.upsert({
+        where: {
+          applicationId,
+        },
+
+        create: {
+          ...nomineeData,
+          application: {
+            connect: {
+              id: applicationId,
+            },
+          },
+        },
+
+        update: nomineeData,
+      });
+
+      if (application.stepsCompleted < 9) {
+        await tx.application.update({
+          where: {
+            id: applicationId,
+          },
+          data: {
+            stepsCompleted: 9,
+          },
+        });
+      }
+
+      return savedNominee;
+    });
+
+    // -----------------------------------------------------
+    // 9. DELETE REPLACED CLOUDINARY ASSETS
+    // -----------------------------------------------------
+
+    // Only delete old images when a replacement was uploaded.
+    // Never delete an image that was marked unchanged.
+
+    const oldPublicIdsToDelete = [
+      nomineeImageUploadResult
+        ? existingNominee?.nomineeImagePublicId
+        : null,
+
+      frontDocumentImageUploadResult
+        ? existingNominee?.frontDocumentImagePublicId
+        : null,
+
+      backDocumentImageUploadResult
+        ? existingNominee?.backDocumentImagePublicId
+        : null,
+    ].filter(
+      (publicId): publicId is string => Boolean(publicId),
+    );
+
+    // Database persistence has succeeded.
+    // Cloudinary cleanup failures should not invalidate the update.
+
+    const deletionResults = await Promise.allSettled(
+      oldPublicIdsToDelete.map((publicId) =>
+        deleteImage(publicId),
+      ),
+    );
+
+    for (const result of deletionResults) {
+      if (result.status === "rejected") {
+        console.error(
+          "Failed to delete replaced nominee image from Cloudinary:",
+          result.reason,
+        );
+      }
+    }
+
+    return nominee;
+  } catch (error) {
+    // -----------------------------------------------------
+    // 10. CLEAN UP NEW UPLOADS IF THE OPERATION FAILS
+    // -----------------------------------------------------
+
+    // Do not leave newly uploaded Cloudinary assets behind
+    // when the database operation or another step fails.
+
+    const cleanupResults = await Promise.allSettled(
+      newlyUploaded.map((image) =>
+        deleteImage(image.public_id),
+      ),
+    );
+
+    for (const result of cleanupResults) {
+      if (result.status === "rejected") {
+        console.error(
+          "Failed to clean up newly uploaded nominee image:",
+          result.reason,
+        );
+      }
+    }
+
+    throw error;
+  }
 }
 
 async function submitSignature(

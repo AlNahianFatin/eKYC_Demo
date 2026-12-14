@@ -1,11 +1,9 @@
 "use server";
 
-import config, { NodeEnvTypes } from "@/config";
+import config from "@/config";
 import { ClearCookies } from "@/service/clearCookies";
 import { isAccessTokenExist } from "@/service/refreshToken";
-import { NomineeInformationPayload } from "@/types/NomineeInformation.type";
 import { verifyToken } from "@/utils/jwt";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 type SubmitNomineeInformationResponse = {
@@ -71,92 +69,3 @@ export const submitNomineeInformationAction = async (
 
   return result;
 };
-
-// export const verifyContactNumberAction = async (
-//   otp: string,
-//   // formData: FormData,
-// ): Promise<VerifyContactNumberResponse> => {
-//   if (!otp)
-//     throw new Error("A valid otp is required");
-
-//   const accessToken = await isAccessTokenExist();
-
-//   if (!accessToken || typeof accessToken !== "string") {
-//     await ClearCookies();
-
-//     redirect(
-//       "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
-//     );
-//   }
-
-//   const tokenResult = verifyToken(accessToken);
-
-//   if (!tokenResult.success) {
-//     console.error("Authentication failed:", tokenResult.error);
-
-//     await ClearCookies();
-
-//     redirect(
-//       "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
-//     );
-//   }
-
-//   const res = await fetch(`${BACKEND_URL}/application/verifyContactNumber`, {
-//     method: "POST",
-//     headers: {
-//       Cookie: `accessToken=${accessToken}`,
-//       "Content-Type": "application/json",
-//     },
-//     body: JSON.stringify({
-//       otp: otp.trim(),
-//     }),
-//     cache: "no-store",
-//   });
-
-//   const result = (await res.json().catch(() => null)) as VerifyContactNumberResponse;
-
-//   if (!res.ok || !result.success)
-//     throw new Error(result?.message || "Failed to verify contact number");
-
-//   return result;
-// };
-
-// export const resendOtpAction = async (): Promise<ResendOtpResponse> => {
-//   const accessToken = await isAccessTokenExist();
-
-//   if (!accessToken || typeof accessToken !== "string") {
-//     await ClearCookies();
-
-//     redirect(
-//       "/create-account?notice=Your%20session%20has%20expired.%20Please%20start%20again.",
-//     );
-//   }
-
-//   const tokenResult = verifyToken(accessToken);
-
-//   if (!tokenResult.success) {
-//     console.error("Authentication failed:", tokenResult.error);
-
-//     await ClearCookies();
-
-//     redirect(
-//       "/create-account?notice=Your%20session%20is%20invalid.%20Please%20start%20again.",
-//     );
-//   }
-
-//   const res = await fetch(`${BACKEND_URL}/application/resendOtp`, {
-//     method: "POST",
-//     headers: {
-//       Cookie: `accessToken=${accessToken}`,
-//       "Content-Type": "application/json",
-//     },
-//     cache: "no-store",
-//   });
-
-//   const result = (await res.json().catch(() => null)) as ResendOtpResponse;
-
-//   if (!res.ok || !result.success)
-//     throw new Error(result?.message || "Failed to resend OTP");
-
-//   return result;
-// };

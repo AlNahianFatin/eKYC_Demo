@@ -140,9 +140,9 @@ export interface NomineeInformationPayload {
   documentType: NomineeDocuments;
   documentNumber: string;
 
-  nomineeImage: File;
-  frontDocumentImage: File;
-  backDocumentImage: File;
+  // nomineeImage: File | null | undefined;
+  // frontDocumentImage: File | null | undefined;
+  // backDocumentImage: File | null | undefined;
 
   area: string;
   country: string;
@@ -150,4 +150,8 @@ export interface NomineeInformationPayload {
   district: string;
   postOffice: string;
   postalCode: string;
+
+  nomineeImageUnchanged: boolean;
+  frontDocumentImageUnchanged: boolean;
+  backDocumentImageUnchanged: boolean;
 }

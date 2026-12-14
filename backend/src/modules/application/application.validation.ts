@@ -47,10 +47,6 @@ export const nidUploadBodyZodSchema = z.object({
   applicationId: z.string().trim().min(3).max(100).optional(),
 });
 
-// export const nidRecordIdSchema = z.object({
-//   id: z.string().min(1),
-// });
-
 export const selectProductZodSchema = z.object({
   accountType: z.enum(
     [AccountType.CURRENT, AccountType.SAVINGS],
@@ -341,118 +337,138 @@ export const getCustomFileSchema = <T>(message: string) =>
     },
   );
 
-export const submitNomineeInfoZodSchema = z.object({
-  name: z
-    .string("Please enter nominee's valid name")
-    .trim()
-    .min(5, "Nominee's name is required")
-    .max(255, "Nominee's name cannot be greater than 255 characters"),
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpg",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 
-  dateOfBirth: z
-    .string("Please select valid date of birth")
-    .min(1, "Please select the date of birth")
-    .trim(),
-
-  relation: z.enum(
-    NomineeRelations,
-    "Please select a valid relation with the nominee",
-  ),
-
-  documentType: z.enum(NomineeDocuments, "Please select a valid document type"),
-
-  documentNumber: z
-    .string("Please enter your document number")
-    .trim()
-    .min(1, "Document number is required"),
-
-  nomineeImage: getCustomFileSchema<File | null>(
-    `Nominee image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
-  ).refine(
-    (value) =>
-      typeof value === "object" && value !== null && "mimetype" in value,
+const imageSchema = z
+  .custom<Express.Multer.File>(
+    (file): file is Express.Multer.File =>
+      file !== null &&
+      typeof file === "object" &&
+      "buffer" in file &&
+      Buffer.isBuffer(file.buffer),
     {
-      message: "Nominee image is required",
+      message: "Please upload a valid image",
     },
-  ),
+  )
+  .refine(
+    (file) => ALLOWED_IMAGE_TYPES.includes(file.mimetype),
+    "Please select a JPG, JPEG, PNG, or WebP image",
+  )
+  .refine(
+    (file) =>
+      file.size > 0 && file.size <= MAX_FILE_SIZE_BYTES,
+    `Image size must be greater than 0 and must not exceed ${MAX_FILE_SIZE} MB`,
+  );
 
-  frontDocumentImage: getCustomFileSchema<File | null>(
-    `Nominee document front image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
-  ).refine(
-    (value) =>
-      typeof value === "object" && value !== null && "mimetype" in value,
-    {
-      message: "Nominee document front image is required",
-    },
-  ),
+const unchangedSchema = z.preprocess(
+  (value) => {
+    if (value === "true") return true;
+    if (value === "false") return false;
+    return value;
+  },
+  z.boolean({
+    error: "Invalid image unchanged value",
+  }),
+);
 
-  backDocumentImage: getCustomFileSchema<File | null>(
-    `Nominee document back image must be a JPG, JPEG or PNG file under ${MAX_FILE_SIZE}MB`,
-  ).refine(
-    (value) =>
-      typeof value === "object" && value !== null && "mimetype" in value,
-    {
-      message: "Nominee document back image is required",
-    },
-  ),
+export const submitNomineeInfoZodSchema = z
+  .object({
+    name: z.string().trim().min(5, "Name must be at least 5 characters").max(255),
 
-  area: z
-    .string("Please enter valid area")
-    .trim()
-    .min(3, "Area cannot be within just 3 characters")
-    .max(255, "Area cannot be greater than 255 characters"),
+    dateOfBirth: z.string().trim().min(1, "Date of birth is required"),
 
-  country: z
-    .string("Please select a valid country")
-    .min(1, "Please select nominee's country"),
+    relation: z.enum(NomineeRelations, {
+      error: "Please select a valid nominee relation",
+    }),
 
-  division: z
-    .string("Please select a valid division")
-    .min(1, "Please select nominee's division"),
+    documentType: z.enum(NomineeDocuments, {
+      error: "Please select a valid document type",
+    }),
 
-  district: z
-    .string("Please select a valid district")
-    .min(1, "Please select nominee's district"),
+    documentNumber: z.string().trim().min(1, "Document number is required"),
 
-  postOffice: z
-    .string("Please select a valid post office")
-    .min(1, "Please select nominee's post office"),
+    nomineeImage: imageSchema.nullable().optional(),
+    frontDocumentImage: imageSchema.nullable().optional(),
+    backDocumentImage: imageSchema.nullable().optional(),
 
-  postalCode: z
-    .string("Please select a valid post office")
-    .min(1, "Please select nominee's post office"),
-})
+    nomineeImageUnchanged: unchangedSchema,
+    frontDocumentImageUnchanged: unchangedSchema,
+    backDocumentImageUnchanged: unchangedSchema,
+
+    area: z.string().trim().min(3, "Area must be at least 3 characters").max(255),
+    country: z.string().trim().min(1, "Country is required"),
+    division: z.string().trim().min(1, "Division is required"),
+    district: z.string().trim().min(1, "District is required"),
+    postOffice: z.string().trim().min(1, "Post office is required"),
+    postalCode: z.string().trim().min(1, "Postal code is required"),
+  })
   .superRefine((data, ctx) => {
     const docNum = data.documentNumber;
 
     if (data.documentType === NomineeDocuments.NID) {
-      // Validates strictly 10 or 13 numeric digits
-      if (!/^\d{10}$|^\d{13}$/.test(docNum)) {
+      if (!/^(?:\d{10}|\d{13})$/.test(docNum)) {
         ctx.addIssue({
           code: "custom",
           path: ["documentNumber"],
-          message: "Please enter a valid 10 or 13-digit NID number",
+          message: "NID number must contain either 10 or 13 digits",
         });
       }
     } else if (data.documentType === NomineeDocuments.PASSPORT) {
-      // Validates exactly 9 alphanumeric characters
       if (docNum.length !== 9) {
         ctx.addIssue({
           code: "custom",
           path: ["documentNumber"],
-          message: "Passport number must be exactly 9 characters long",
+          message: "Passport number must contain 9 characters",
         });
       }
-    } else {
-      // Fallback for Driving License or other documents (flexible length)
-      if (!docNum) {
+    }
+
+    // A changed image must have a newly uploaded file.
+    const imageFields = [
+      {
+        file: data.nomineeImage,
+        unchanged: data.nomineeImageUnchanged,
+        field: "nomineeImage",
+      },
+      {
+        file: data.frontDocumentImage,
+        unchanged: data.frontDocumentImageUnchanged,
+        field: "frontDocumentImage",
+      },
+      {
+        file: data.backDocumentImage,
+        unchanged: data.backDocumentImageUnchanged,
+        field: "backDocumentImage",
+      },
+    ] as const;
+
+    for (const image of imageFields) {
+      if (image.unchanged && image.file) {
         ctx.addIssue({
           code: "custom",
-          path: ["documentNumber"],
-          message: "Please enter your driving license number",
+          path: [image.field],
+          message: "An unchanged image must not be uploaded again",
+        });
+      }
+
+      if (!image.unchanged && !image.file) {
+        ctx.addIssue({
+          code: "custom",
+          path: [image.field],
+          message: "Please upload a new image",
         });
       }
     }
   });
+
+export type NomineeInformationPayload = z.infer<
+  typeof submitNomineeInfoZodSchema
+>;
 
 export const submitSignatureZodSchema = z.object({
   signatureImage: getCustomFileSchema<File | null>(

@@ -3,7 +3,7 @@ import { cloudinary } from "../lib/cloudinary";
 import { AppError } from "./AppError";
 import httpStatus from "http-status"
 
-export function uploadNidImage(
+export function uploadImage(
     buffer: Buffer,
 ): Promise<UploadApiResponse> {
     return new Promise((resolve, reject) => {
@@ -11,7 +11,7 @@ export function uploadNidImage(
             .upload_stream(
                 {
                     resource_type: "image",
-                    folder: "nid-images",
+                    folder: "images",
                 },
                 (error, result) => {
                     if (error) {
@@ -36,7 +36,7 @@ export function uploadNidImage(
     });
 }
 
-export async function deleteNidImage(publicId: string): Promise<void> {
+export async function deleteImage(publicId: string): Promise<void> {
     const result = await cloudinary.uploader.destroy(publicId, {
         resource_type: "image",
         invalidate: true,

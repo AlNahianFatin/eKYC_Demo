@@ -149,7 +149,7 @@ async function uploadNidImages(
         "Please complete the account opening process step by step",
       );
     }
-    
+
     if (!contactNumber) {
       throw new AppError(
         httpStatus.BAD_REQUEST,
@@ -481,20 +481,33 @@ async function submitNomineeInformation(
   try {
     const applicationId = req.user?.applicationId as string;
 
-    const files = req.files as {
-      [fieldname: string]: Express.Multer.File[];
-    };
+    if (!applicationId) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        "Please complete the account opening process step by step",
+      );
+    }
+
+    // const files = req.files as {
+    //   [fieldname: string]: Express.Multer.File[];
+    // };
+
+    const files = req.files as
+      | Record<string, Express.Multer.File[]>
+      | undefined;
 
     const nomineeImage = files?.nomineeImage?.[0] ?? null;
-    const frontImage = files?.frontImage?.[0] ?? null;
-    const backImage = files?.backImage?.[0] ?? null;
+    const frontDocumentImage = files?.frontDocumentImage?.[0] ?? null;
+    const backDocumentImage = files?.backDocumentImage?.[0] ?? null;
 
     const validationData = {
       nomineeImage,
-      frontImage,
-      backImage,
+      frontDocumentImage,
+      backDocumentImage,
       ...req.body,
     };
+    console.log("request: ", req.body, "\nnominee image: ", nomineeImage, "\nFront: ", frontDocumentImage, "\nBack: ", backDocumentImage)
+    console.log("Validation data: ", validationData)
 
     const zodValidationResult =
       submitNomineeInfoZodSchema.safeParse(validationData);
@@ -519,8 +532,8 @@ async function submitNomineeInformation(
     const result = await applicationService.submitNomineeInformation(
       applicationId,
       nomineeImage,
-      frontImage,
-      backImage,
+      frontDocumentImage,
+      backDocumentImage,
       payload,
     );
 
