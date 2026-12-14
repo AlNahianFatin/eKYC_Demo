@@ -68,4 +68,5 @@ export interface SubmitPersonalInformationPayload {
     monthlyIncome: string;
     nationality: Nationality;
     residentialStatus: ResidentialStatus;
+    eTin?: string;
 }

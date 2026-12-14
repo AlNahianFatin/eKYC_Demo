@@ -61,6 +61,7 @@ export interface ApplicationPreviewData {
     monthlyIncome: string;
     nationality: string;
     residentialStatus: string;
+    eTin: number;
     accountType: string;
     transactionPlan: string;
     ownershipType: string;

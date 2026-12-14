@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -28,8 +28,9 @@ import { submitPersonalInformationAction } from "@/app/_actions/PersonalInformat
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Button } from "../ui/button";
 import { FaChevronDown } from "react-icons/fa";
+import { getMyDataAction } from "@/app/_actions/MyData";
 
-type FormValues = {
+type FormData = {
     [K in keyof PersonalInformationFormValues]: string;
 };
 
@@ -92,30 +93,6 @@ const PROFESSION_TYPE_OPTIONS: Record<
         { label: "LIMITED COMPANY", value: "LIMITED_COMPANY" },
         { label: "FREELANCER", value: "FREELANCER" },
     ],
-};
-
-const INITIAL_VALUES: FormValues = {
-    nameBn: "",
-    fatherName: "",
-    motherName: "",
-
-    maritalStatus: "",
-    spouseName: "",
-
-    gender: "",
-    religion: "",
-    email: "",
-
-    profession: "",
-    professionType: "",
-
-    organizationName: "",
-    sourceOfFund: "",
-    monthlyIncome: "",
-
-    nationality: "BANGLADESHI",
-    residentialStatus: "",
-    eTin: "",
 };
 
 const INITIAL_ERRORS: PersonalInformationErrors = {};
@@ -356,20 +333,118 @@ export function PersonalInformationForm({
     nidNumber = "",
     contactNumber = "",
 }: PersonalInformationFormProps) {
+    const INITIAL_DATA: FormData = {
+        nameBn: "",
+        fatherName: "",
+        motherName: "",
+
+        maritalStatus: "",
+        spouseName: "",
+
+        gender: "",
+        religion: "",
+        email: "",
+
+        profession: "",
+        professionType: "",
+
+        organizationName: "",
+        sourceOfFund: "",
+        monthlyIncome: "",
+
+        nationality: "BANGLADESHI",
+        residentialStatus: "",
+        eTin: "",
+    };
+
     const router = useRouter();
 
-    const [loading, setLoading] = useState(false);
-
-    const [values, setValues] =
-        useState<FormValues>(INITIAL_VALUES);
+    const [formData, setFormData] =
+        useState<FormData>(INITIAL_DATA);
 
     const [errors, setErrors] =
         useState<PersonalInformationErrors>(INITIAL_ERRORS);
 
     const [hasSubmitted, setHasSubmitted] = useState(false);
 
-    const validateForm = (formValues: FormValues): boolean => {
-        const result = SubmitPersonalInformationValidationSchema.safeParse(formValues);
+    const [isInitializing, setIsInitializing] = useState(true);
+    const [loading, setLoading] = useState(false);
+
+    useEffect(() => {
+        let isMounted = true;
+
+        const fetchData = async () => {
+            try {
+                const result = await getMyDataAction();
+
+                if (!isMounted || !result.success)
+                    return;
+
+                const data = result.success ? result.data : null;
+
+                // No existing nominee record: keep all fields at their defaults.
+                if (!data) {
+                    setFormData({
+                        nameBn: "",
+                        fatherName: "",
+                        motherName: "",
+                        maritalStatus: "",
+                        spouseName: "",
+                        gender: "",
+                        religion: "",
+                        email: "",
+                        profession: "",
+                        professionType: "",
+                        organizationName: "",
+                        sourceOfFund: "",
+                        monthlyIncome: "",
+                        nationality: "",
+                        residentialStatus: "",
+                        eTin: "",
+                    });
+
+                    return;
+                }
+
+                setFormData({
+                    nameBn: data.nameBn || "",
+                    fatherName: data.fatherName || "",
+                    motherName: data.motherName || "",
+                    maritalStatus: data.maritalStatus || "",
+                    spouseName: data.spouseName || "",
+                    gender: data.gender || "",
+                    religion: data.religion || "",
+                    email: data.email || "",
+                    profession: data.profession || "",
+                    professionType: data.professionType || "",
+                    organizationName: data.organizationName || "",
+                    sourceOfFund: data.sourceOfFund || "",
+                    monthlyIncome: data.monthlyIncome || "",
+                    nationality: data.nationality || "",
+                    residentialStatus: data.residentialStatus || "",
+                    eTin: data.eTin?.toString() || "",
+                });
+            } catch (error) {
+                console.error(
+                    "Failed to retrieve existing personal information:",
+                    error,
+                );
+            } finally {
+                if (isMounted) {
+                    setIsInitializing(false);
+                }
+            }
+        };
+
+        fetchData();
+
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const validateForm = (formData: FormData): boolean => {
+        const result = SubmitPersonalInformationValidationSchema.safeParse(formData);
 
         if (result.success) {
             setErrors({});
@@ -390,57 +465,57 @@ export function PersonalInformationForm({
         return false;
     };
 
-    const handleChange = <K extends keyof FormValues>(
+    const handleChange = <K extends keyof FormData>(
         field: K,
-        value: FormValues[K]
+        value: FormData[K]
     ) => {
-        const nextValues = {
-            ...values,
+        const nextData = {
+            ...formData,
             [field]: value,
         };
 
-        setValues(nextValues);
+        setFormData(nextData);
 
         if (hasSubmitted) {
-            validateForm(nextValues);
+            validateForm(nextData);
         }
     };
 
     const handleProfessionChange = (value: string) => {
-        const nextValues: FormValues = {
-            ...values,
+        const nextData: FormData = {
+            ...formData,
             profession: value,
             professionType: "",
         };
 
-        setValues(nextValues);
+        setFormData(nextData);
 
         if (hasSubmitted) {
-            validateForm(nextValues);
+            validateForm(nextData);
         }
     };
 
     const professionTypeOptions = useMemo(() => {
         if (
-            values.profession !== "JOB" &&
-            values.profession !== "BUSINESS"
+            formData.profession !== "JOB" &&
+            formData.profession !== "BUSINESS"
         ) {
             return [];
         }
 
-        return PROFESSION_TYPE_OPTIONS[values.profession];
-    }, [values.profession]);
+        return PROFESSION_TYPE_OPTIONS[formData.profession];
+    }, [formData.profession]);
 
     const handleSubmit = async (
         event: FormEvent<HTMLFormElement>
     ) => {
         event.preventDefault();
 
-        if (loading) return;
+        // if (initializing) return;
 
         setHasSubmitted(true);
 
-        if (!validateForm(values)) {
+        if (!validateForm(formData)) {
             toast.error("Please correct the highlighted fields.");
             return;
         }
@@ -449,29 +524,30 @@ export function PersonalInformationForm({
 
         try {
             const payload: SubmitPersonalInformationPayload = {
-                nameBn: values.nameBn.trim(),
-                fatherName: values.fatherName.trim(),
-                motherName: values.motherName.trim(),
+                nameBn: formData.nameBn.trim(),
+                fatherName: formData.fatherName.trim(),
+                motherName: formData.motherName.trim(),
 
-                maritalStatus: values.maritalStatus as MaritalStatus,
+                maritalStatus: formData.maritalStatus as MaritalStatus,
 
-                ...(values.maritalStatus === MaritalStatus.MARRIED && {
-                    spouseName: values.spouseName.trim(),
+                ...(formData.maritalStatus === MaritalStatus.MARRIED && {
+                    spouseName: formData.spouseName.trim(),
                 }),
 
-                gender: values.gender as Gender,
-                religion: values.religion as Religion,
-                email: values.email.trim(),
+                gender: formData.gender as Gender,
+                religion: formData.religion as Religion,
+                email: formData.email.trim(),
 
-                profession: values.profession as Profession,
-                professionType: values.professionType as ProfessionType,
+                profession: formData.profession as Profession,
+                professionType: formData.professionType as ProfessionType,
 
-                organizationName: values.organizationName.trim(),
-                sourceOfFund: values.sourceOfFund.trim(),
-                monthlyIncome: values.monthlyIncome,
+                organizationName: formData.organizationName.trim(),
+                sourceOfFund: formData.sourceOfFund.trim(),
+                monthlyIncome: formData.monthlyIncome,
 
-                nationality: values.nationality as Nationality,
-                residentialStatus: values.residentialStatus as ResidentialStatus,
+                nationality: formData.nationality as Nationality,
+                residentialStatus: formData.residentialStatus as ResidentialStatus,
+                eTin: formData.eTin
             };
 
             const result = await submitPersonalInformationAction(payload);
@@ -521,7 +597,7 @@ export function PersonalInformationForm({
                 secondId="nameBn"
                 secondLabel="Applicant's Name (Bangla)"
                 secondPlaceholder="Enter your name in Bangla"
-                secondValue={values.nameBn}
+                secondValue={formData.nameBn}
                 secondOnChange={(value) =>
                     handleChange("nameBn", value)
                 }
@@ -549,7 +625,7 @@ export function PersonalInformationForm({
                 firstId="fatherName"
                 firstLabel="Father's Name"
                 firstPlaceholder="Enter father's name"
-                firstValue={values.fatherName}
+                firstValue={formData.fatherName}
                 firstOnChange={(value) =>
                     handleChange("fatherName", value)
                 }
@@ -557,7 +633,7 @@ export function PersonalInformationForm({
                 secondId="motherName"
                 secondLabel="Mother's Name"
                 secondPlaceholder="Enter mother's name"
-                secondValue={values.motherName}
+                secondValue={formData.motherName}
                 secondOnChange={(value) =>
                     handleChange("motherName", value)
                 }
@@ -570,28 +646,28 @@ export function PersonalInformationForm({
                 <DropdownField
                     id="maritalStatus"
                     label="Marital Status"
-                    value={values.maritalStatus}
+                    value={formData.maritalStatus}
                     options={MARITAL_STATUS_OPTIONS}
                     error={errors.maritalStatus}
                     onChange={(value) => {
-                        const nextValues: FormValues = {
-                            ...values,
+                        const nextData: FormData = {
+                            ...formData,
                             maritalStatus: value,
                             spouseName:
                                 value === "MARRIED"
-                                    ? values.spouseName
+                                    ? formData.spouseName
                                     : "",
                         };
 
-                        setValues(nextValues);
+                        setFormData(nextData);
 
                         if (hasSubmitted) {
-                            validateForm(nextValues);
+                            validateForm(nextData);
                         }
                     }}
                 />
 
-                {values.maritalStatus === "MARRIED" && (
+                {formData.maritalStatus === "MARRIED" && (
                     <Field data-invalid={Boolean(errors.spouseName)}>
                         <FieldLabel htmlFor="spouseName">
                             Spouse Name
@@ -600,7 +676,7 @@ export function PersonalInformationForm({
                         <Input
                             id="spouseName"
                             placeholder="Enter spouse name"
-                            value={values.spouseName}
+                            value={formData.spouseName}
                             aria-invalid={Boolean(errors.spouseName)}
                             onChange={(event) =>
                                 handleChange(
@@ -625,7 +701,7 @@ export function PersonalInformationForm({
                 <DropdownField
                     id="gender"
                     label="Gender"
-                    value={values.gender}
+                    value={formData.gender}
                     options={GENDER_OPTIONS}
                     error={errors.gender}
                     onChange={(value) =>
@@ -636,7 +712,7 @@ export function PersonalInformationForm({
                 <DropdownField
                     id="religion"
                     label="Religion"
-                    value={values.religion}
+                    value={formData.religion}
                     options={RELIGION_OPTIONS}
                     error={errors.religion}
                     onChange={(value) =>
@@ -654,7 +730,7 @@ export function PersonalInformationForm({
                 secondId="email"
                 secondLabel="Email Address"
                 secondPlaceholder="Enter your email address"
-                secondValue={values.email}
+                secondValue={formData.email}
                 secondOnChange={(value) =>
                     handleChange("email", value)
                 }
@@ -670,7 +746,7 @@ export function PersonalInformationForm({
                 <FieldLegend variant="legend">Profession</FieldLegend>
 
                 <RadioGroup
-                    value={values.profession}
+                    value={formData.profession}
                     onValueChange={handleProfessionChange}
                     className="flex flex-wrap gap-6 justify-around"
                 >
@@ -705,14 +781,14 @@ export function PersonalInformationForm({
             <DropdownField
                 id="professionType"
                 label="Profession Type"
-                value={values.professionType}
+                value={formData.professionType}
                 options={professionTypeOptions}
                 placeholder={
-                    values.profession
+                    formData.profession
                         ? "Select profession type"
                         : "Select profession first"
                 }
-                disabled={!values.profession}
+                disabled={!formData.profession}
                 error={errors.professionType}
                 onChange={(value) =>
                     handleChange("professionType", value)
@@ -725,7 +801,7 @@ export function PersonalInformationForm({
                 firstId="organizationName"
                 firstLabel="Organization / Business Name"
                 firstPlaceholder="Enter organization name"
-                firstValue={values.organizationName}
+                firstValue={formData.organizationName}
                 firstOnChange={(value) =>
                     handleChange("organizationName", value)
                 }
@@ -733,7 +809,7 @@ export function PersonalInformationForm({
                 secondId="monthlyIncome"
                 secondLabel="Monthly Income"
                 secondPlaceholder="Enter monthly income"
-                secondValue={values.monthlyIncome}
+                secondValue={formData.monthlyIncome}
                 secondOnChange={(value) =>
                     handleChange("monthlyIncome", value)
                 }
@@ -751,7 +827,7 @@ export function PersonalInformationForm({
                 <Input
                     id="sourceOfFund"
                     placeholder="Enter source of fund"
-                    value={values.sourceOfFund}
+                    value={formData.sourceOfFund}
                     aria-invalid={Boolean(errors.sourceOfFund)}
                     onChange={(event) =>
                         handleChange("sourceOfFund", event.target.value)
@@ -769,7 +845,7 @@ export function PersonalInformationForm({
                 <DropdownField
                     id="nationality"
                     label="Nationality"
-                    value={values.nationality}
+                    value={formData.nationality}
                     options={NATIONALITY_OPTIONS}
                     error={errors.nationality}
                     onChange={(value) =>
@@ -780,7 +856,7 @@ export function PersonalInformationForm({
                 <DropdownField
                     id="residentialStatus"
                     label="Residential Status"
-                    value={values.residentialStatus}
+                    value={formData.residentialStatus}
                     options={RESIDENTIAL_STATUS_OPTIONS}
                     error={errors.residentialStatus}
                     onChange={(value) =>
@@ -800,7 +876,7 @@ export function PersonalInformationForm({
                 <Input
                     id="eTin"
                     placeholder="Enter e-TIN number"
-                    value={values.eTin}
+                    value={formData.eTin}
                     aria-invalid={Boolean(errors.eTin)}
                     onChange={(event) =>
                         handleChange("eTin", event.target.value)
@@ -816,14 +892,19 @@ export function PersonalInformationForm({
 
             <div className="mt-5 flex justify-center">
                 <CustomButton
-                    disabled={loading}
+                    disabled={isInitializing || loading}
                     className="px-8 py-4 text-lg"
                     preChildren={
-                        loading ? (
+                        (isInitializing || loading) && (
                             <AiOutlineLoading3Quarters className="mr-3 size-5 animate-spin" />
-                        ) : undefined
+                        )
                     }
-                    text={loading ? "Proceeding..." : "Proceed"}
+                    text={
+                        isInitializing
+                            ? "Loading..."
+                            : loading
+                                ? "Proceeding..."
+                                : "Proceed"}
                 />
             </div>
         </form>

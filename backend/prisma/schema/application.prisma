@@ -42,6 +42,7 @@ model application {
     monthlyIncome     Decimal?
     nationality       Nationality?
     residentialStatus ResidentialStatus?
+    eTin              Int?
 
     accountType     AccountType?
     transactionPlan TransactionPlan?

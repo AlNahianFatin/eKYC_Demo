@@ -220,7 +220,7 @@ export const submitPersonalInfoZodSchema = z
     eTin: z
       .string()
       .trim()
-      .max(20, "e-TIN cannot exceed 20 digits")
+      .max(12, "e-TIN cannot exceed 12 digits")
       .regex(/^\d*$/, "e-TIN must contain numbers only")
       .optional(),
   })

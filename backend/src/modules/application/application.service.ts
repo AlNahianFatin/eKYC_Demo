@@ -1427,7 +1427,10 @@ async function submitPersonalInformation(
     monthlyIncome,
     nationality,
     residentialStatus,
+    // eTin
   } = payload;
+
+  const eTin = Number(payload.eTin);
 
   const application = await prisma.application.findUnique({
     where: { id: applicationId },
@@ -1498,6 +1501,7 @@ async function submitPersonalInformation(
       monthlyIncome,
       nationality,
       residentialStatus,
+      eTin,
       ...(application.stepsCompleted < 7 &&
         { stepsCompleted: 7 }
       )

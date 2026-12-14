@@ -121,6 +121,7 @@ export interface PersonalInformationPayload {
   monthlyIncome: string;
   nationality: Nationality;
   residentialStatus: ResidentialStatus;
+  eTin: number;
 }
 
 export interface AccountInformationPayload {

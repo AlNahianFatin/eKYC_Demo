@@ -331,33 +331,6 @@ const NomineeInformationForm = () => {
         }
 
         setErrors({});
-
-        // // A side is valid if it has a new file OR an existing saved image.
-        // const hasNomineeImage = Boolean(nomineeImage || nomineeImageUrl);
-        // const hasFrontDocumentImage = Boolean(frontDocumentImage || frontDocumentImageUrl);
-        // const hasBackDocumentImage = Boolean(backDocumentImage || backDocumentImageUrl);
-
-        // if (!hasNomineeImage) {
-        //     const message = "Please upload the nominee image";
-        //     setErrors({ nomineeImage: message });
-        //     toast.error(message);
-        //     return;
-        // }
-
-        // if (!hasFrontDocumentImage) {
-        //     const message = "Please upload the front side of your nominee document.";
-        //     setErrors({ frontDocumentImage: message });
-        //     toast.error(message);
-        //     return;
-        // }
-
-        // if (!hasBackDocumentImage) {
-        //     const message = "Please upload the back side of your nominee document.";
-        //     setErrors({ backDocumentImage: message });
-        //     toast.error(message);
-        //     return;
-        // }
-
         setLoading(true);
 
         try {

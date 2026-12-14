@@ -506,8 +506,6 @@ async function submitNomineeInformation(
       backDocumentImage,
       ...req.body,
     };
-    console.log("request: ", req.body, "\nnominee image: ", nomineeImage, "\nFront: ", frontDocumentImage, "\nBack: ", backDocumentImage)
-    console.log("Validation data: ", validationData)
 
     const zodValidationResult =
       submitNomineeInfoZodSchema.safeParse(validationData);
