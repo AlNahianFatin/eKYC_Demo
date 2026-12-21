@@ -125,21 +125,14 @@ router.post(
   applicationController.confirmMyApplication,
 );
 
-router.post("/continuePreviousApplication",
+router.post(
+  "/continuePreviousApplication",
   auth(),
-  applicationController.continuePreviousApplication
+  applicationController.continuePreviousApplication,
 );
 
-router.get(
-  "/getNidImages",
-  auth(),
-  applicationController.getNidImages
-);
+router.get("/getNidImages", auth(), applicationController.getNidImages);
 
-router.get(
-  "/getMyData",
-  auth(),
-  applicationController.myData,
-);
+router.get("/getMyData", auth(), applicationController.myData);
 
 export const applicationRoutes = router;

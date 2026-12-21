@@ -115,7 +115,7 @@ async function VerifyContactNumber(applicationId: string, otp: string) {
     throw new AppError(
       httpStatus.NOT_FOUND,
       "Provide contact number before verifying your account",
-      customer?.stepsCompleted
+      customer?.stepsCompleted,
     );
 
   if (otp !== customer.temporaryOtp?.otp)
@@ -127,7 +127,7 @@ async function VerifyContactNumber(applicationId: string, otp: string) {
   await prisma.$transaction(async (tx) => {
     await tx.application.update({
       where: { id: applicationId },
-      data: { contactNumberVerified: true }
+      data: { contactNumberVerified: true },
     });
 
     await tx.temporaryOtp.delete({
@@ -143,7 +143,7 @@ async function resendOtp(applicationId: string) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
 
   const customer = await prisma.application.findUnique({
@@ -159,7 +159,7 @@ async function resendOtp(applicationId: string) {
     throw new AppError(
       httpStatus.NOT_FOUND,
       "Provide contact number before verifying your account",
-      0
+      0,
     );
 
   const randomOtp = Array.from({ length: OTP_LENGTH }, () =>
@@ -185,6 +185,776 @@ async function isKnownNid(nidNumber: string): Promise<boolean> {
   return record !== null;
 }
 
+// async function uploadNidImages(
+//   applicationId: string,
+//   contactNumber: string,
+//   payload: NidUploadRequest,
+// ) {
+//   if (!applicationId) {
+//     throw new AppError(
+//       httpStatus.FORBIDDEN,
+//       "Please complete the account opening process step by step",
+//       0,
+//     );
+//   }
+
+//   let customCode: CustomCode | undefined;
+
+//   const { frontImage, backImage, frontImageUnchanged, backImageUnchanged } =
+//     payload;
+
+//   const frontChanged = Boolean(frontImage);
+//   const backChanged = Boolean(backImage);
+
+//   // -------------------------------------------------------
+//   // 1. VALIDATE THE REQUEST
+//   // -------------------------------------------------------
+
+//   if (frontChanged && frontImageUnchanged) {
+//     throw new AppError(
+//       httpStatus.BAD_REQUEST,
+//       "The front NID image cannot be both uploaded and marked unchanged",
+//     );
+//   }
+
+//   if (backChanged && backImageUnchanged) {
+//     throw new AppError(
+//       httpStatus.BAD_REQUEST,
+//       "The back NID image cannot be both uploaded and marked unchanged",
+//     );
+//   }
+
+//   if (!frontChanged && !frontImageUnchanged) {
+//     throw new AppError(
+//       httpStatus.BAD_REQUEST,
+//       "The front side of your NID card is required",
+//     );
+//   }
+
+//   if (!backChanged && !backImageUnchanged) {
+//     throw new AppError(
+//       httpStatus.BAD_REQUEST,
+//       "The back side of your NID card is required",
+//     );
+//   }
+
+//   // -------------------------------------------------------
+//   // 2. FETCH THE CURRENT APPLICATION
+//   // -------------------------------------------------------
+
+//   const prevApplication = await prisma.application.findUnique({
+//     where: {
+//       id: applicationId,
+//     },
+//     select: {
+//       id: true,
+//       contactNumber: true,
+//       nationalId: true,
+//       stepsCompleted: true,
+//       termsAccepted: true,
+
+//       nameEn: true,
+//       nameBn: true,
+//       dateOfBirth: true,
+//       fatherName: true,
+//       motherName: true,
+//       photo: true,
+
+//       nidPresentAddress: true,
+//       nidPermanentAddress: true,
+//       nidCountry: true,
+
+//       frontNidImage: true,
+//       frontNidImagePublicId: true,
+
+//       backNidImage: true,
+//       backNidImagePublicId: true,
+
+//       ocrText: true,
+//       mockApiResponse: true,
+//     },
+//   });
+
+//   const prevAccount = await prisma.account.findFirst({
+//     where: {
+//       nationalId: prevApplication?.nationalId ?? undefined,
+//     },
+//     select: {
+//       id: true,
+//       contactNumber: true,
+//       nationalId: true,
+//       // stepsCompleted: true,
+//       termsAccepted: true,
+
+//       nameEn: true,
+//       nameBn: true,
+//       dateOfBirth: true,
+//       fatherName: true,
+//       motherName: true,
+//       photo: true,
+
+//       nidPresentAddress: true,
+//       nidPermanentAddress: true,
+//       nidCountry: true,
+
+//       frontNidImage: true,
+//       frontNidImagePublicId: true,
+
+//       backNidImage: true,
+//       backNidImagePublicId: true,
+
+//       ocrText: true,
+//       mockApiResponse: true,
+//     },
+//   });
+
+//   if (!prevApplication) {
+//     throw new AppError(
+//       httpStatus.NOT_FOUND,
+//       "Your account could not be found! Please restart the account opening process from the beginning",
+//       0,
+//     );
+//   }
+
+//   if (!prevApplication.contactNumber) {
+//     throw new AppError(
+//       httpStatus.CONFLICT,
+//       "Complete contact number verification before uploading your NID image",
+//       prevApplication.stepsCompleted,
+//     );
+//   }
+
+//   // -------------------------------------------------------
+//   // 3. FIND PREVIOUSLY SAVED NID DATA USING CONTACT NUMBER
+//   // -------------------------------------------------------
+
+//   const previousContactNumber = contactNumber || prevApplication.contactNumber || prevAccount?.contactNumber;
+
+//   const prevApplicationNidImages = await prisma.application.findFirst({
+//     where: {
+//       id: {
+//         not: applicationId,
+//       },
+//       contactNumber: previousContactNumber,
+//       OR: [
+//         {
+//           frontNidImage: {
+//             not: null,
+//           },
+//         },
+//         {
+//           backNidImage: {
+//             not: null,
+//           },
+//         },
+//       ],
+//     },
+//     orderBy: {
+//       createdAt: "desc",
+//     },
+//     select: {
+//       id: true,
+
+//       nameEn: true,
+//       nameBn: true,
+//       dateOfBirth: true,
+//       fatherName: true,
+//       motherName: true,
+//       photo: true,
+
+//       nidPresentAddress: true,
+//       nidPermanentAddress: true,
+//       nidCountry: true,
+
+//       nationalId: true,
+
+//       frontNidImage: true,
+//       frontNidImagePublicId: true,
+
+//       backNidImage: true,
+//       backNidImagePublicId: true,
+
+//       ocrText: true,
+//       mockApiResponse: true,
+//     },
+//   });
+
+//   const prevAccountNidImages = await prisma.account.findFirst({
+//     where: {
+//       ...(prevAccount?.id && {
+//         id: {
+//           not: prevAccount.id,
+//         },
+//       }),
+//       contactNumber: previousContactNumber,
+//       OR: [
+//         {
+//           frontNidImage: {
+//             not: undefined,
+//           },
+//         },
+//         {
+//           backNidImage: {
+//             not: undefined,
+//           },
+//         },
+//       ],
+//     },
+//     orderBy: {
+//       createdAt: "desc",
+//     },
+//     select: {
+//       id: true,
+//       nameEn: true,
+//       nameBn: true,
+//       dateOfBirth: true,
+//       fatherName: true,
+//       motherName: true,
+//       photo: true,
+//       nidPresentAddress: true,
+//       nidPermanentAddress: true,
+//       nidCountry: true,
+//       nationalId: true,
+//       frontNidImage: true,
+//       frontNidImagePublicId: true,
+//       backNidImage: true,
+//       backNidImagePublicId: true,
+//       ocrText: true,
+//       mockApiResponse: true,
+//     },
+//   });
+
+//   // -------------------------------------------------------
+//   // 4. RESOLVE THE SAVED IMAGE REFERENCES
+//   // -------------------------------------------------------
+
+//   // Prefer images already saved in the current application.
+//   // Otherwise, reuse the images from the previous application.
+
+//   const savedFrontImage = prevApplication.frontNidImage
+//     ? {
+//       url: prevApplication.frontNidImage,
+//       publicId: prevApplication.frontNidImagePublicId,
+//     }
+//     : prevAccount?.frontNidImage
+//       ? {
+//         url: prevAccount.frontNidImage,
+//         publicId: prevAccount.frontNidImagePublicId,
+//       }
+//       : {
+//         url: prevApplicationNidImages?.frontNidImage ? prevApplicationNidImages?.frontNidImage : prevAccountNidImages?.frontNidImage ? prevAccountNidImages.frontNidImage : null,
+//         publicId: prevApplicationNidImages?.frontNidImagePublicId ? prevApplicationNidImages?.frontNidImagePublicId : prevAccountNidImages?.frontNidImagePublicId ? prevAccountNidImages?.frontNidImagePublicId : null,
+//       };
+
+//   const savedBackImage = prevApplication.backNidImage
+//     ? {
+//       url: prevApplication.backNidImage,
+//       publicId: prevApplication.backNidImagePublicId,
+//     }
+//     : prevAccount?.backNidImage
+//       ? {
+//         url: prevAccount.backNidImage,
+//         publicId: prevAccount.backNidImagePublicId,
+//       }
+//       : {
+//         url: prevApplicationNidImages?.backNidImage ? prevApplicationNidImages?.backNidImage : prevAccountNidImages?.backNidImage ? prevAccountNidImages.backNidImage : null,
+//         publicId: prevApplicationNidImages?.backNidImagePublicId ? prevApplicationNidImages?.backNidImagePublicId : prevAccountNidImages?.backNidImagePublicId ? prevAccountNidImages?.backNidImagePublicId : null,
+//       };
+
+//   // Validate unchanged images.
+//   if (
+//     frontImageUnchanged &&
+//     (!savedFrontImage.url || !savedFrontImage.publicId)
+//   ) {
+//     throw new AppError(
+//       httpStatus.BAD_REQUEST,
+//       "The saved front NID image could not be found. Please upload it again",
+//       prevApplication.stepsCompleted,
+//     );
+//   }
+
+//   if (backImageUnchanged && (!savedBackImage.url || !savedBackImage.publicId)) {
+//     throw new AppError(
+//       httpStatus.BAD_REQUEST,
+//       "The saved back NID image could not be found. Please upload it again",
+//       prevApplication.stepsCompleted,
+//     );
+//   }
+
+//   // -------------------------------------------------------
+//   // 5. OCR ONLY THE CHANGED IMAGE SIDES
+//   // -------------------------------------------------------
+
+//   let frontResult: Awaited<ReturnType<typeof readCardSide>> | null = null;
+
+//   let backResult: Awaited<ReturnType<typeof readCardSide>> | null = null;
+
+//   if (frontImage || backImage) {
+//     const results = await withOcrWorker(async (worker) => {
+//       let front: Awaited<ReturnType<typeof readCardSide>> | null = null;
+
+//       let back: Awaited<ReturnType<typeof readCardSide>> | null = null;
+
+//       if (frontImage) {
+//         front = await readCardSide(worker, frontImage.buffer, {
+//           attempts: NUMBER_ATTEMPTS,
+//           findNumber: true,
+//           isKnownNid,
+//         });
+//       }
+
+//       if (backImage) {
+//         // If the front was uploaded, search the back for an NID
+//         // only when the front OCR could not identify one.
+//         //
+//         // If the front was not uploaded, use the existing NID
+//         // number when available.
+
+//         const existingNidNumber =
+//           prevApplication.nationalId ?? prevApplicationNidImages?.nationalId ?? prevAccount?.nationalId ?? prevAccountNidImages?.nationalId;
+
+//         const shouldSearchBackForNumber = frontImage
+//           ? !front?.nidNumber
+//           : !existingNidNumber;
+
+//         back = await readCardSide(worker, backImage.buffer, {
+//           attempts: shouldSearchBackForNumber
+//             ? BACK_SEARCH_ATTEMPTS
+//             : BACK_SIDE_ATTEMPTS,
+//           findNumber: shouldSearchBackForNumber,
+//           isKnownNid,
+//         });
+//       }
+
+//       return {
+//         front,
+//         back,
+//       };
+//     });
+
+//     frontResult = results.front;
+//     backResult = results.back;
+//   }
+
+//   const frontText = frontResult?.text;
+//   const backText = backResult?.text;
+
+//   const changedOcrText = [frontText, backText]
+//     .filter((value): value is string => Boolean(value))
+//     .join("\n");
+
+//   const fields = changedOcrText
+//     ? extractFields(changedOcrText, {
+//       requireNidNumber: false,
+//     })
+//     : null;
+
+//   // -------------------------------------------------------
+//   // 6. RESOLVE THE NID NUMBER
+//   // -------------------------------------------------------
+
+//   // Every newly uploaded image gets the highest precedence.
+//   // The front image is checked first, followed by the back image.
+//   //
+//   // If neither changed image contains an NID number, use the
+//   // current application, followed by the previous application.
+
+//   const nidNumber =
+//     frontResult?.nidNumber ??
+//     backResult?.nidNumber ??
+//     fields?.nidNumber ??
+//     prevApplication.nationalId ??
+//     prevApplicationNidImages?.nationalId ??
+//     prevAccount?.nationalId ??
+//     prevAccountNidImages?.nationalId;
+
+//   if (!nidNumber) {
+//     throw new AppError(
+//       httpStatus.BAD_REQUEST,
+//       "Could not identify your NID number. Please upload a clearer NID image",
+//       prevApplication.stepsCompleted,
+//     );
+//   }
+
+//   // -------------------------------------------------------
+//   // 7. CHECK ALL APPLICATIONS ASSOCIATED WITH THIS NID
+//   // -------------------------------------------------------
+
+//   // Do not filter by contactNumber here.
+//   //
+//   // A user may have changed their contact number or may be
+//   // applying with another number. The NID is the identity
+//   // reference for finding a resumable application.
+
+//   const applicationsWithSameNid = await prisma.application.findMany({
+//     where: {
+//       nationalId: nidNumber,
+//     },
+//     include: {
+//       parentAccount: true,
+//     },
+//     orderBy: {
+//       createdAt: "desc",
+//     },
+//   });
+
+//   // Find an incomplete application that can be resumed.
+//   //
+//   // This includes the current application as well as
+//   // applications created with another contact number.
+
+//   const resumableApplication = applicationsWithSameNid.find(
+//     (application) =>
+//       !application.termsAccepted &&
+//       !application.parentAccount &&
+//       // application.id !== applicationId &&
+//       application.stepsCompleted >= 3 &&
+//       application.stepsCompleted < 11,
+//   );
+
+//   if (resumableApplication) {
+//     return {
+//       applicationId: resumableApplication.id,
+//       stepsCompleted: resumableApplication.stepsCompleted,
+//       customCode: CustomCode.RESUME_EXISTING_APPLICATION,
+//     };
+//   }
+
+//   // Exclude the current application when calculating
+//   // restrictions for additional applications.
+
+//   const otherApplications = applicationsWithSameNid.filter(
+//     (application) =>
+//       application.id !== applicationId && !application.parentAccount,
+//   );
+
+//   if (otherApplications.length >= 2) {
+//     return {
+//       customCode: CustomCode.MAX_APPLICATIONS_REACHED,
+//     };
+//   }
+
+//   const account = await prisma.account.findFirst({
+//     where: {
+//       nationalId: nidNumber,
+//     },
+//   });
+
+//   if (otherApplications.length === 1 && account) {
+//     return {
+//       customCode: CustomCode.MAX_LIMIT_REACHED,
+//     };
+//   }
+
+//   if (otherApplications.some((item) => item.termsAccepted)) {
+//     customCode = CustomCode.SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT;
+//   }
+
+//   // -------------------------------------------------------
+//   // 8. NO IMAGE CHANGED: COPY SAVED NID DATA
+//   // -------------------------------------------------------
+
+//   if (!frontChanged && !backChanged) {
+//     const source = prevApplicationNidImages;
+
+//     const application = await prisma.application.update({
+//       where: {
+//         id: applicationId,
+//       },
+//       data: {
+//         // Preserve current values when they already exist.
+//         nameEn: prevApplication.nameEn ?? prevAccount?.nameEn ?? source?.nameEn ?? null,
+
+//         nameBn: prevApplication.nameBn ?? prevAccount?.nameBn ?? source?.nameBn ?? null,
+
+//         dateOfBirth: prevApplication.dateOfBirth ?? prevAccount?.dateOfBirth ?? source?.dateOfBirth ?? null,
+
+//         fatherName: prevApplication.fatherName ?? prevAccount?.fatherName ?? source?.fatherName ?? null,
+
+//         motherName: prevApplication.motherName ?? prevAccount?.motherName ?? source?.motherName ?? null,
+
+//         photo: prevApplication.photo ?? prevAccount?.photo ?? source?.photo ?? null,
+
+//         nidPresentAddress:
+//           prevApplication.nidPresentAddress ??
+//           prevAccount?.nidPresentAddress ??
+//           source?.nidPresentAddress ??
+//           null,
+
+//         nidPermanentAddress:
+//           prevApplication.nidPermanentAddress ??
+//           prevAccount?.nidPermanentAddress ??
+//           source?.nidPermanentAddress ??
+//           null,
+
+//         nidCountry:
+//           prevApplication.nidCountry ?? prevAccount?.nidCountry ?? source?.nidCountry ?? "Bangladesh",
+
+//         nationalId: nidNumber,
+
+//         ...(frontImageUnchanged && {
+//           frontNidImage: savedFrontImage.url,
+//           frontNidImagePublicId: savedFrontImage.publicId,
+//         }),
+
+//         ...(backImageUnchanged && {
+//           backNidImage: savedBackImage.url,
+//           backNidImagePublicId: savedBackImage.publicId,
+//         }),
+
+//         ocrText: prevApplication.ocrText ?? prevAccount?.ocrText ?? source?.ocrText ?? null,
+
+//         mockApiResponse:
+//           prevApplication.mockApiResponse ?? prevAccount?.mockApiResponse ?? source?.mockApiResponse ?? null,
+
+//         parentId: prevAccount?.id,
+
+//         ...(prevApplication.stepsCompleted < 3 && {
+//           stepsCompleted: 3,
+//         }),
+//       },
+//       select: {
+//         id: true,
+//         stepsCompleted: true,
+//         termsAccepted: true,
+//       },
+//     });
+
+//     return {
+//       ...application,
+//       customCode,
+//     };
+//   }
+
+//   // -------------------------------------------------------
+//   // 9. VERIFY THE IDENTIFIED NID
+//   // -------------------------------------------------------
+
+//   const governmentResponse: BangladeshNidMockResponse =
+//     await verifyNidWithGovernment(nidNumber);
+
+//   if (!governmentResponse) {
+//     throw new AppError(
+//       httpStatus.NOT_ACCEPTABLE,
+//       "NID record not found! You can not open an account with us",
+//       0,
+//     );
+//   }
+
+//   // -------------------------------------------------------
+//   // 10. UPLOAD ONLY THE CHANGED IMAGES
+//   // -------------------------------------------------------
+
+//   const uploadedAssets: UploadApiResponse[] = [];
+
+//   let frontUploadResult: UploadApiResponse | null = null;
+//   let backUploadResult: UploadApiResponse | null = null;
+
+//   try {
+//     if (frontImage) {
+//       frontUploadResult = await uploadImage(frontImage.buffer);
+//       uploadedAssets.push(frontUploadResult);
+//     }
+
+//     if (backImage) {
+//       backUploadResult = await uploadImage(backImage.buffer);
+//       uploadedAssets.push(backUploadResult);
+//     }
+
+//     // -----------------------------------------------------
+//     // 11. PREPARE DATABASE UPDATE
+//     // -----------------------------------------------------
+
+//     const presentAddress = [
+//       governmentResponse.presentAddress?.house,
+//       governmentResponse.presentAddress?.road,
+//       governmentResponse.presentAddress?.postOffice,
+//       governmentResponse.presentAddress?.district,
+//     ]
+//       .filter(Boolean)
+//       .join(", ");
+
+//     const permanentAddress = [
+//       governmentResponse.permanentAddress?.house,
+//       governmentResponse.permanentAddress?.road,
+//       governmentResponse.permanentAddress?.postOffice,
+//       governmentResponse.permanentAddress?.district,
+//     ]
+//       .filter(Boolean)
+//       .join(", ");
+
+//     const mergedOcrText = mergeOcrText(
+//       prevApplication.ocrText ?? prevApplicationNidImages?.ocrText ?? null,
+//       {
+//         ...(frontText !== undefined && {
+//           frontText,
+//         }),
+//         ...(backText !== undefined && {
+//           backText,
+//         }),
+//       },
+//     );
+
+//     const dateOfBirth = fields?.dateOfBirth
+//       ? new Date(fields.dateOfBirth)
+//       : null;
+
+//     const validDateOfBirth =
+//       dateOfBirth && !Number.isNaN(dateOfBirth.getTime()) ? dateOfBirth : null;
+
+//     const updateData = {
+//       // Update fields extracted from changed images.
+//       ...(fields?.nameEn && {
+//         nameEn: fields.nameEn,
+//       }),
+
+//       ...(fields?.nameBn && {
+//         nameBn: fields.nameBn,
+//       }),
+
+//       ...(validDateOfBirth && {
+//         dateOfBirth: validDateOfBirth,
+//       }),
+
+//       ...(fields?.fatherName && {
+//         fatherName: fields.fatherName,
+//       }),
+
+//       ...(fields?.motherName && {
+//         motherName: fields.motherName,
+//       }),
+
+//       photo: governmentResponse.photo,
+
+//       nidPresentAddress: presentAddress || null,
+
+//       nidPermanentAddress: permanentAddress || null,
+
+//       nidCountry: governmentResponse.country ?? "Bangladesh",
+
+//       nationalId: nidNumber,
+
+//       ocrText: mergedOcrText,
+
+//       mockApiResponse: JSON.stringify(governmentResponse),
+
+//       // Reuse unchanged image references when necessary.
+//       ...(frontImageUnchanged && {
+//         frontNidImage: savedFrontImage.url,
+//         frontNidImagePublicId: savedFrontImage.publicId,
+//       }),
+
+//       ...(backImageUnchanged && {
+//         backNidImage: savedBackImage.url,
+//         backNidImagePublicId: savedBackImage.publicId,
+//       }),
+
+//       // Replace only changed image references.
+//       ...(frontUploadResult && {
+//         frontNidImage: frontUploadResult.secure_url,
+//         frontNidImagePublicId: frontUploadResult.public_id,
+//       }),
+
+//       ...(backUploadResult && {
+//         backNidImage: backUploadResult.secure_url,
+//         backNidImagePublicId: backUploadResult.public_id,
+//       }),
+
+//       ...(prevApplication.stepsCompleted < 3 && {
+//         stepsCompleted: 3,
+//       }),
+//     };
+
+//     // -----------------------------------------------------
+//     // 12. UPDATE THE CURRENT APPLICATION
+//     // -----------------------------------------------------
+
+//     const application = await prisma.application.update({
+//       where: {
+//         id: applicationId,
+//       },
+//       data: updateData,
+//       select: {
+//         id: true,
+//         createdAt: true,
+//         termsAccepted: true,
+//         stepsCompleted: true,
+//       },
+//     });
+
+//     // -----------------------------------------------------
+//     // 13. DELETE ONLY REPLACED CURRENT APPLICATION ASSETS
+//     // -----------------------------------------------------
+
+//     const oldAssetsToDelete: string[] = [];
+
+//     if (frontUploadResult && prevApplication.frontNidImagePublicId) {
+//       oldAssetsToDelete.push(prevApplication.frontNidImagePublicId);
+//     }
+
+//     if (backUploadResult && prevApplication.backNidImagePublicId) {
+//       oldAssetsToDelete.push(prevApplication.backNidImagePublicId);
+//     }
+
+//     // Do not delete assets belonging to the source application.
+//     // They may still be referenced by that application.
+
+//     for (const publicId of oldAssetsToDelete) {
+//       try {
+//         await deleteImage(publicId);
+//       } catch (error) {
+//         console.error(
+//           `Failed to delete previous Cloudinary image (${publicId}):`,
+//           error,
+//         );
+//       }
+//     }
+
+//     // -----------------------------------------------------
+//     // 14. DEVELOPMENT LOGGING
+//     // -----------------------------------------------------
+
+//     if (config.node_env === NodeEnvTypes.DEVELOPMENT) {
+//       console.log(
+//         "\nUpdated application:",
+//         application,
+//         "\nChanged sides:",
+//         {
+//           front: frontChanged,
+//           back: backChanged,
+//         },
+//         "\nIdentified NID:",
+//         nidNumber,
+//         "\nExtracted fields:",
+//         fields,
+//         "\nGovernment response:",
+//         governmentResponse,
+//       );
+//     }
+
+//     return {
+//       ...application,
+//       customCode,
+//     };
+//   } catch (error) {
+//     // Clean up newly uploaded Cloudinary assets if the
+//     // upload/database operation fails.
+
+//     for (const asset of uploadedAssets) {
+//       try {
+//         await deleteImage(asset.public_id);
+//       } catch (cleanupError) {
+//         console.error(
+//           `Failed to clean up newly uploaded Cloudinary image (${asset.public_id}):`,
+//           cleanupError,
+//         );
+//       }
+//     }
+
+//     throw error;
+//   }
+// }
+
 async function uploadNidImages(
   applicationId: string,
   contactNumber: string,
@@ -194,18 +964,14 @@ async function uploadNidImages(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
   }
 
   let customCode: CustomCode | undefined;
 
-  const {
-    frontImage,
-    backImage,
-    frontImageUnchanged,
-    backImageUnchanged,
-  } = payload;
+  const { frontImage, backImage, frontImageUnchanged, backImageUnchanged } =
+    payload;
 
   const frontChanged = Boolean(frontImage);
   const backChanged = Boolean(backImage);
@@ -279,11 +1045,43 @@ async function uploadNidImages(
     },
   });
 
+  const prevAccount = await prisma.account.findFirst({
+    where: {
+      nationalId: prevApplication?.nationalId ?? undefined,
+    },
+    select: {
+      id: true,
+      contactNumber: true,
+      nationalId: true,
+      termsAccepted: true,
+
+      nameEn: true,
+      nameBn: true,
+      dateOfBirth: true,
+      fatherName: true,
+      motherName: true,
+      photo: true,
+
+      nidPresentAddress: true,
+      nidPermanentAddress: true,
+      nidCountry: true,
+
+      frontNidImage: true,
+      frontNidImagePublicId: true,
+
+      backNidImage: true,
+      backNidImagePublicId: true,
+
+      ocrText: true,
+      mockApiResponse: true,
+    },
+  });
+
   if (!prevApplication) {
     throw new AppError(
       httpStatus.NOT_FOUND,
-      "Your account could not be found! Please start the account opening process from the beginning",
-      0
+      "Your account could not be found! Please restart the account opening process from the beginning",
+      0,
     );
   }
 
@@ -291,7 +1089,7 @@ async function uploadNidImages(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
-      prevApplication.stepsCompleted
+      prevApplication.stepsCompleted,
     );
   }
 
@@ -300,57 +1098,103 @@ async function uploadNidImages(
   // -------------------------------------------------------
 
   const previousContactNumber =
-    contactNumber || prevApplication.contactNumber;
+    contactNumber ||
+    prevApplication.contactNumber ||
+    prevAccount?.contactNumber;
 
-  const prevApplicationNidImages =
-    await prisma.application.findFirst({
-      where: {
-        id: {
-          not: applicationId,
+  const prevApplicationNidImages = await prisma.application.findFirst({
+    where: {
+      id: {
+        not: applicationId,
+      },
+      contactNumber: previousContactNumber,
+      OR: [
+        {
+          frontNidImage: {
+            not: null,
+          },
         },
-        contactNumber: previousContactNumber,
-        OR: [
-          {
-            frontNidImage: {
-              not: null,
-            },
+        {
+          backNidImage: {
+            not: null,
           },
-          {
-            backNidImage: {
-              not: null,
-            },
+        },
+      ],
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+    select: {
+      id: true,
+
+      nameEn: true,
+      nameBn: true,
+      dateOfBirth: true,
+      fatherName: true,
+      motherName: true,
+      photo: true,
+
+      nidPresentAddress: true,
+      nidPermanentAddress: true,
+      nidCountry: true,
+
+      nationalId: true,
+
+      frontNidImage: true,
+      frontNidImagePublicId: true,
+
+      backNidImage: true,
+      backNidImagePublicId: true,
+
+      ocrText: true,
+      mockApiResponse: true,
+    },
+  });
+
+  const prevAccountNidImages = await prisma.account.findFirst({
+    where: {
+      ...(prevAccount?.id && {
+        id: {
+          not: prevAccount.id,
+        },
+      }),
+      contactNumber: previousContactNumber,
+      OR: [
+        {
+          frontNidImage: {
+            not: undefined,
           },
-        ],
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-      select: {
-        id: true,
-
-        nameEn: true,
-        nameBn: true,
-        dateOfBirth: true,
-        fatherName: true,
-        motherName: true,
-        photo: true,
-
-        nidPresentAddress: true,
-        nidPermanentAddress: true,
-        nidCountry: true,
-
-        nationalId: true,
-
-        frontNidImage: true,
-        frontNidImagePublicId: true,
-
-        backNidImage: true,
-        backNidImagePublicId: true,
-
-        ocrText: true,
-        mockApiResponse: true,
-      },
-    });
+        },
+        {
+          backNidImage: {
+            not: undefined,
+          },
+        },
+      ],
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+    select: {
+      id: true,
+      nameEn: true,
+      nameBn: true,
+      dateOfBirth: true,
+      fatherName: true,
+      motherName: true,
+      photo: true,
+      nidPresentAddress: true,
+      nidPermanentAddress: true,
+      nidCountry: true,
+      nationalId: true,
+      frontNidImage: true,
+      frontNidImagePublicId: true,
+      backNidImage: true,
+      backNidImagePublicId: true,
+      ocrText: true,
+      mockApiResponse: true,
+    },
+  });
 
   // -------------------------------------------------------
   // 4. RESOLVE THE SAVED IMAGE REFERENCES
@@ -361,25 +1205,49 @@ async function uploadNidImages(
 
   const savedFrontImage = prevApplication.frontNidImage
     ? {
-      url: prevApplication.frontNidImage,
-      publicId: prevApplication.frontNidImagePublicId,
-    }
-    : {
-      url: prevApplicationNidImages?.frontNidImage ?? null,
-      publicId:
-        prevApplicationNidImages?.frontNidImagePublicId ?? null,
-    };
+        url: prevApplication.frontNidImage,
+        publicId: prevApplication.frontNidImagePublicId,
+      }
+    : prevAccount?.frontNidImage
+      ? {
+          url: prevAccount.frontNidImage,
+          publicId: prevAccount.frontNidImagePublicId,
+        }
+      : {
+          url: prevApplicationNidImages?.frontNidImage
+            ? prevApplicationNidImages?.frontNidImage
+            : prevAccountNidImages?.frontNidImage
+              ? prevAccountNidImages.frontNidImage
+              : null,
+          publicId: prevApplicationNidImages?.frontNidImagePublicId
+            ? prevApplicationNidImages?.frontNidImagePublicId
+            : prevAccountNidImages?.frontNidImagePublicId
+              ? prevAccountNidImages.frontNidImagePublicId
+              : null,
+        };
 
   const savedBackImage = prevApplication.backNidImage
     ? {
-      url: prevApplication.backNidImage,
-      publicId: prevApplication.backNidImagePublicId,
-    }
-    : {
-      url: prevApplicationNidImages?.backNidImage ?? null,
-      publicId:
-        prevApplicationNidImages?.backNidImagePublicId ?? null,
-    };
+        url: prevApplication.backNidImage,
+        publicId: prevApplication.backNidImagePublicId,
+      }
+    : prevAccount?.backNidImage
+      ? {
+          url: prevAccount.backNidImage,
+          publicId: prevAccount.backNidImagePublicId,
+        }
+      : {
+          url: prevApplicationNidImages?.backNidImage
+            ? prevApplicationNidImages?.backNidImage
+            : prevAccountNidImages?.backNidImage
+              ? prevAccountNidImages.backNidImage
+              : null,
+          publicId: prevApplicationNidImages?.backNidImagePublicId
+            ? prevApplicationNidImages?.backNidImagePublicId
+            : prevAccountNidImages?.backNidImagePublicId
+              ? prevAccountNidImages.backNidImagePublicId
+              : null,
+        };
 
   // Validate unchanged images.
   if (
@@ -389,18 +1257,15 @@ async function uploadNidImages(
     throw new AppError(
       httpStatus.BAD_REQUEST,
       "The saved front NID image could not be found. Please upload it again",
-      prevApplication.stepsCompleted
+      prevApplication.stepsCompleted,
     );
   }
 
-  if (
-    backImageUnchanged &&
-    (!savedBackImage.url || !savedBackImage.publicId)
-  ) {
+  if (backImageUnchanged && (!savedBackImage.url || !savedBackImage.publicId)) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
       "The saved back NID image could not be found. Please upload it again",
-      prevApplication.stepsCompleted
+      prevApplication.stepsCompleted,
     );
   }
 
@@ -408,23 +1273,15 @@ async function uploadNidImages(
   // 5. OCR ONLY THE CHANGED IMAGE SIDES
   // -------------------------------------------------------
 
-  let frontResult: Awaited<
-    ReturnType<typeof readCardSide>
-  > | null = null;
+  let frontResult: Awaited<ReturnType<typeof readCardSide>> | null = null;
 
-  let backResult: Awaited<
-    ReturnType<typeof readCardSide>
-  > | null = null;
+  let backResult: Awaited<ReturnType<typeof readCardSide>> | null = null;
 
   if (frontImage || backImage) {
     const results = await withOcrWorker(async (worker) => {
-      let front: Awaited<
-        ReturnType<typeof readCardSide>
-      > | null = null;
+      let front: Awaited<ReturnType<typeof readCardSide>> | null = null;
 
-      let back: Awaited<
-        ReturnType<typeof readCardSide>
-      > | null = null;
+      let back: Awaited<ReturnType<typeof readCardSide>> | null = null;
 
       if (frontImage) {
         front = await readCardSide(worker, frontImage.buffer, {
@@ -443,7 +1300,9 @@ async function uploadNidImages(
 
         const existingNidNumber =
           prevApplication.nationalId ??
-          prevApplicationNidImages?.nationalId;
+          prevApplicationNidImages?.nationalId ??
+          prevAccount?.nationalId ??
+          prevAccountNidImages?.nationalId;
 
         const shouldSearchBackForNumber = frontImage
           ? !front?.nidNumber
@@ -471,17 +1330,14 @@ async function uploadNidImages(
   const frontText = frontResult?.text;
   const backText = backResult?.text;
 
-  const changedOcrText = [
-    frontText,
-    backText,
-  ]
+  const changedOcrText = [frontText, backText]
     .filter((value): value is string => Boolean(value))
     .join("\n");
 
   const fields = changedOcrText
     ? extractFields(changedOcrText, {
-      requireNidNumber: false,
-    })
+        requireNidNumber: false,
+      })
     : null;
 
   // -------------------------------------------------------
@@ -499,49 +1355,91 @@ async function uploadNidImages(
     backResult?.nidNumber ??
     fields?.nidNumber ??
     prevApplication.nationalId ??
-    prevApplicationNidImages?.nationalId;
+    prevApplicationNidImages?.nationalId ??
+    prevAccount?.nationalId ??
+    prevAccountNidImages?.nationalId;
 
   if (!nidNumber) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
       "Could not identify your NID number. Please upload a clearer NID image",
-      prevApplication.stepsCompleted
+      prevApplication.stepsCompleted,
     );
   }
 
   // -------------------------------------------------------
-  // 7. CHECK ALL APPLICATIONS ASSOCIATED WITH THIS NID
+  // 7. CHECK ALL APPLICATIONS AND ACCOUNTS ASSOCIATED WITH THIS NID
   // -------------------------------------------------------
 
-  // Do not filter by contactNumber here.
-  //
-  // A user may have changed their contact number or may be
-  // applying with another number. The NID is the identity
-  // reference for finding a resumable application.
+  // Fetch every account associated with the identified NID.
+  // Do not use findFirst(), because multiple account records
+  // must be detected and counted.
 
-  const applicationsWithSameNid =
-    await prisma.application.findMany({
-      where: {
-        nationalId: nidNumber,
-      },
-      include: {
-        parentAccount: true,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
+  const accountsWithSameNid = await prisma.account.findMany({
+    where: {
+      nationalId: nidNumber,
+    },
+    select: {
+      id: true,
+      nationalId: true,
+      termsAccepted: true,
+    },
+  });
 
-  // Find an incomplete application that can be resumed.
-  //
-  // This includes the current application as well as
-  // applications created with another contact number.
+  if (accountsWithSameNid.length >= 2) {
+    return {
+      customCode: CustomCode.MAX_ACCOUNTS_REACHED,
+    };
+  }
 
-  const resumableApplication = applicationsWithSameNid.find(
+  // Search applications by NID and by their account relation.
+  // The parentId condition catches linked applications even
+  // if their nationalId field is missing or inconsistent.
+
+  const applicationsWithSameNid = await prisma.application.findMany({
+    where: {
+      OR: [
+        {
+          nationalId: nidNumber,
+        },
+        ...(accountsWithSameNid.length > 0
+          ? [
+              {
+                parentId: {
+                  in: accountsWithSameNid.map((account) => account.id),
+                },
+              },
+            ]
+          : []),
+      ],
+    },
+    include: {
+      parentAccount: true,
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  // Exclude the current application.
+  // It is already the application being processed.
+
+  const otherApplications = applicationsWithSameNid.filter(
+    (application) => application.id !== applicationId,
+  );
+
+  // -------------------------------------------------------
+  // 7.1 RESUME AN EXISTING INCOMPLETE APPLICATION
+  // -------------------------------------------------------
+
+  // Resume incomplete applications regardless of whether:
+  // - termsAccepted is true or false;
+  // - parentId is populated;
+  // - parentAccount exists.
+
+  const resumableApplication = otherApplications.find(
     (application) =>
-      !application.termsAccepted &&
-      !application.parentAccount &&
-      application.stepsCompleted > 3,
+      application.stepsCompleted >= 3 && application.stepsCompleted < 11,
   );
 
   if (resumableApplication) {
@@ -552,34 +1450,54 @@ async function uploadNidImages(
     };
   }
 
-  // Exclude the current application when calculating
-  // restrictions for additional applications.
+  // -------------------------------------------------------
+  // 7.2 ENFORCE THE MAXIMUM TWO-RECORD LIMIT
+  // -------------------------------------------------------
 
-  const otherApplications = applicationsWithSameNid.filter(
-    (application) => application.id !== applicationId,
-  );
+  // Count all existing accounts and other applications.
+  // The current application is excluded from this count.
 
-  if (otherApplications.length >= 2) {
+  const existingAccountCount = accountsWithSameNid.length;
+  const existingApplicationCount = otherApplications.length;
+
+  const totalExistingRecords = existingAccountCount + existingApplicationCount;
+
+  // A user can have at most TWO records in total:
+  //
+  // 2 applications
+  // 2 accounts
+  // 1 account + 1 application
+  //
+  // A third record must never be created.
+
+  if (totalExistingRecords >= 2) {
     return {
-      customCode: CustomCode.MAX_APPLICATIONS_REACHED,
+      //MAX_ACCOUNTS_REACHED
+      customCode:
+        existingApplicationCount >= 2
+          ? CustomCode.MAX_APPLICATIONS_REACHED
+          : CustomCode.MAX_LIMIT_REACHED,
     };
   }
 
-  const account = await prisma.account.findFirst({
-    where: {
-      nationalId: nidNumber,
-    },
-  });
+  // -------------------------------------------------------
+  // 7.3 RESOLVE THE ACCOUNT TO LINK
+  // -------------------------------------------------------
 
-  if (otherApplications.length === 1 && account) {
-    return {
-      customCode: CustomCode.MAX_LIMIT_REACHED,
-    };
-  }
+  // If exactly one account exists and no other application
+  // exists, the current application may be linked to it.
+  //
+  // If no account exists, leave parentId unchanged.
+  //
+  // The total-record restriction above prevents linking
+  // when another application already exists alongside it.
+
+  const account = existingAccountCount === 1 ? accountsWithSameNid[0] : null;
+
+  // Preserve the existing second-product restriction.
 
   if (otherApplications.some((item) => item.termsAccepted)) {
-    customCode =
-      CustomCode.SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT;
+    customCode = CustomCode.SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT;
   }
 
   // -------------------------------------------------------
@@ -596,35 +1514,53 @@ async function uploadNidImages(
       data: {
         // Preserve current values when they already exist.
         nameEn:
-          prevApplication.nameEn ?? source?.nameEn ?? null,
+          prevApplication.nameEn ??
+          prevAccount?.nameEn ??
+          source?.nameEn ??
+          null,
 
         nameBn:
-          prevApplication.nameBn ?? source?.nameBn ?? null,
+          prevApplication.nameBn ??
+          prevAccount?.nameBn ??
+          source?.nameBn ??
+          null,
 
         dateOfBirth:
-          prevApplication.dateOfBirth ?? source?.dateOfBirth ?? null,
+          prevApplication.dateOfBirth ??
+          prevAccount?.dateOfBirth ??
+          source?.dateOfBirth ??
+          null,
 
         fatherName:
-          prevApplication.fatherName ?? source?.fatherName ?? null,
+          prevApplication.fatherName ??
+          prevAccount?.fatherName ??
+          source?.fatherName ??
+          null,
 
         motherName:
-          prevApplication.motherName ?? source?.motherName ?? null,
+          prevApplication.motherName ??
+          prevAccount?.motherName ??
+          source?.motherName ??
+          null,
 
         photo:
-          prevApplication.photo ?? source?.photo ?? null,
+          prevApplication.photo ?? prevAccount?.photo ?? source?.photo ?? null,
 
         nidPresentAddress:
           prevApplication.nidPresentAddress ??
+          prevAccount?.nidPresentAddress ??
           source?.nidPresentAddress ??
           null,
 
         nidPermanentAddress:
           prevApplication.nidPermanentAddress ??
+          prevAccount?.nidPermanentAddress ??
           source?.nidPermanentAddress ??
           null,
 
         nidCountry:
           prevApplication.nidCountry ??
+          prevAccount?.nidCountry ??
           source?.nidCountry ??
           "Bangladesh",
 
@@ -642,13 +1578,23 @@ async function uploadNidImages(
 
         ocrText:
           prevApplication.ocrText ??
+          prevAccount?.ocrText ??
           source?.ocrText ??
           null,
 
         mockApiResponse:
           prevApplication.mockApiResponse ??
+          prevAccount?.mockApiResponse ??
           source?.mockApiResponse ??
           null,
+
+        // Link only to the account belonging to the identified NID.
+        // The duplicate check above ensures another application
+        // is not already linked to this account.
+
+        ...(account && {
+          parentId: account.id,
+        }),
 
         ...(prevApplication.stepsCompleted < 3 && {
           stepsCompleted: 3,
@@ -678,7 +1624,7 @@ async function uploadNidImages(
     throw new AppError(
       httpStatus.NOT_ACCEPTABLE,
       "NID record not found! You can not open an account with us",
-      0
+      0,
     );
   }
 
@@ -725,9 +1671,7 @@ async function uploadNidImages(
       .join(", ");
 
     const mergedOcrText = mergeOcrText(
-      prevApplication.ocrText ??
-      prevApplicationNidImages?.ocrText ??
-      null,
+      prevApplication.ocrText ?? prevApplicationNidImages?.ocrText ?? null,
       {
         ...(frontText !== undefined && {
           frontText,
@@ -743,9 +1687,7 @@ async function uploadNidImages(
       : null;
 
     const validDateOfBirth =
-      dateOfBirth && !Number.isNaN(dateOfBirth.getTime())
-        ? dateOfBirth
-        : null;
+      dateOfBirth && !Number.isNaN(dateOfBirth.getTime()) ? dateOfBirth : null;
 
     const updateData = {
       // Update fields extracted from changed images.
@@ -833,22 +1775,12 @@ async function uploadNidImages(
 
     const oldAssetsToDelete: string[] = [];
 
-    if (
-      frontUploadResult &&
-      prevApplication.frontNidImagePublicId
-    ) {
-      oldAssetsToDelete.push(
-        prevApplication.frontNidImagePublicId,
-      );
+    if (frontUploadResult && prevApplication.frontNidImagePublicId) {
+      oldAssetsToDelete.push(prevApplication.frontNidImagePublicId);
     }
 
-    if (
-      backUploadResult &&
-      prevApplication.backNidImagePublicId
-    ) {
-      oldAssetsToDelete.push(
-        prevApplication.backNidImagePublicId,
-      );
+    if (backUploadResult && prevApplication.backNidImagePublicId) {
+      oldAssetsToDelete.push(prevApplication.backNidImagePublicId);
     }
 
     // Do not delete assets belonging to the source application.
@@ -910,7 +1842,6 @@ async function uploadNidImages(
   }
 }
 
-
 const MAX_SELFIE_BYTES = 3 * 1024 * 1024;
 
 async function verifyFace(
@@ -932,7 +1863,7 @@ async function verifyFace(
       contactNumberVerified: true,
       photo: true,
       nationalId: true,
-      stepsCompleted: true
+      stepsCompleted: true,
     },
   });
 
@@ -940,7 +1871,7 @@ async function verifyFace(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
-      0
+      0,
     );
   }
 
@@ -948,7 +1879,7 @@ async function verifyFace(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -956,7 +1887,7 @@ async function verifyFace(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -977,7 +1908,7 @@ async function verifyFace(
     throw new AppError(
       httpStatus.NOT_ACCEPTABLE,
       comparison.reason || "The face images could not be compared.",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -986,7 +1917,7 @@ async function verifyFace(
     throw new AppError(
       httpStatus.INTERNAL_SERVER_ERROR,
       "FACE_MATCH_THRESHOLD must be a number between 0 and 100.",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -995,16 +1926,15 @@ async function verifyFace(
     throw new AppError(
       httpStatus.NOT_ACCEPTABLE,
       "Your selfie does not sufficiently match the photograph on your NID.",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
   await prisma.application.update({
     where: { id: applicationId },
     data: {
-      ...(application.stepsCompleted < 4) &&
-      { stepsCompleted: 4 }
-    }
+      ...(application.stepsCompleted < 4 && { stepsCompleted: 4 }),
+    },
   });
 
   // Selfie and downloaded reference image remain in memory/temp storage only;
@@ -1024,7 +1954,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
 
   const {
@@ -1037,10 +1967,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
   } = payload;
 
   if (!accountType)
-    throw new AppError(
-      httpStatus.BAD_REQUEST,
-      "Please select an account type",
-    );
+    throw new AppError(httpStatus.BAD_REQUEST, "Please select an account type");
 
   if (!transactionPlan)
     throw new AppError(
@@ -1079,7 +2006,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
       accountType: true,
       product: true,
       parentId: true,
-      stepsCompleted: true
+      stepsCompleted: true,
     },
   });
 
@@ -1087,7 +2014,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
-      0
+      0,
     );
   }
 
@@ -1095,7 +2022,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1103,7 +2030,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1120,16 +2047,14 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
   });
 
   const sameAccountProductExists = existingAccounts.some(
-    (item) =>
-      item.accountType === accountType &&
-      item.product === product,
+    (item) => item.accountType === accountType && item.product === product,
   );
 
   if (sameAccountProductExists) {
     throw new AppError(
       httpStatus.CONFLICT,
       "You already have an account with this product using this NID. Please select a different product.",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1146,16 +2071,14 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
   });
 
   const sameApplicationProductExists = existingApplications.some(
-    (item) =>
-      item.accountType === accountType &&
-      item.product === product,
+    (item) => item.accountType === accountType && item.product === product,
   );
 
   if (sameApplicationProductExists) {
     throw new AppError(
       httpStatus.CONFLICT,
       "You have already applied for this product using this NID. Please select a different product.",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1168,8 +2091,7 @@ async function addProduct(applicationId: string, payload: SelectProduct) {
       branchId,
       currency,
       product,
-      ...(application.stepsCompleted < 5) &&
-      { stepsCompleted: 5 }
+      ...(application.stepsCompleted < 5 && { stepsCompleted: 5 }),
     },
   });
 
@@ -1181,7 +2103,7 @@ async function getAddresses(applicationId: string) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
 
   const application = await prisma.application.findUnique({
@@ -1192,7 +2114,7 @@ async function getAddresses(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
-      0
+      0,
     );
   }
 
@@ -1200,7 +2122,7 @@ async function getAddresses(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1208,7 +2130,7 @@ async function getAddresses(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1223,7 +2145,7 @@ async function getAddresses(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1242,7 +2164,7 @@ async function addContactInformation(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
 
   const {
@@ -1271,7 +2193,7 @@ async function addContactInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
-      0
+      0,
     );
   }
 
@@ -1279,7 +2201,7 @@ async function addContactInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1287,7 +2209,7 @@ async function addContactInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1302,7 +2224,7 @@ async function addContactInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1324,9 +2246,7 @@ async function addContactInformation(
       presentPostOffice,
       presentPostalCode,
       mailingAddress: preferredMailingAddress,
-      ...(application.stepsCompleted < 6 &&
-        { stepsCompleted: 6 }
-      )
+      ...(application.stepsCompleted < 6 && { stepsCompleted: 6 }),
     },
   });
 
@@ -1338,7 +2258,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
 
   const application = await prisma.application.findUnique({
@@ -1349,7 +2269,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
-      0
+      0,
     );
   }
 
@@ -1357,7 +2277,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1365,7 +2285,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1380,7 +2300,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1388,7 +2308,7 @@ async function getNidPersonalInformation(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1408,7 +2328,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
 
   const {
@@ -1440,7 +2360,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
-      0
+      0,
     );
   }
 
@@ -1448,7 +2368,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1456,7 +2376,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1471,7 +2391,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1479,7 +2399,7 @@ async function submitPersonalInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1502,9 +2422,7 @@ async function submitPersonalInformation(
       nationality,
       residentialStatus,
       eTin,
-      ...(application.stepsCompleted < 7 &&
-        { stepsCompleted: 7 }
-      )
+      ...(application.stepsCompleted < 7 && { stepsCompleted: 7 }),
     },
   });
 
@@ -1537,7 +2455,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
 
   const {
@@ -1558,7 +2476,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
-      0
+      0,
     );
   }
 
@@ -1566,7 +2484,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1574,7 +2492,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1589,7 +2507,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1597,7 +2515,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
   if (
@@ -1608,7 +2526,7 @@ async function submitAccountInformation(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -1622,9 +2540,7 @@ async function submitAccountInformation(
       beenHighOfficial,
       relativeInPublicFunctions,
       relativeHighOfficial,
-      ...(application.stepsCompleted < 8 &&
-        { stepsCompleted: 8 }
-      )
+      ...(application.stepsCompleted < 8 && { stepsCompleted: 8 }),
     },
   });
 
@@ -1717,10 +2633,7 @@ async function submitNomineeInformation(
     );
   }
 
-  if (
-    !application.permanentAddress ||
-    !application.presentAddress
-  ) {
+  if (!application.permanentAddress || !application.presentAddress) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting nominee information",
@@ -1824,9 +2737,7 @@ async function submitNomineeInformation(
     let backDocumentImageUploadResult: UploadApiResponse | null = null;
 
     if (nomineeImage) {
-      nomineeImageUploadResult = await uploadImage(
-        nomineeImage.buffer,
-      );
+      nomineeImageUploadResult = await uploadImage(nomineeImage.buffer);
 
       newlyUploaded.push(nomineeImageUploadResult);
     }
@@ -1855,8 +2766,7 @@ async function submitNomineeInformation(
     // Otherwise, preserve the existing image.
 
     const finalNomineeImage =
-      nomineeImageUploadResult?.secure_url ??
-      existingNominee?.nomineeImage;
+      nomineeImageUploadResult?.secure_url ?? existingNominee?.nomineeImage;
 
     const finalFrontDocumentImage =
       frontDocumentImageUploadResult?.secure_url ??
@@ -1892,8 +2802,7 @@ async function submitNomineeInformation(
     // -----------------------------------------------------
 
     const nomineeImageUrl =
-      nomineeImageUploadResult?.secure_url ??
-      existingNominee?.nomineeImage;
+      nomineeImageUploadResult?.secure_url ?? existingNominee?.nomineeImage;
 
     const nomineeImagePublicId =
       nomineeImageUploadResult?.public_id ??
@@ -2000,9 +2909,7 @@ async function submitNomineeInformation(
     // Never delete an image that was marked unchanged.
 
     const oldPublicIdsToDelete = [
-      nomineeImageUploadResult
-        ? existingNominee?.nomineeImagePublicId
-        : null,
+      nomineeImageUploadResult ? existingNominee?.nomineeImagePublicId : null,
 
       frontDocumentImageUploadResult
         ? existingNominee?.frontDocumentImagePublicId
@@ -2011,17 +2918,13 @@ async function submitNomineeInformation(
       backDocumentImageUploadResult
         ? existingNominee?.backDocumentImagePublicId
         : null,
-    ].filter(
-      (publicId): publicId is string => Boolean(publicId),
-    );
+    ].filter((publicId): publicId is string => Boolean(publicId));
 
     // Database persistence has succeeded.
     // Cloudinary cleanup failures should not invalidate the update.
 
     const deletionResults = await Promise.allSettled(
-      oldPublicIdsToDelete.map((publicId) =>
-        deleteImage(publicId),
-      ),
+      oldPublicIdsToDelete.map((publicId) => deleteImage(publicId)),
     );
 
     for (const result of deletionResults) {
@@ -2043,9 +2946,7 @@ async function submitNomineeInformation(
     // when the database operation or another step fails.
 
     const cleanupResults = await Promise.allSettled(
-      newlyUploaded.map((image) =>
-        deleteImage(image.public_id),
-      ),
+      newlyUploaded.map((image) => deleteImage(image.public_id)),
     );
 
     for (const result of cleanupResults) {
@@ -2070,7 +2971,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
 
   const application = await prisma.application.findUnique({
@@ -2086,7 +2987,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
-      0
+      0,
     );
   }
 
@@ -2094,7 +2995,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2102,7 +3003,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2117,7 +3018,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2125,7 +3026,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2137,7 +3038,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2145,7 +3046,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete account information submission before submitting your nominee information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2153,7 +3054,7 @@ async function submitSignature(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete nominee information submission before submitting your signature",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2167,7 +3068,10 @@ async function submitSignature(
     );
   }
 
-  if (signatureImageUnchanged && (!application.signatureImage || !application.signatureImagePublicId)) {
+  if (
+    signatureImageUnchanged &&
+    (!application.signatureImage || !application.signatureImagePublicId)
+  ) {
     throw new AppError(
       httpStatus.BAD_REQUEST,
       `Signature image is marked unchanged, but its saved Cloudinary image could not be found. Please upload it again.`,
@@ -2187,14 +3091,11 @@ async function submitSignature(
     let signatureImageUploadResult: UploadApiResponse | null = null;
 
     if (signatureImage) {
-      signatureImageUploadResult = await uploadImage(
-        signatureImage.buffer,
-      );
+      signatureImageUploadResult = await uploadImage(signatureImage.buffer);
     }
 
     const finalSignatureImage =
-      signatureImageUploadResult?.secure_url ??
-      application?.signatureImage;
+      signatureImageUploadResult?.secure_url ?? application?.signatureImage;
 
     if (!finalSignatureImage) {
       throw new AppError(
@@ -2205,8 +3106,7 @@ async function submitSignature(
     }
 
     const signatureImageUrl =
-      signatureImageUploadResult?.secure_url ??
-      application?.signatureImage;
+      signatureImageUploadResult?.secure_url ?? application?.signatureImage;
 
     const signatureImagePublicId =
       signatureImageUploadResult?.public_id ??
@@ -2232,30 +3132,25 @@ async function submitSignature(
       },
       data: {
         ...data,
-        ...(application.stepsCompleted < 10 &&
-          { stepsCompleted: 10 }
-        )
+        ...(application.stepsCompleted < 10 && { stepsCompleted: 10 }),
       },
     });
 
     if (signatureImageUploadResult && application.signatureImagePublicId) {
       try {
         await deleteImage(application.signatureImagePublicId);
-      }
-      catch (error) {
+      } catch (error) {
         console.log("Cloudinary image deletion failed: ", error);
 
         deleteImage(application.signatureImagePublicId);
       }
     }
     return updatedApplication;
-  }
-  catch (error) {
+  } catch (error) {
     try {
       if (application.signatureImagePublicId)
         await deleteImage(application?.signatureImagePublicId);
-    }
-    catch (error) {
+    } catch (error) {
       console.log("Cloudinary image deletion failed: ", error);
 
       if (application.signatureImagePublicId)
@@ -2271,7 +3166,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
 
   const application = await prisma.application.findUnique({
@@ -2288,7 +3183,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
-      0
+      0,
     );
   }
 
@@ -2296,7 +3191,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2304,7 +3199,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2319,7 +3214,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2327,7 +3222,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2339,7 +3234,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2347,7 +3242,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete account information submission before submitting your nominee information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2355,7 +3250,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete nominee information submission before submitting your signature",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2363,7 +3258,7 @@ async function myApplicationData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete signature submission before confirming your application",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2378,7 +3273,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
 
   const application = await prisma.application.findUnique({
@@ -2395,7 +3290,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
-      0
+      0,
     );
   }
 
@@ -2403,7 +3298,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact number verification before uploading your NID image",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2411,7 +3306,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete NID verification before submitting your selfie",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2426,7 +3321,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete product selection before submitting your contact information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2434,7 +3329,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete contact information submission before submitting your personal information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2446,7 +3341,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete personal information submission before submitting your account information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2454,7 +3349,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete account information submission before submitting your nominee information",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2462,7 +3357,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete nominee information submission before submitting your signature",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2470,7 +3365,7 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.CONFLICT,
       "Complete signature submission before confirming your application",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
   }
 
@@ -2478,16 +3373,14 @@ async function confirmMyApplication(
     throw new AppError(
       httpStatus.BAD_REQUEST,
       "Please read and accept all the terms and conditions first!",
-      application.stepsCompleted
+      application.stepsCompleted,
     );
 
   const updatedApplication = await prisma.application.update({
     where: { id: applicationId },
     data: {
       termsAccepted: true,
-      ...(application.stepsCompleted < 11 &&
-        { stepsCompleted: 11 }
-      )
+      ...(application.stepsCompleted < 11 && { stepsCompleted: 11 }),
     },
   });
 
@@ -2496,13 +3389,13 @@ async function confirmMyApplication(
 
 async function continuePreviousApplication(
   applicationId: string,
-  prevApplicationId: string
+  prevApplicationId: string,
 ) {
   if (!applicationId)
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
 
   const application = await prisma.application.findUnique({
@@ -2526,7 +3419,7 @@ async function continuePreviousApplication(
 
   if (applicationId !== prevApplicationId) {
     await prisma.application.delete({
-      where: { id: prevApplicationId }
+      where: { id: prevApplicationId },
     });
   }
 
@@ -2546,37 +3439,57 @@ async function continuePreviousApplication(
 }
 
 async function getNidImages(contactNumber: string) {
-  if (!contactNumber)
+  if (!contactNumber) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
+  }
 
   const application = await prisma.application.findFirst({
     where: {
       contactNumber,
-      contactNumberVerified: true
+      contactNumberVerified: true,
     },
     select: {
-      contactNumberVerified: true,
       frontNidImage: true,
       backNidImage: true,
-      nationalId: true,
-      photo: true
     },
   });
 
-  return { frontNidImage: application?.frontNidImage, backNidImage: application?.backNidImage };
+  if (application?.frontNidImage && application.backNidImage) {
+    return {
+      frontNidImage: application.frontNidImage,
+      backNidImage: application.backNidImage,
+    };
+  }
+
+  const account = await prisma.account.findFirst({
+    where: {
+      contactNumber,
+      contactNumberVerified: true,
+    },
+    select: {
+      frontNidImage: true,
+      backNidImage: true,
+    },
+  });
+
+  return {
+    frontNidImage: account?.frontNidImage,
+    backNidImage: account?.backNidImage,
+  };
 }
 
 async function myData(applicationId: string) {
-  if (!applicationId)
+  if (!applicationId) {
     throw new AppError(
       httpStatus.FORBIDDEN,
       "Please complete the account opening process step by step",
-      0
+      0,
     );
+  }
 
   const application = await prisma.application.findUnique({
     where: {
@@ -2585,7 +3498,7 @@ async function myData(applicationId: string) {
     include: {
       nominee: true,
       branch: true,
-      parentAccount: true
+      parentAccount: true,
     },
   });
 
@@ -2593,11 +3506,29 @@ async function myData(applicationId: string) {
     throw new AppError(
       httpStatus.CONFLICT,
       "Your application not found! Please complete the process step by step",
-      0
+      0,
     );
   }
 
-  return application;
+  // Return the application if it is not associated with an account.
+  if (!application.parentAccount) {
+    return application;
+  }
+
+  // Otherwise, retrieve the associated account.
+  const account = await prisma.account.findUnique({
+    where: {
+      // biome-ignore lint/style/noNonNullAssertion: <sd>
+      id: application.parentId!,
+    },
+    include: {
+      nominee: true,
+      branch: true,
+      childId: true,
+    },
+  });
+
+  return account ?? application;
 }
 
 export const applicationService = {
@@ -2618,5 +3549,5 @@ export const applicationService = {
   confirmMyApplication,
   continuePreviousApplication,
   getNidImages,
-  myData
+  myData,
 };

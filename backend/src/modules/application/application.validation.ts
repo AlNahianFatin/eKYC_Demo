@@ -360,8 +360,7 @@ const imageSchema = z
     "Please select a JPG, JPEG, PNG, or WebP image",
   )
   .refine(
-    (file) =>
-      file.size > 0 && file.size <= MAX_FILE_SIZE_BYTES,
+    (file) => file.size > 0 && file.size <= MAX_FILE_SIZE_BYTES,
     `Image size must be greater than 0 and must not exceed ${MAX_FILE_SIZE} MB`,
   );
 
@@ -378,7 +377,11 @@ const unchangedSchema = z.preprocess(
 
 export const submitNomineeInfoZodSchema = z
   .object({
-    name: z.string().trim().min(5, "Name must be at least 5 characters").max(255),
+    name: z
+      .string()
+      .trim()
+      .min(5, "Name must be at least 5 characters")
+      .max(255),
 
     dateOfBirth: z.string().trim().min(1, "Date of birth is required"),
 
@@ -400,7 +403,11 @@ export const submitNomineeInfoZodSchema = z
     frontDocumentImageUnchanged: unchangedSchema,
     backDocumentImageUnchanged: unchangedSchema,
 
-    area: z.string().trim().min(3, "Area must be at least 3 characters").max(255),
+    area: z
+      .string()
+      .trim()
+      .min(3, "Area must be at least 3 characters")
+      .max(255),
     country: z.string().trim().min(1, "Country is required"),
     division: z.string().trim().min(1, "Division is required"),
     district: z.string().trim().min(1, "District is required"),

@@ -13,6 +13,8 @@ import { applicationRoutes } from "./modules/application/application.route";
 import { branchRoutes } from "./modules/branch/branch.route";
 import { authRoutes } from "./modules/auth/auth.route";
 import { governmentResponseRoutes } from "./modules/governmentResponse/governmentResponse.route";
+import { requestLogger } from "./middlewares/requestLogger";
+import { adminRoutes } from "./modules/admin/admin.route";
 
 const app: Application = express();
 
@@ -35,6 +37,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+app.use(requestLogger);
+
 app.get("/", (req: Request, res: Response) => {
   res.send(`Welcome to the eKYC Demo Backend!`);
 });
@@ -54,6 +58,7 @@ app.use("/api/v1/governmentResponse", governmentResponseRoutes);
 // app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/branch", branchRoutes);
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/admin", adminRoutes);
 
 app.use(notFound);
 

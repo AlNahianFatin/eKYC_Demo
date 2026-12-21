@@ -1,202 +1,236 @@
-// import { prisma } from "../../lib/prisma";
-// import { BloodGroup, Gender } from "../../../generated/prisma/client";
-// import type {
-//   NidRecordAddPayload,
-//   NidRecordUpdatePayload,
-// } from "./admin.interface";
-// import type { UploadApiResponse } from "cloudinary";
-// import { cloudinary } from "../../lib/cloudinary";
+import { prisma } from "../../lib/prisma";
+import type {
+  AccountType,
+  Gender,
+  MailingAddress,
+  MaritalStatus,
+  Nationality,
+  OwnershipType,
+  Product,
+  Profession,
+  ProfessionType,
+  Religion,
+  ResidentialStatus,
+  TransactionPlan,
+} from "../../../generated/prisma/client";
+import type { ILoginUserPayload } from "./admin.interface";
+import httpStatus from "http-status";
+import { AppError } from "../../utils/AppError";
+import { jwtUtils } from "../../utils/jwt";
+import config from "../../config";
+import type { SignOptions } from "jsonwebtoken";
+import bcrypt from "bcryptjs";
 
-// const mapBloodGroup = (bg: string): BloodGroup => {
-//   const mapping: Record<string, BloodGroup> = {
-//     "A+": BloodGroup.APos,
-//     "A-": BloodGroup.ANeg,
-//     "B+": BloodGroup.BPos,
-//     "B-": BloodGroup.BNeg,
-//     "AB+": BloodGroup.ABPos,
-//     "AB-": BloodGroup.ABNeg,
-//     "O+": BloodGroup.OPos,
-//     "O-": BloodGroup.ONeg,
-//   };
-//   return mapping[bg.trim()] || BloodGroup.ABPos;
-// };
+const adminLogin = async (payload: ILoginUserPayload) => {
+  const { password } = payload;
+  const email = payload.email.trim().toLowerCase();
 
-// const addNidRecord = async (
-//   payload: NidRecordAddPayload,
-//   photo: Express.Multer.File,
-// ) => {
-//   const prevUser = await prisma.nidRecord.findUnique({
-//     where: {
-//       nationalId: payload.nationalId,
-//     },
-//   });
+  const user = await prisma.admin.findUnique({
+    where: { email },
+  });
 
-//   if (prevUser)
-//     throw new Error("A citizen with this NID number already exists");
+  if (!user) {
+    throw new AppError(httpStatus.NOT_FOUND, "User Not Found");
+  }
 
-//   if (payload.gender !== Gender.MALE && payload.gender !== Gender.FEMALE)
-//     throw new Error("Please provide a valid gender");
+  const isPasswordMatched = await bcrypt.compare(
+    password,
+    user.password as string,
+  );
 
-//   const photoUploadResult = await new Promise<UploadApiResponse>(
-//     (resolve, reject) => {
-//       cloudinary.uploader
-//         .upload_stream(
-//           {
-//             resource_type: "auto",
-//           },
+  if (!isPasswordMatched) {
+    throw new AppError(httpStatus.UNAUTHORIZED, "Invalid credentials");
+  }
 
-//           async (error, result) => {
-//             if (error) {
-//               return reject(error);
-//             }
+  const jwtPayload = {
+    adminId: user.id,
+  };
 
-//             if (!result) {
-//               return reject(new Error("No result returned from Cloudinary"));
-//             }
+  const accessToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_access_secret,
+    config.jwt_access_expires_in as SignOptions,
+  );
 
-//             resolve(result);
-//           },
-//         )
-//         .end(photo?.buffer);
-//     },
-//   );
+  const refreshToken = jwtUtils.createToken(
+    jwtPayload,
+    config.jwt_refresh_secret,
+    config.jwt_refresh_expires_in as SignOptions,
+  );
 
-//   const { bloodGroup, dateOfBirth, ...cleanPayload } = payload;
+  return {
+    accessToken,
+    refreshToken,
+  };
+};
 
-//   const result = await prisma.nidRecord.create({
-//     data: {
-//       ...cleanPayload,
-//       bloodGroup: mapBloodGroup(bloodGroup),
-//       dateOfBirth: new Date(dateOfBirth),
-//       photo: photoUploadResult.secure_url,
-//       photoPublicId: photoUploadResult.public_id,
-//     },
-//   });
+const approveApplication = async (adminId: string, applicationId: string) => {
+  const admin = await prisma.admin.findUnique({
+    where: {
+      id: adminId,
+    },
+  });
 
-//   return result;
-// };
+  if (!admin)
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "You are not authorized to approve applications",
+    );
 
-// const updateNidRecord = async (
-//   id: string,
-//   payload: NidRecordUpdatePayload,
-//   photo: Express.Multer.File | null | undefined,
-// ) => {
-//   if (!id) throw new Error("Please select a user record first!");
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please select an application to approve",
+    );
 
-//   const prevUser = await prisma.nidRecord.findUnique({
-//     where: { id },
-//   });
+  const application = await prisma.application.findUnique({
+    where: {
+      id: applicationId,
+    },
+    include: { nominee: true },
+  });
 
-//   if (!prevUser) throw new Error("User profile not found!");
+  if (!application)
+    throw new AppError(
+      httpStatus.NOT_FOUND,
+      "The application could not be found!",
+    );
 
-//   if (
-//     payload.gender &&
-//     payload.gender !== Gender.MALE &&
-//     payload.gender !== Gender.FEMALE
-//   )
-//     throw new Error("Please provide a valid gender");
+  if (!application.nominee)
+    throw new AppError(
+      httpStatus.NOT_ACCEPTABLE,
+      "The Applicant has not selected his/her nominee yet!",
+    );
 
-//   let photoUpdateResult: UploadApiResponse | null = null;
+  if (application?.termsAccepted !== true)
+    throw new AppError(
+      httpStatus.NOT_ACCEPTABLE,
+      "The Applicant has not completed/accepted the terms and conditions yet!",
+    );
 
-//   if (photo) {
-//     photoUpdateResult = await new Promise<UploadApiResponse>(
-//       (resolve, reject) => {
-//         cloudinary.uploader
-//           .upload_stream({ resource_type: "image" }, (error, result) => {
-//             if (error) return reject(error);
+  const result = await prisma.$transaction(async (tx) => {
+    const account = await tx.account.create({
+      data: {
+        nameEn: application.nameEn as string,
+        nameBn: application.nameBn as string,
+        dateOfBirth: application.dateOfBirth as Date,
+        fatherName: application.fatherName as string,
+        motherName: application.motherName as string,
+        photo: application.photo as string,
+        contactNumber: application.contactNumber,
+        contactNumberVerified: application.contactNumberVerified,
 
-//             if (!result) {
-//               return reject(new Error("No result returned from Cloudinary"));
-//             }
+        nidPresentAddress: application.nidPresentAddress as string,
 
-//             resolve(result);
-//           })
-//           .end(photo.buffer);
-//       },
-//     );
-//   }
+        nidPermanentAddress: application.nidPermanentAddress as string,
+        nidCountry: application.nidCountry as string,
 
-//   const { bloodGroup, dateOfBirth, ...cleanPayload } = payload;
+        frontNidImage: application.frontNidImage as string,
+        frontNidImagePublicId: application.frontNidImagePublicId as string,
+        backNidImage: application.backNidImage as string,
+        backNidImagePublicId: application.backNidImagePublicId as string,
+        ocrText: application.ocrText as string,
+        mockApiResponse: application.mockApiResponse as string,
 
-//   try {
-//     const result = await prisma.nidRecord.update({
-//       where: { id },
-//       data: {
-//         ...cleanPayload,
-//         bloodGroup: bloodGroup
-//           ? mapBloodGroup(bloodGroup)
-//           : prevUser.bloodGroup,
-//         dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : prevUser.dateOfBirth,
+        maritalStatus: application.maritalStatus as MaritalStatus,
+        spouseName: application.spouseName as string,
+        gender: application.gender as Gender,
+        religion: application.religion as Religion,
+        email: application.email as string,
+        profession: application.profession as Profession,
+        professionType: application.professionType as ProfessionType,
+        organizationName: application.organizationName as string,
+        sourceOfFund: application.sourceOfFund as string,
+        // biome-ignore lint/style/noNonNullAssertion: <df>
+        monthlyIncome: application.monthlyIncome!,
+        nationality: application.nationality as Nationality,
+        residentialStatus: application.residentialStatus as ResidentialStatus,
 
-//         ...(photoUpdateResult
-//           ? {
-//               photo: photoUpdateResult.secure_url,
-//               photoPublicId: photoUpdateResult.public_id,
-//             }
-//           : {}),
-//       },
-//     });
+        accountType: application.accountType as AccountType,
+        transactionPlan: application.transactionPlan as TransactionPlan,
+        ownershipType: application.ownershipType as OwnershipType,
+        branchId: application.branchId as number,
 
-//     if (photoUpdateResult && prevUser.photoPublicId) {
-//       try {
-//         await cloudinary.uploader.destroy(prevUser.photoPublicId, {
-//           resource_type: "image",
-//         });
-//       } catch (error) {
-//         console.error("Failed to delete previous Cloudinary image:", error);
-//       }
-//     }
+        currency: application.currency as string,
+        product: application.product as Product,
 
-//     return result;
-//   } catch (error) {
-//     if (photoUpdateResult) {
-//       try {
-//         await cloudinary.uploader.destroy(photoUpdateResult.public_id, {
-//           resource_type: "image",
-//         });
-//       } catch (cleanupError) {
-//         console.error("Failed to clean up newly uploaded image:", cleanupError);
-//       }
-//     }
+        presentAddress: application.presentAddress as string,
+        presentCountry: application.presentCountry as string,
+        presentDivision: application.presentDivision as string,
+        presentDistrict: application.presentDistrict as string,
+        presentSubDistrict: application.presentSubDistrict as string,
+        presentPostOffice: application.presentPostOffice as string,
+        presentPostalCode: application.presentPostalCode as number,
 
-//     throw error;
-//   }
-// };
+        permanentAddress: application.permanentAddress as string,
+        permanentCountry: application.permanentCountry as string,
+        permanentDivision: application.permanentDivision as string,
+        permanentDistrict: application.permanentDistrict as string,
+        permanentSubDistrict: application.permanentSubDistrict as string,
+        permanentPostOffice: application.permanentPostOffice as string,
+        permanentPostalCode: application.permanentPostalCode as number,
 
-// const removeNidRecord = async (id: string) => {
-//   if (!id) throw new Error("Please select a user record first!");
+        mailingAddress: application.mailingAddress as MailingAddress,
 
-//   const prevUser = await prisma.nidRecord.findUnique({
-//     where: { id },
-//   });
+        services: application.services as string,
+        debitCardName: application.debitCardName as string,
+        usaCitizen: application.usaCitizen as boolean,
+        beenInPublicFunctions: application.beenInPublicFunctions as boolean,
+        beenHighOfficial: application.beenHighOfficial as boolean,
+        relativeInPublicFunctions:
+          application.relativeInPublicFunctions as boolean,
+        relativeHighOfficial: application.relativeHighOfficial as boolean,
 
-//   if (!prevUser) throw new Error("User profile not found!");
+        signatureImage: application.signatureImage as string,
+        signatureImagePublicId: application.signatureImagePublicId as string,
 
-//   try {
-//     const result = await prisma.nidRecord.delete({
-//       where: { id },
-//     });
+        termsAccepted: application.termsAccepted,
 
-//     if (prevUser.photoPublicId) {
-//       try {
-//         await cloudinary.uploader.destroy(prevUser.photoPublicId, {
-//           resource_type: "image",
-//         });
-//       } catch (error) {
-//         console.error("Failed to delete previous Cloudinary image: ", error);
-//         throw new Error("Failed to delete previous user photo!");
-//       }
-//     }
+        nationalId: application.nationalId as string,
 
-//     return result;
-//   } catch (error) {
-//     console.error("Failed to delete user NID record: ", error);
-//     throw new Error("Failed to delete user NID record! Please try again.");
-//   }
-// };
+        nomineeId: application.nominee?.id as number,
+      },
+    });
 
-// export const adminService = {
-//   addNidRecord,
-//   updateNidRecord,
-//   removeNidRecord,
-// };
+    const prevApplicationIds = await tx.application.findMany({
+      where: {
+        id: { not: applicationId },
+        nationalId: application.nationalId,
+        parentAccount: null,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    const validIds = prevApplicationIds
+      .filter(Boolean)
+      .map((app) => (typeof app === "object" ? app.id : app));
+
+    if (validIds.length > 0) {
+      await tx.application.updateMany({
+        where: {
+          id: { in: validIds },
+        },
+        data: {
+          parentId: account.id,
+        },
+      });
+    }
+
+    await tx.application.delete({
+      where: {
+        id: applicationId,
+      },
+    });
+
+    return account;
+  });
+
+  return result;
+};
+
+export const adminService = {
+  adminLogin,
+  approveApplication,
+};

@@ -50,7 +50,7 @@ async function StepGuardContent({ children }: StepGuardProps) {
     return <>{children}</>;
   }
 
-  const result = await getMyDataAction();
+  const result = await getMyDataAction(); 
 
   if (config.node_env === NodeEnvTypes.DEVELOPMENT) {
     console.log("[StepGuard]", {

@@ -136,11 +136,7 @@ const bengaliValueAfter = (text: string, label: string): string | null => {
 /* ------------------------------------------------------------------ */
 
 const nidTypeOf = (digits: string): NidType | null =>
-  digits.length === 10
-    ? "10"
-    : digits.length === 13
-      ? "13"
-      : null;
+  digits.length === 10 ? "10" : digits.length === 13 ? "13" : null;
 
 /** Tesseract often confuses these inside number fields. */
 const fixDigitLookalikes = (value: string): string =>

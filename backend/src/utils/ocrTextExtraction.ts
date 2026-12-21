@@ -43,10 +43,7 @@ export function extractFields(
 
   if (!parsed.nidNumber && options.requireNidNumber) {
     if (config.node_env === NodeEnvTypes.DEVELOPMENT) {
-      console.log(
-        "[NID OCR] No valid NID number found in OCR text:\n",
-        text,
-      );
+      console.log("[NID OCR] No valid NID number found in OCR text:\n", text);
     }
 
     throw new AppError(
@@ -351,16 +348,12 @@ export function getOcrSection(
 
   const contentStart = start + marker.length;
 
-  const otherMarker =
-    side === "FRONT" ? "--- BACK ---" : "--- FRONT ---";
+  const otherMarker = side === "FRONT" ? "--- BACK ---" : "--- FRONT ---";
 
   const otherStart = ocrText.indexOf(otherMarker, contentStart);
 
   return ocrText
-    .slice(
-      contentStart,
-      otherStart === -1 ? undefined : otherStart,
-    )
+    .slice(contentStart, otherStart === -1 ? undefined : otherStart)
     .trim();
 }
 
@@ -372,12 +365,9 @@ export function mergeOcrText(
   },
 ): string {
   const frontText =
-    updated.frontText ??
-    getOcrSection(previousOcrText, "FRONT");
+    updated.frontText ?? getOcrSection(previousOcrText, "FRONT");
 
-  const backText =
-    updated.backText ??
-    getOcrSection(previousOcrText, "BACK");
+  const backText = updated.backText ?? getOcrSection(previousOcrText, "BACK");
 
   return `--- FRONT ---\n${frontText}\n\n--- BACK ---\n${backText}`;
 }

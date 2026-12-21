@@ -73,8 +73,6 @@ model account {
 
     termsAccepted Boolean @default(false)
 
-    stepsCompleted Int @default(0)
-
     childId application?
 
     createdAt DateTime @default(now())
@@ -82,8 +80,8 @@ model account {
 
     nationalId String
 
-    nominee   nominee?
     nomineeId Int?
+    nominee   nominee?
 
     @@index([nationalId])
     @@index([createdAt])

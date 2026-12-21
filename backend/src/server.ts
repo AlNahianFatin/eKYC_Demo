@@ -1,6 +1,7 @@
 import app from "./app";
 import { prisma } from "./lib/prisma";
 import config from "./config/index";
+import { seedTesterAdmin } from "./utils/seedAdmin";
 
 const port = config.port;
 
@@ -9,6 +10,8 @@ async function main() {
     await prisma.$connect();
     await prisma.$queryRaw`SELECT 1`;
     console.log("Database connected successfully");
+
+    await seedTesterAdmin();
 
     const server = app.listen(port, () => {
       console.log(`Server is running on port: ${port}`);

@@ -10,7 +10,7 @@ const router = Router();
 
 router.post("/refresh-token", authController.refreshToken);
 
-router.get("/me", auth(), authController.myApplication);
+// router.get("/me", auth(), authController.myApplication);
 
 // router.patch("/me", auth(Role.ADMIN, Role.LANDLORD, Role.TENANT), authController.updateProfile);
 

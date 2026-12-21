@@ -20,7 +20,7 @@ const verifyToken = (token: string, secret: string) => {
       success: true,
       data: verifiedToken,
     };
-  // biome-ignore lint/suspicious/noExplicitAny: <s>
+    // biome-ignore lint/suspicious/noExplicitAny: <s>
   } catch (error: any) {
     console.log("Token verification failed: ", error);
     return {

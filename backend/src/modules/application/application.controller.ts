@@ -59,8 +59,7 @@ async function SubmitContactNumber(
     sendResponse(res, {
       success: true,
       statusCode: httpStatus.OK,
-      message:
-        "Contact number submitted successfully",
+      message: "Contact number submitted successfully",
       data: result,
     });
   } catch (error) {
@@ -95,8 +94,7 @@ async function VerifyContactNumber(
     sendResponse(res, {
       success: true,
       statusCode: httpStatus.OK,
-      message:
-        "OTP verified successfully",
+      message: "OTP verified successfully",
       data: null,
     });
   } catch (error) {
@@ -125,8 +123,7 @@ async function resendOtp(req: Request, res: Response, next: NextFunction) {
     sendResponse(res, {
       success: true,
       statusCode: httpStatus.OK,
-      message:
-        "OTP resent to your provided contact number successfully",
+      message: "OTP resent to your provided contact number successfully",
       data: result,
     });
   } catch (error) {
@@ -159,9 +156,9 @@ async function uploadNidImages(
 
     const files = req.files as
       | {
-        frontImage?: Express.Multer.File[];
-        backImage?: Express.Multer.File[];
-      }
+          frontImage?: Express.Multer.File[];
+          backImage?: Express.Multer.File[];
+        }
       | undefined;
 
     const frontImage = files?.frontImage?.[0];
@@ -218,12 +215,16 @@ async function uploadNidImages(
       }
     }
 
-    const result = await applicationService.uploadNidImages(applicationId, contactNumber, {
-      frontImage,
-      backImage,
-      frontImageUnchanged,
-      backImageUnchanged,
-    });
+    const result = await applicationService.uploadNidImages(
+      applicationId,
+      contactNumber,
+      {
+        frontImage,
+        backImage,
+        frontImageUnchanged,
+        backImageUnchanged,
+      },
+    );
 
     sendResponse(res, {
       success: true,
@@ -514,7 +515,7 @@ async function submitNomineeInformation(
       throw new AppError(
         httpStatus.BAD_REQUEST,
         zodValidationResult.error.issues[0]?.message ??
-        "Invalid nominee information",
+          "Invalid nominee information",
       );
     }
 
@@ -572,7 +573,7 @@ async function submitSignature(
       throw new AppError(
         httpStatus.BAD_REQUEST,
         zodValidationResult.error.issues[0]?.message ??
-        "Invalid signature image",
+          "Invalid signature image",
       );
     }
 
@@ -588,7 +589,7 @@ async function submitSignature(
     const result = await applicationService.submitSignature(
       applicationId,
       signatureImage,
-      payload
+      payload,
     );
 
     sendResponse(res, {
@@ -645,8 +646,19 @@ async function confirmMyApplication(
       payload,
     );
 
-    res.clearCookie("accessToken");
-    res.clearCookie("refreshToken");
+    res.clearCookie("accessToken", {
+      httpOnly: true,
+      secure: config.node_env !== "DEVELOPMENT",
+      sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+      path: "/",
+    });
+
+    res.clearCookie("refreshToken", {
+      httpOnly: true,
+      secure: config.node_env !== "DEVELOPMENT",
+      sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+      path: "/",
+    });
 
     sendResponse(res, {
       success: true,
@@ -676,7 +688,9 @@ async function continuePreviousApplication(
       );
 
     const result = await applicationService.continuePreviousApplication(
-      applicationId, prevApplicationId);
+      applicationId,
+      prevApplicationId,
+    );
 
     res.clearCookie("accessToken");
     res.clearCookie("refreshToken");
@@ -700,8 +714,7 @@ async function continuePreviousApplication(
     sendResponse(res, {
       success: true,
       statusCode: httpStatus.OK,
-      message:
-        "Continue from previously completed step",
+      message: "Continue from previously completed step",
       data: result,
     });
   } catch (error) {
@@ -718,8 +731,7 @@ async function getNidImages(req: Request, res: Response, next: NextFunction) {
     sendResponse(res, {
       success: true,
       statusCode: httpStatus.OK,
-      message:
-        "NID images retrieved successfully",
+      message: "NID images retrieved successfully",
       data: result,
     });
   } catch (error) {
@@ -727,11 +739,7 @@ async function getNidImages(req: Request, res: Response, next: NextFunction) {
   }
 }
 
-async function myData(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) {
+async function myData(req: Request, res: Response, next: NextFunction) {
   try {
     const applicationId = req.user?.applicationId as string;
     // const applicationId = req.params.applicationId as string;
@@ -767,6 +775,6 @@ export const applicationController = {
   confirmMyApplication,
   continuePreviousApplication,
   getNidImages,
-  myData
+  myData,
   // getNidRecord,
 };

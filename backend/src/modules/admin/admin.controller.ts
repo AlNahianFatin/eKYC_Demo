@@ -1,64 +1,94 @@
-// import { adminService } from "./admin.service";
-// import { catchAsync } from "../../utils/catchAsync";
-// import type { Request, Response } from "express";
-// import httpStatus from "http-status";
-// import { sendResponse } from "../../utils/sendResponse";
+import { adminService } from "./admin.service";
+import { catchAsync } from "../../utils/catchAsync";
+import type { Request, Response } from "express";
+import httpStatus from "http-status";
+import { sendResponse } from "../../utils/sendResponse";
+import config from "../../config";
+import { AppError } from "../../utils/AppError";
 
-// const addNidRecord = catchAsync(async (req: Request, res: Response) => {
-//   const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-//   const photo = files?.["photo"] ? files["photo"][0] : null;
+const adminLogin = catchAsync(async (req: Request, res: Response) => {
+  const payload = req.body;
+  const result = await adminService.adminLogin(payload);
+  const { accessToken, refreshToken } = result;
 
-//   if (!photo)
-//     throw new Error("Please upload images of both sides of NID first");
+  res.cookie("accessToken", accessToken, {
+    httpOnly: true,
+    secure: config.node_env !== "DEVELOPMENT",
+    sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+    maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
+    path: "/",
+  });
+  res.cookie("refreshToken", refreshToken, {
+    httpOnly: true,
+    secure: config.node_env !== "DEVELOPMENT",
+    sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+    maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+    path: "/",
+  });
 
-//   const payload = req.body;
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "User logged in successfully",
+    data: {
+      accessToken,
+      refreshToken,
+    },
+  });
+});
 
-//   const result = await adminService.addNidRecord(payload, photo);
+const adminLogout = catchAsync(async (_req: Request, res: Response) => {
+  res.clearCookie("accessToken", {
+    httpOnly: true,
+    secure: config.node_env !== "DEVELOPMENT",
+    sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+    path: "/",
+  });
 
-//   sendResponse(res, {
-//     success: true,
-//     statusCode: httpStatus.CREATED,
-//     message: `NID record created successfully`,
-//     data: result,
-//   });
-// });
+  res.clearCookie("refreshToken", {
+    httpOnly: true,
+    secure: config.node_env !== "DEVELOPMENT",
+    sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+    path: "/",
+  });
 
-// const updateNidRecord = catchAsync(async (req: Request, res: Response) => {
-//   const id = req.params.id as string;
-//   const files = req.files as { [fieldname: string]: Express.Multer.File[] };
-//   const photo = files?.["photo"] ? files["photo"][0] : null;
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    success: true,
+    message: "User logged out successfully",
+    data: null,
+  });
+});
 
-//   if (!id) throw new Error("Please select a user record first!");
+const approveApplication = catchAsync(async (req: Request, res: Response) => {
+  const applicationId = req.params.applicationId as string;
 
-//   const payload = req.body;
+  const adminId = req.user?.adminId;
 
-//   const result = await adminService.updateNidRecord(id, payload, photo);
+  if (!adminId)
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "You are not authorized to approve applications!",
+    );
 
-//   sendResponse(res, {
-//     success: true,
-//     statusCode: httpStatus.OK,
-//     message: `NID record updated successfully`,
-//     data: result,
-//   });
-// });
+  if (!applicationId)
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      "Please select an application to approve",
+    );
 
-// const removeNidRecord = catchAsync(async (req: Request, res: Response) => {
-//   const id = req.params.id as string;
+  const result = await adminService.approveApplication(adminId, applicationId);
 
-//   if (!id) throw new Error("Please select an user record first!");
+  sendResponse(res, {
+    success: true,
+    statusCode: httpStatus.CREATED,
+    message: `NID record created successfully`,
+    data: result,
+  });
+});
 
-//   const result = await adminService.removeNidRecord(id);
-
-//   sendResponse(res, {
-//     success: true,
-//     statusCode: httpStatus.OK,
-//     message: `NID record deleted successfully`,
-//     data: result,
-//   });
-// });
-
-// export const adminController = {
-//   addNidRecord,
-//   updateNidRecord,
-//   removeNidRecord,
-// };
+export const adminController = {
+  adminLogin,
+  adminLogout,
+  approveApplication,
+};

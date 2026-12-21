@@ -12,10 +12,10 @@ export const CustomCode = {
   MAX_LIMIT_REACHED: "MAX_LIMIT_REACHED",
   SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT:
     "SECOND_APPLICATION_REQUIRES_DIFFERENT_PRODUCT",
+  MAX_ACCOUNTS_REACHED: "MAX_ACCOUNTS_REACHED",
 } as const;
 
-export type CustomCode =
-  (typeof CustomCode)[keyof typeof CustomCode];
+export type CustomCode = (typeof CustomCode)[keyof typeof CustomCode];
 
 type TResponseData<T> = {
   success: boolean;

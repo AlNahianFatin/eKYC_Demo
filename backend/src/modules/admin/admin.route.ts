@@ -1,25 +1,23 @@
-// import { Router } from "express";
-// import { upload } from "../../lib/multer";
-// import { adminController } from "./admin.controller";
+import { Router } from "express";
+import { adminController } from "./admin.controller";
+import { validateRequest } from "../../middlewares/validateRequest";
+import { AdminValidation } from "./admin.validation";
+import { auth } from "../../middlewares/auth";
 
-// const router = Router();
+const router = Router();
 
-// router.post("/add-nid-record",
-// 	upload.fields([
-// 		{
-// 			name: "photo",
-// 			maxCount: 1,
-// 		},
-// 	]), adminController.addNidRecord);
+router.post(
+  "/admin-login",
+  validateRequest(AdminValidation.LoginZodSchema),
+  adminController.adminLogin,
+);
 
-// router.put("/update-nid-record/:id",
-// 	upload.fields([
-// 		{
-// 			name: "photo",
-// 			maxCount: 1,
-// 		},
-// 	]), adminController.updateNidRecord);
+router.post("/admin-logout", adminController.adminLogout);
 
-// router.delete("/remove-nid-record/:id", adminController.removeNidRecord);
+router.patch(
+  "/approve-application/:applicationId",
+  auth(),
+  adminController.approveApplication,
+);
 
-// export const adminRoutes = router;
+export const adminRoutes = router;

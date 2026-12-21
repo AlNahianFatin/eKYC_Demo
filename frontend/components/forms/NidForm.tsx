@@ -60,6 +60,7 @@ const NidForm = () => {
         applicationId: string;
         stepsCompleted: number;
     } | null>(null);
+    const [warning, setWarning] = useState("");
 
     const [cameraSide, setCameraSide] = useState<NidSide | null>(null);
 
@@ -160,7 +161,7 @@ const NidForm = () => {
         }
 
         setLoading(true);
-        
+
         try {
             const formData = new FormData();
 
@@ -218,6 +219,13 @@ const NidForm = () => {
                 toast.error(message);
                 return;
             }
+            
+            if (result.customCode && result.customCode === CustomCode.MAX_ACCOUNTS_REACHED) {
+                const message = "You already have 2 accounts. Cannot apply for any more account!";
+                setError(message);
+                toast.error(message);
+                return;
+            }
 
             // Browser-only storage: never use this inside a Server Action.
             sessionStorage.setItem("ekyc:nid-uploaded", "1");
@@ -245,6 +253,19 @@ const NidForm = () => {
                 setResumeDialogOpen(true);
                 return;
             }
+
+            // else if (result.customCode && result.customCode === CustomCode.CONTINUE_WITH_WARNING) {
+            //     // setResumeApplication({
+            //     //     applicationId: result.data.applicationId,
+            //     //     stepsCompleted: result.data.stepsCompleted,
+            //     // });
+
+            //     setSuccess(result.message);
+            //     toast.info("You have already applied and completed 1 application. This will be your last application");
+
+            //     setResumeDialogOpen(true);
+            //     return;
+            // }
 
             else {
                 setSuccess(result.message);

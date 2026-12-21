@@ -16,6 +16,7 @@ declare global {
         applicationId: string;
         contactNumber: string;
         gender: Gender;
+        adminId?: string;
       };
     }
   }
@@ -47,16 +48,26 @@ export const auth = () => {
     if (!verifiedToken.success)
       throw new AppError(httpStatus.BAD_REQUEST, verifiedToken.error);
 
-    const { applicationId, contactNumber, gender } =
+    const { adminId, applicationId, contactNumber, gender } =
       verifiedToken.data as JwtPayload;
 
-    const user = await prisma.application.findUnique({
-      where: {
-        id: applicationId,
-        contactNumber,
-        gender,
-      },
-    });
+    let user = null;
+
+    if (!adminId) {
+      user = await prisma.application.findUnique({
+        where: {
+          id: applicationId,
+          contactNumber,
+          gender,
+        },
+      });
+    } else {
+      user = await prisma.admin.findUnique({
+        where: {
+          id: adminId,
+        },
+      });
+    }
 
     if (!user)
       throw new AppError(
@@ -68,6 +79,7 @@ export const auth = () => {
       applicationId,
       contactNumber,
       gender,
+      adminId,
     };
 
     next();

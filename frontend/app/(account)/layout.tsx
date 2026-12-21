@@ -2,13 +2,9 @@ import StepGuard from "@/components/auth/step-guard";
 import "../globals.css";
 
 export default function AccountLayout({
-    children,
+  children,
 }: Readonly<{
-    children: React.ReactNode;
+  children: React.ReactNode;
 }>) {
-    return (
-        <StepGuard>
-            {children}
-        </StepGuard>
-    );
+  return <StepGuard>{children}</StepGuard>;
 }

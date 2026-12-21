@@ -61,6 +61,7 @@ export interface Application {
     stepsCompleted: number;
     parentId: string;
     parentAccount: Account;
+    childAccount?: Account;
     createdAt: string;
     updatedAt: string;
     nationalId: string;

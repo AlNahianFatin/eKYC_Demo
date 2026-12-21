@@ -72,27 +72,21 @@ export const getNidImagesAction = async (): Promise<NidImagesResponse> => {
     if (!accessToken) {
       return {
         success: false,
-        message: "Your session has expired. Please log in again.",
+        message: "Your session has expired. Please restart from the start",
       };
     }
 
-    const response = await fetch(
-      `${BACKEND_URL}/application/getNidImages`,
-      {
-        method: "GET",
-        headers: {
-          Cookie: `accessToken=${accessToken}`,
-        },
-        cache: "no-store",
+    const response = await fetch(`${BACKEND_URL}/application/getNidImages`, {
+      method: "GET",
+      headers: {
+        Cookie: `accessToken=${accessToken}`,
       },
-    );
+      cache: "no-store",
+    });
 
     const result = (await response
       .json()
-      .catch(() => null)
-    ) as
-      | NidImagesResponse
-      | null;
+      .catch(() => null)) as NidImagesResponse | null;
 
     if (!response.ok || !result?.success || !result.data) {
       return {
@@ -115,7 +109,7 @@ export const getNidImagesAction = async (): Promise<NidImagesResponse> => {
       message: "Something went wrong while retrieving your NID images.",
     };
   }
-}
+};
 
 function failure(message: string, statusCode = 500): NidUploadResponse {
   return {
@@ -155,25 +149,17 @@ export const uploadNidImagesAction = async (
   const frontImage = isFile(frontEntry) ? frontEntry : null;
   const backImage = isFile(backEntry) ? backEntry : null;
 
-  const frontImageUnchanged =
-    formData.get("frontImageUnchanged") === "true";
+  const frontImageUnchanged = formData.get("frontImageUnchanged") === "true";
 
-  const backImageUnchanged =
-    formData.get("backImageUnchanged") === "true";
+  const backImageUnchanged = formData.get("backImageUnchanged") === "true";
 
   // Each side must have either a new file or a previously uploaded image.
   if (!frontImage && !frontImageUnchanged) {
-    return failure(
-      "Please upload the front side of your NID card.",
-      400,
-    );
+    return failure("Please upload the front side of your NID card.", 400);
   }
 
   if (!backImage && !backImageUnchanged) {
-    return failure(
-      "Please upload the back side of your NID card.",
-      400,
-    );
+    return failure("Please upload the back side of your NID card.", 400);
   }
 
   // Validate only files that are actually being uploaded.
@@ -226,15 +212,9 @@ export const uploadNidImagesAction = async (
   }
 
   // These flags tell the backend to reuse the corresponding saved image.
-  payload.append(
-    "frontImageUnchanged",
-    String(frontImageUnchanged),
-  );
+  payload.append("frontImageUnchanged", String(frontImageUnchanged));
 
-  payload.append(
-    "backImageUnchanged",
-    String(backImageUnchanged),
-  );
+  payload.append("backImageUnchanged", String(backImageUnchanged));
 
   const res = await fetch(
     `${BACKEND_URL}/application/uploadNidImages`,
@@ -296,12 +276,13 @@ export const uploadNidImagesAction = async (
   // sessionStorage.setItem("ekyc:nid-application-id", String(applicationId));
 
   return (
-    result ??
-    failure("Failed to upload or verify your NID images.", res.status)
+    result ?? failure("Failed to upload or verify your NID images.", res.status)
   );
 };
 
-export const continuePreviousApplicationAction = async (applicationId: string) => {
+export const continuePreviousApplicationAction = async (
+  applicationId: string,
+) => {
   const accessToken = await isAccessTokenExist();
 
   if (!accessToken || typeof accessToken !== "string") {
@@ -324,17 +305,20 @@ export const continuePreviousApplicationAction = async (applicationId: string) =
     );
   }
 
-  const res = await fetch(`${BACKEND_URL}/application/continuePreviousApplication`, {
-    method: "POST",
-    headers: {
-      Cookie: `accessToken=${accessToken}`,
-      "Content-Type": "application/json",
+  const res = await fetch(
+    `${BACKEND_URL}/application/continuePreviousApplication`,
+    {
+      method: "POST",
+      headers: {
+        Cookie: `accessToken=${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ applicationId }),
+      cache: "no-store",
     },
-    body: JSON.stringify({ applicationId }),
-    cache: "no-store",
-  });
+  );
 
-  const result = (await res.json().catch(() => null));
+  const result = await res.json().catch(() => null);
 
   if (!result || !result.success || !result.data) {
     if (res.status === httpStatus.NOT_FOUND) {
@@ -356,7 +340,11 @@ export const continuePreviousApplicationAction = async (applicationId: string) =
 
       const result = await res.json().catch(() => null);
 
-      if (!result?.success || !result?.data?.accessToken || !result?.data?.refreshToken) {
+      if (
+        !result?.success ||
+        !result?.data?.accessToken ||
+        !result?.data?.refreshToken
+      ) {
         console.error("Continue application response is invalid:", {
           status: res.status,
           success: result?.success,
@@ -369,8 +357,6 @@ export const continuePreviousApplicationAction = async (applicationId: string) =
           result?.message || "Failed to authenticate application continuation.",
         );
       }
-
-
 
       if (
         !clearRecordResult ||
@@ -391,7 +377,9 @@ export const continuePreviousApplicationAction = async (applicationId: string) =
       }
     }
 
-    throw new Error(result?.message || "Failed to authenticate application continuation.");
+    throw new Error(
+      result?.message || "Failed to authenticate application continuation.",
+    );
   }
 
   const cookieStore = await cookies();
@@ -414,4 +402,4 @@ export const continuePreviousApplicationAction = async (applicationId: string) =
   });
 
   return result;
-} 
+};
