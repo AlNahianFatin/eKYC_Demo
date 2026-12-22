@@ -83,7 +83,7 @@ model application {
 
     termsAccepted Boolean @default(false)
 
-    stepsCompleted Int @default(0)
+    stepsCompleted Int @default(1)
 
     parentId      String?  @unique
     parentAccount account? @relation(fields: [parentId], references: [id], onDelete: Cascade, onUpdate: Cascade)
