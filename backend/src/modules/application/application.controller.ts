@@ -281,7 +281,7 @@ async function verifyFace(req: Request, res: Response, next: NextFunction) {
     sendResponse(res, {
       success: true,
       statusCode: httpStatus.OK,
-      message: "Liveliness and face matching completed successfully.",
+      message: "Liveness and face matching completed successfully.",
       data: result,
     });
   } catch (error) {
@@ -658,13 +658,17 @@ async function confirmMyApplication(
       path: "/",
     });
 
-    res.cookie("accessToken", { submitted: true }, {
-      httpOnly: true,
-      secure: config.node_env !== "DEVELOPMENT",
-      sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
-      maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
-      path: "/",
-    });
+    res.cookie(
+      "accessToken",
+      { submitted: true },
+      {
+        httpOnly: true,
+        secure: config.node_env !== "DEVELOPMENT",
+        sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+        maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
+        path: "/",
+      },
+    );
 
     sendResponse(res, {
       success: true,

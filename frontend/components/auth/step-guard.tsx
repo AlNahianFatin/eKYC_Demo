@@ -13,7 +13,7 @@ const STEP_ROUTES: Record<string, number> = {
   "/create-account": 1,
   "/verify-account": 2,
   "/upload-nid": 3,
-  "/liveliness": 4,
+  "/liveness": 4,
   "/product-selection": 5,
   "/contact-information": 6,
   "/personal-information": 7,

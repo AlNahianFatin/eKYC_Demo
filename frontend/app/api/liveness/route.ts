@@ -1,7 +1,7 @@
 import httpStatus from "http-status";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { isChallengeList } from "@/lib/liveliness";
+import { isChallengeList } from "@/lib/liveness";
 import { verifyToken } from "@/lib/server/livenessToken";
 import config from "@/config";
 

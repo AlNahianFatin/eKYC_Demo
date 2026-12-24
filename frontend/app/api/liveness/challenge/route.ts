@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { generateChallenges } from "@/lib/liveliness";
+import { generateChallenges } from "@/lib/liveness";
 import { issueToken } from "@/lib/server/livenessToken";
 
 export async function GET(request: Request) {

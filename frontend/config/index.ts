@@ -20,7 +20,7 @@ export default {
 
   backend_url: process.env.BACKEND_URL,
 
-  liveliness_secret: process.env.LIVELINESS_SECRET,
+  liveness_secret: process.env.LIVENESS_SECRET,
 
   jwt_access_secret: process.env.JWT_ACCESS_SECRET,
   jwt_access_expires_in: process.env.JWT_ACCESS_EXPIRES_IN || '1d',

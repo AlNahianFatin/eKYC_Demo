@@ -28,7 +28,7 @@ This module checks MIME declarations and file signatures and limits each image t
 
 After all browser liveness challenges pass, the frontend captures a fresh JPEG
 still from the live camera and submits it to `POST /api/v1/nid/verifyFace`
-through the Next.js `/api/liveliness` route. The backend authenticates the
+through the Next.js `/api/liveness` route. The backend authenticates the
 application, validates the signed liveness session and challenge sequence,
 receives the selfie with Multer memory storage, downloads the portrait URL
 returned by the mock Government NID API (stored on the application as `photo`),

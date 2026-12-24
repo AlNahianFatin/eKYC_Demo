@@ -22,7 +22,7 @@ export const steps: Step[] = [
     { number: 1, title: "Account Creation", href: "/create-account" },
     { number: 2, title: "Verify Account", href: "/verify-account" },
     { number: 3, title: "Upload NID", href: "/upload-nid" },
-    { number: 4, title: "Check Liveliness", href: "/liveliness" },
+    { number: 4, title: "Check Liveness", href: "/liveness" },
     { number: 5, title: "Product Selection", href: "/product-selection" },
     { number: 6, title: "Contact Information", href: "/contact-information" },
     { number: 7, title: "Personal Information", href: "/personal-information" },

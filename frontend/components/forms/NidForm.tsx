@@ -258,7 +258,7 @@ const NidForm = () => {
                 setSuccess(result.message);
                 toast.success(result.message);
             }
-            router.push("/liveliness");
+            router.push("/liveness");
         }
         catch (error: unknown) {
             const message =
@@ -539,7 +539,7 @@ const NidForm = () => {
                                 setResumeDialogOpen(false);
                                 setResumeApplication(null);
 
-                                router.push("/liveliness");
+                                router.push("/liveness");
                             }}
                         >
                             No, reapply

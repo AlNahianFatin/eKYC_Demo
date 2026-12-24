@@ -36,7 +36,7 @@ export default {
   government_api_url: process.env.GOVERNMENT_API_URL,
   government_mock_api_key: process.env.GOVERNMENT_MOCK_API_KEY,
 
-  liveliness_secret: process.env.LIVELINESS_SECRET,
+  liveness_secret: process.env.LIVENESS_SECRET,
 
   face_recognition_python: process.env.FACE_RECOGNITION_PYTHON,
   face_recognition_sdk_path: process.env.FACE_RECOGNITION_SDK_PATH,

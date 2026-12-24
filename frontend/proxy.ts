@@ -17,7 +17,7 @@ export const config = {
         "/create-account",
         "/verify-account",
         "/upload-nid",
-        "/liveliness",
+        "/liveness",
         "/product-selection",
         "/contact-information",
         "/personal-information",

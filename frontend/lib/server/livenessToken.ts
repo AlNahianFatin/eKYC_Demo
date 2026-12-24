@@ -1,6 +1,6 @@
 import "server-only";
 import config, { NodeEnvTypes } from "@/config";
-import type { ChallengeType } from "@/lib/liveliness";
+import type { ChallengeType } from "@/lib/liveness";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 /**
@@ -23,14 +23,14 @@ export interface LivenessTokenPayload {
 const TTL_MS = 5 * 60 * 1000;
 
 function secret(): string {
-    const s = config.liveliness_secret;
+    const s = config.liveness_secret;
     if (s)
         return s;
 
     if (config.node_env === NodeEnvTypes.PRODUCTION) {
         throw new Error("LIVENESS_SECRET is not set");
     }
-    return "dev-only-liveliness-secret-change-me";
+    return "dev-only-liveness-secret-change-me";
 }
 
 function sign(data: string): string {

@@ -4,16 +4,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FaCheckCircle } from "react-icons/fa";
 import { toast } from "sonner";
-import LivelinessCheck, {
-    type LivelinessEvidence,
-} from "@/components/LivelinessCheck";
+import LivenessCheck, {
+    type LivenessEvidence,
+} from "@/components/LivenessCheck";
 import { Spinner } from "@/components/ui/spinner";
 import {
     type ChallengeType,
     type FailReason,
     isChallengeList,
-    LIVELINESS_CONFIG,
-} from "@/lib/liveliness";
+    LIVENESS_CONFIG,
+} from "@/lib/liveness";
 import Steps from "@/components/Steps";
 
 type Stage =
@@ -30,7 +30,7 @@ const FAIL_MESSAGES: Record<FailReason, string> = {
     multiple_faces: "More than one face was visible in the camera.",
 };
 
-const LivelinessClientPage = () => {
+const LivenessClientPage = () => {
     const router = useRouter();
 
     const [stage, setStage] = useState<Stage>("intro");
@@ -51,7 +51,7 @@ const LivelinessClientPage = () => {
         const next = attempt + 1;
         setAttempt(next);
         setMessage(msg);
-        setStage(next >= LIVELINESS_CONFIG.maxAttempts ? "locked" : "retry");
+        setStage(next >= LIVENESS_CONFIG.maxAttempts ? "locked" : "retry");
     };
 
     const start = async () => {
@@ -59,7 +59,7 @@ const LivelinessClientPage = () => {
         setMessage("");
 
         try {
-            const res = await fetch("/api/liveliness/challenge", {
+            const res = await fetch("/api/liveness/challenge", {
                 cache: "no-store",
             });
             const data = await res.json();
@@ -84,7 +84,7 @@ const LivelinessClientPage = () => {
         }
     };
 
-    const submit = async (evidence: LivelinessEvidence) => {
+    const submit = async (evidence: LivenessEvidence) => {
         if (!session) return;
 
         setStage("submitting");
@@ -104,7 +104,7 @@ const LivelinessClientPage = () => {
                 form.append(`frame_${i}`, frame, `frame_${i}.jpg`);
             });
 
-            const res = await fetch("/api/liveliness", {
+            const res = await fetch("/api/liveness", {
                 method: "POST",
                 body: form,
             });
@@ -119,8 +119,8 @@ const LivelinessClientPage = () => {
                 return;
             }
 
-            sessionStorage.setItem("ekyc:liveliness-session", data.sessionId);
-            toast.success("Liveliness and face matching completed.");
+            sessionStorage.setItem("ekyc:liveness-session", data.sessionId);
+            toast.success("Liveness and face matching completed.");
             setStage("success");
 
             router.push("/product-selection");
@@ -133,7 +133,7 @@ const LivelinessClientPage = () => {
         }
     };
 
-    const attemptsLeft = LIVELINESS_CONFIG.maxAttempts - attempt;
+    const attemptsLeft = LIVENESS_CONFIG.maxAttempts - attempt;
 
     return (
         <div className="my-4 bg-white px-4 sm:px-6 lg:px-8">
@@ -144,7 +144,7 @@ const LivelinessClientPage = () => {
                     <div className="bg-linear-to-r from-emerald-300 to-teal-900 px-6 py-4 sm:px-10 text-white text-center sm:text-left flex flex-col sm:flex-row justify-center items-center gap-4">
                         <div className="flex flex-col justify-center items-center">
                             <h1 className="text-2xl sm:text-2xl font-bold mt-1">
-                                Check Liveliness
+                                Check Liveness
                             </h1>
                         </div>
                     </div>
@@ -176,7 +176,7 @@ const LivelinessClientPage = () => {
                                         type="button"
                                         onClick={start}
                                         className="px-8 py-4 w-full sm:w-auto inline-flex items-center justify-center rounded-xl text-white font-semibold text-sm shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20">
-                                        Start Liveliness Check
+                                        Start Liveness Check
                                     </button>
                                 </div>
                             </div>
@@ -190,7 +190,7 @@ const LivelinessClientPage = () => {
                         )}
 
                         {stage === "check" && session && (
-                            <LivelinessCheck
+                            <LivenessCheck
                                 // New mount (new camera + session) for every attempt.
                                 key={session.token}
                                 challenges={session.challenges}
@@ -264,4 +264,4 @@ const LivelinessClientPage = () => {
     );
 };
 
-export default LivelinessClientPage;
+export default LivenessClientPage;

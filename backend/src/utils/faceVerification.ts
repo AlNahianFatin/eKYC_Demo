@@ -32,7 +32,7 @@ function rejectProof(message: string): never {
 }
 
 export function verifyLivenessProof(token: string, rawEvidence: string): void {
-  const secret = config.liveliness_secret;
+  const secret = config.liveness_secret;
   if (!secret) {
     throw new AppError(
       httpStatus.INTERNAL_SERVER_ERROR,
