@@ -75,6 +75,12 @@ export const auth = () => {
         "You don't have permission to access this resource.",
       );
 
+    if (!adminId && "termsAccepted" in user && user.termsAccepted)
+      throw new AppError(
+        httpStatus.UNAUTHORIZED,
+        "This application has already been submitted and can no longer be changed.",
+      );
+
     req.user = {
       applicationId,
       contactNumber,
