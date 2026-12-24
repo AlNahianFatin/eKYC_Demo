@@ -268,7 +268,10 @@ export const uploadNidImagesAction = async (
       }
     }
 
-    throw new Error(result?.message || "Failed to upload NID images.");
+    return {
+      success: false,
+      message: result?.message || "Failed to upload NID images.",
+    } as NidUploadResponse;
   }
 
   // sessionStorage.setItem("ekyc:nid-uploaded", "1");
@@ -353,9 +356,10 @@ export const continuePreviousApplicationAction = async (
           message: result?.message,
         });
 
-        throw new Error(
-          result?.message || "Failed to authenticate application continuation.",
-        );
+        return {
+          success: false,
+          message: result?.message || "Failed to authenticate application continuation.",
+        }
       }
 
       if (
@@ -377,9 +381,10 @@ export const continuePreviousApplicationAction = async (
       }
     }
 
-    throw new Error(
-      result?.message || "Failed to authenticate application continuation.",
-    );
+    return {
+      success: false,
+      message: result?.message || "Failed to authenticate application continuation.",
+    } as NidUploadResponse;
   }
 
   const cookieStore = await cookies();

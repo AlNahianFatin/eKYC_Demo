@@ -42,7 +42,10 @@ export const submitContactNumberAction = async (
   // formData: FormData,
 ): Promise<SubmitContactNumberResponse> => {
   if (!contactNumber) {
-    throw new Error("A valid contact number is required");
+    return {
+      success: false,
+      message: "A valid contact number is required",
+    } as SubmitContactNumberResponse;
   }
 
   const res = await fetch(`${BACKEND_URL}/application/submitContactNumber`, {
@@ -61,7 +64,10 @@ export const submitContactNumberAction = async (
     .catch(() => null)) as SubmitContactNumberResponse;
 
   if (!res.ok || !result.success || !result.data)
-    throw new Error(result?.message || "Failed to add contact number");
+    return {
+      success: false,
+      message: result?.message || "Failed to add contact number",
+    } as SubmitContactNumberResponse;
 
   const cookieStore = await cookies();
 
@@ -89,7 +95,11 @@ export const verifyContactNumberAction = async (
   otp: string,
   // formData: FormData,
 ): Promise<VerifyContactNumberResponse> => {
-  if (!otp) throw new Error("A valid otp is required");
+  if (!otp)
+    return {
+      success: false,
+      message: "A valid otp is required",
+    } as VerifyContactNumberResponse;
 
   const accessToken = await isAccessTokenExist();
 
@@ -130,7 +140,10 @@ export const verifyContactNumberAction = async (
     .catch(() => null)) as VerifyContactNumberResponse;
 
   if (!res.ok || !result.success)
-    throw new Error(result?.message || "Failed to verify contact number");
+    return {
+      success: false,
+      message: result?.message || "Failed to verify contact number",
+    } as VerifyContactNumberResponse;
 
   return result;
 };
@@ -170,7 +183,10 @@ export const resendOtpAction = async (): Promise<ResendOtpResponse> => {
   const result = (await res.json().catch(() => null)) as ResendOtpResponse;
 
   if (!res.ok || !result.success)
-    throw new Error(result?.message || "Failed to resend OTP");
+    return {
+      success: false,
+      message: result?.message || "Failed to resend OTP",
+    } as ResendOtpResponse;
 
   return result;
 };

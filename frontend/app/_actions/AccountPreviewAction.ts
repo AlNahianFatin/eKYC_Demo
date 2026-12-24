@@ -3,7 +3,6 @@
 import { cookies } from "next/headers";
 import type { Application } from "@/types/Application.type";
 import type { TResponseData } from "@/types/Response.type";
-import { ClearCookies } from "@/service/clearCookies";
 
 const BACKEND_URL = (
   process.env.BACKEND_URL ?? "http://localhost:5000/api/v1"

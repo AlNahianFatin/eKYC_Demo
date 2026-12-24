@@ -67,7 +67,10 @@ export const submitAccountInformationAction = async (
     .catch(() => null)) as AccountInformationResponse;
 
   if (!res.ok || !result.success || !result.data) {
-    throw new Error(result?.message || "Failed to submit contact information");
+    return {
+      success: false,
+      message: result?.message || "Failed to submit contact information",
+    } as AccountInformationResponse;
   }
 
   return result;

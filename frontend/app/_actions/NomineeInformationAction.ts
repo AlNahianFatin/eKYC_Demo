@@ -23,7 +23,10 @@ export const submitNomineeInformationAction = async (
   payload: FormData,
 ): Promise<SubmitNomineeInformationResponse> => {
   if (!payload) {
-    throw new Error("Please fill up all the required fields first!");
+    return {
+      success: false,
+      message: "Please fill up all the required fields first!",
+    } as SubmitNomineeInformationResponse;
   }
   const accessToken = await isAccessTokenExist();
 
@@ -65,7 +68,10 @@ export const submitNomineeInformationAction = async (
     .catch(() => null)) as SubmitNomineeInformationResponse;
 
   if (!res.ok || !result.success || !result.data)
-    throw new Error(result?.message || "Failed to submit nominee information");
+    return {
+      success: false,
+      message: result?.message || "Failed to submit nominee information",
+    } as SubmitNomineeInformationResponse;
 
   return result;
 };

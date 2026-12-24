@@ -75,15 +75,19 @@ export const getNidPersonalInformationAction =
     );
 
     if (res.status !== 200) {
-      throw new Error(
-        `Failed to fetch personal information NID record. Status: ${res.status}`,
-      );
+      return {
+        success: false,
+        message: `Failed to fetch personal information NID record. Status: ${res.status}`,
+      } as NidResponse;
     }
 
     const result = (await res.json().catch(() => null)) as NidResponse;
 
     if (!res.ok || !result.success || !result.data) {
-      throw new Error(result?.message || "Failed to add selected product");
+      return {
+        success: false,
+        message: result?.message || "Failed to add selected product",
+      } as NidResponse;
     }
 
     return result;
@@ -135,7 +139,10 @@ export const submitPersonalInformationAction = async (
     .catch(() => null)) as PersonalInformationResponse;
 
   if (!res.ok || !result.success || !result.data) {
-    throw new Error(result?.message || "Failed to submit personal information");
+    return {
+      success: false,
+      message: result?.message || "Failed to submit personal information",
+    } as PersonalInformationResponse;
   }
 
   const cookieStore = await cookies();

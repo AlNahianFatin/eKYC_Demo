@@ -74,13 +74,20 @@ export const getAllBranches = async (): Promise<BranchesResponse> => {
   });
 
   if (res.status !== 200) {
-    throw new Error(`Failed to fetch branches. Status: ${res.status}`);
+    return {
+      success: false,
+      message: `Failed to fetch branches. Status: ${res.status}`,
+    } as BranchesResponse;
   }
 
   const result = (await res.json().catch(() => null)) as BranchesResponse;
 
   if (!res.ok || !result.success || !result.data) {
-    throw new Error(result?.message || "Failed to get the branch data");
+    return {
+      success: false,
+      message: result?.message || "Failed to get the branch data",
+    } as BranchesResponse;
+
   }
 
   return result;
@@ -89,20 +96,47 @@ export const getAllBranches = async (): Promise<BranchesResponse> => {
 export const submitProductSelectionAction = async (
   payload: ProductSelectionPayload,
 ): Promise<ProductSelectionResponse> => {
-  if (!payload.accountType) throw new Error("Please select an account type");
+  if (!payload.accountType) {
+    return {
+      success: false,
+      message: "Please select an account type",
+    } as ProductSelectionResponse;
+  }
 
-  if (!payload.transactionPlan)
-    throw new Error("Please select a transaction plan");
+  if (!payload.transactionPlan) {
+    return {
+      success: false,
+      message: "Please select a transaction plan",
+    } as ProductSelectionResponse;
+  }
 
-  if (!payload.ownershipType)
-    throw new Error("Please select an ownership type");
+  if (!payload.ownershipType) {
+    return {
+      success: false,
+      message: "Please select an ownership type",
+    } as ProductSelectionResponse;
+  }
 
-  if (!payload.branchId) throw new Error("Please select your preferred branch");
+  if (!payload.branchId) {
+    return {
+      success: false,
+      message: "Please select your preferred branch",
+    } as ProductSelectionResponse;
+  }
 
-  if (!payload.currency) throw new Error("Please select the currency");
+  if (!payload.currency) {
+    return {
+      success: false,
+      message: "Please select the currency",
+    } as ProductSelectionResponse;
+  }
 
-  if (!payload.product)
-    throw new Error("Please select a product based on account type");
+  if (!payload.product) {
+    return {
+      success: false,
+      message: "Please select a product based on account type",
+    } as ProductSelectionResponse;
+  }
 
   const accessToken = await isAccessTokenExist();
 
@@ -144,7 +178,10 @@ export const submitProductSelectionAction = async (
     .catch(() => null)) as ProductSelectionResponse;
 
   if (!res.ok || !result.success || !result.data) {
-    throw new Error(result?.message || "Failed to add selected product");
+    return {
+      success: false,
+      message: result?.message || "Failed to add selected product",
+    } as ProductSelectionResponse;
   }
 
   return result;

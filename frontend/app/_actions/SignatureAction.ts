@@ -22,7 +22,10 @@ export const submitSignatureAction = async (
   payload: FormData,
 ): Promise<SubmitSignatureResponse> => {
   if (!payload) {
-    throw new Error("Please fill up all the required fields first!");
+    return {
+      success: false,
+      message: "Please fill up all the required fields first!",
+    } as SubmitSignatureResponse;
   }
   const accessToken = await isAccessTokenExist();
 
@@ -60,8 +63,12 @@ export const submitSignatureAction = async (
     .json()
     .catch(() => null)) as SubmitSignatureResponse;
 
-  if (!res.ok || !result.success || !result.data)
-    throw new Error(result?.message || "Failed to submit signature");
+  if (!res.ok || !result.success || !result.data) {
+    return {
+      success: false,
+      message: result?.message || "Failed to submit signature",
+    } as SubmitSignatureResponse;
+  }
 
   return result;
 };

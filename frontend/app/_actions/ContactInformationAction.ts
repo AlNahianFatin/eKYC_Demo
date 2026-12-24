@@ -73,13 +73,19 @@ export const getNidAddressesAction =
     );
 
     if (res.status !== 200) {
-      throw new Error(`Failed to fetch NID addresses. Status: ${res.status}`);
+      return {
+        success: false,
+        message: `Failed to fetch NID addresses. Status: ${res.status}`,
+      } as NidAddressesResponse;
     }
 
     const result = (await res.json().catch(() => null)) as NidAddressesResponse;
 
     if (!res.ok || !result.success || !result.data) {
-      throw new Error(result?.message || "Failed to add selected product");
+      return {
+        success: false,
+        message: result?.message || "Failed to add selected product",
+      } as NidAddressesResponse;
     }
 
     return result;
@@ -131,7 +137,10 @@ export const submitContactInformationAction = async (
     .catch(() => null)) as ContactInformationResponse;
 
   if (!res.ok || !result.success || !result.data) {
-    throw new Error(result?.message || "Failed to submit contact information");
+    return {
+      success: false,
+      message: result?.message || "Failed to submit contact information",
+    } as ContactInformationResponse;
   }
 
   return result;
