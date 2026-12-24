@@ -254,19 +254,6 @@ const NidForm = () => {
                 return;
             }
 
-            // else if (result.customCode && result.customCode === CustomCode.CONTINUE_WITH_WARNING) {
-            //     // setResumeApplication({
-            //     //     applicationId: result.data.applicationId,
-            //     //     stepsCompleted: result.data.stepsCompleted,
-            //     // });
-
-            //     setSuccess(result.message);
-            //     toast.info("You have already applied and completed 1 application. This will be your last application");
-
-            //     setResumeDialogOpen(true);
-            //     return;
-            // }
-
             else {
                 setSuccess(result.message);
                 toast.success(result.message);

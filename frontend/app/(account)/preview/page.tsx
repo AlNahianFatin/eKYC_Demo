@@ -4,7 +4,7 @@ import RedirectToast from "@/components/auth/redirect-toast";
 import Steps from "@/components/Steps";
 import { Suspense } from "react";
 
-export default async function UploadSignaturePage() {
+export default async function AccountPreviewPage() {
   return (
     <AuthGuard>
       <Suspense fallback={null}>
