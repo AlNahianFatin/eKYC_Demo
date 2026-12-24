@@ -1,7 +1,7 @@
 import "server-only";
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import type { ChallengeType } from "@/lib/liveliness";
 import config, { NodeEnvTypes } from "@/config";
+import type { ChallengeType } from "@/lib/liveliness";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 /**
  * Stateless, HMAC-signed liveness session token.
@@ -24,7 +24,7 @@ const TTL_MS = 5 * 60 * 1000;
 
 function secret(): string {
     const s = config.liveliness_secret;
-    if (s) 
+    if (s)
         return s;
 
     if (config.node_env === NodeEnvTypes.PRODUCTION) {
@@ -55,7 +55,7 @@ export function issueToken(challenges: ChallengeType[]): {
 export function verifyToken(token: string): LivenessTokenPayload | null {
     const [body, sig, extra] = token.split(".");
 
-    if (!body || !sig || extra !== undefined) 
+    if (!body || !sig || extra !== undefined)
         return null;
 
     const expected = Buffer.from(sign(body));
@@ -75,7 +75,7 @@ export function verifyToken(token: string): LivenessTokenPayload | null {
             return null;
         }
         return payload;
-    } catch(error) {
+    } catch (error) {
         console.error(error)
         return null;
     }

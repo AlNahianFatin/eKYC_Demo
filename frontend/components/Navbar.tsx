@@ -38,6 +38,7 @@ export default function Navbar() {
                 className="max-w-fit"
                 width={250}
                 height={100}
+                loading="eager"
                 alt="Basic Bank Logo"
               />
             </div>

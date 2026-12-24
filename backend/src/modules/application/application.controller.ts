@@ -3,14 +3,12 @@ import { hasValidImageSignature } from "../../middlewares/nidUpload";
 import httpStatus from "http-status";
 import type { NextFunction, Request, Response } from "express";
 import {
-  nidUploadBodyZodSchema,
   submitNomineeInfoZodSchema,
   submitSignatureZodSchema,
 } from "./application.validation";
 import type {
   AccountInformationPayload,
   ContactInformation,
-  NidUploadRequest,
   PersonalInformationPayload,
   SelectProduct,
 } from "./application.interface";
@@ -657,6 +655,14 @@ async function confirmMyApplication(
       httpOnly: true,
       secure: config.node_env !== "DEVELOPMENT",
       sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+      path: "/",
+    });
+
+    res.cookie("accessToken", { submitted: true }, {
+      httpOnly: true,
+      secure: config.node_env !== "DEVELOPMENT",
+      sameSite: config.node_env === "DEVELOPMENT" ? "lax" : "none",
+      maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
       path: "/",
     });
 
