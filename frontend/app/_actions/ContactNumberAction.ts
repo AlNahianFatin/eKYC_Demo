@@ -73,7 +73,7 @@ export const submitContactNumberAction = async (
 
   const cookieOptions = {
     httpOnly: true,
-    secure: config.node_env === NodeEnvTypes.PRODUCTION,
+    secure: config.next_public_node_env === NodeEnvTypes.PRODUCTION,
     sameSite: "lax" as const,
     path: "/",
   };

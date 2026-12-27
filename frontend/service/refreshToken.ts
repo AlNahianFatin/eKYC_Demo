@@ -63,8 +63,8 @@ export const isAccessTokenExist = async () => {
 
       cookieStore.set("accessToken", newAccessToken, {
         httpOnly: true,
-        secure: config.node_env !== "development",
-        sameSite: config.node_env === "development" ? "lax" : "none",
+        secure: config.next_public_node_env !== "development",
+        sameSite: config.next_public_node_env === "development" ? "lax" : "none",
         maxAge: 1000 * 60 * 60 * 24, // 24 hour or 1 day
       });
 

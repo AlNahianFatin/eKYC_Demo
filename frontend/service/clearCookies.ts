@@ -8,7 +8,7 @@ export async function ClearCookies() {
 
   cookieStore.set("accessToken", "", {
     httpOnly: true,
-    secure: config.node_env === NodeEnvTypes.PRODUCTION,
+    secure: config.next_public_node_env === NodeEnvTypes.PRODUCTION,
     sameSite: "lax",
     path: "/",
     expires: new Date(0),
@@ -16,7 +16,7 @@ export async function ClearCookies() {
 
   cookieStore.set("refreshToken", "", {
     httpOnly: true,
-    secure: config.node_env === NodeEnvTypes.PRODUCTION,
+    secure: config.next_public_node_env === NodeEnvTypes.PRODUCTION,
     sameSite: "lax",
     path: "/",
     expires: new Date(0),

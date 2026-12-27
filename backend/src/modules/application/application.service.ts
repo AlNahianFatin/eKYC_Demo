@@ -1205,49 +1205,49 @@ async function uploadNidImages(
 
   const savedFrontImage = prevApplication.frontNidImage
     ? {
-        url: prevApplication.frontNidImage,
-        publicId: prevApplication.frontNidImagePublicId,
-      }
+      url: prevApplication.frontNidImage,
+      publicId: prevApplication.frontNidImagePublicId,
+    }
     : prevAccount?.frontNidImage
       ? {
-          url: prevAccount.frontNidImage,
-          publicId: prevAccount.frontNidImagePublicId,
-        }
+        url: prevAccount.frontNidImage,
+        publicId: prevAccount.frontNidImagePublicId,
+      }
       : {
-          url: prevApplicationNidImages?.frontNidImage
-            ? prevApplicationNidImages?.frontNidImage
-            : prevAccountNidImages?.frontNidImage
-              ? prevAccountNidImages.frontNidImage
-              : null,
-          publicId: prevApplicationNidImages?.frontNidImagePublicId
-            ? prevApplicationNidImages?.frontNidImagePublicId
-            : prevAccountNidImages?.frontNidImagePublicId
-              ? prevAccountNidImages.frontNidImagePublicId
-              : null,
-        };
+        url: prevApplicationNidImages?.frontNidImage
+          ? prevApplicationNidImages?.frontNidImage
+          : prevAccountNidImages?.frontNidImage
+            ? prevAccountNidImages.frontNidImage
+            : null,
+        publicId: prevApplicationNidImages?.frontNidImagePublicId
+          ? prevApplicationNidImages?.frontNidImagePublicId
+          : prevAccountNidImages?.frontNidImagePublicId
+            ? prevAccountNidImages.frontNidImagePublicId
+            : null,
+      };
 
   const savedBackImage = prevApplication.backNidImage
     ? {
-        url: prevApplication.backNidImage,
-        publicId: prevApplication.backNidImagePublicId,
-      }
+      url: prevApplication.backNidImage,
+      publicId: prevApplication.backNidImagePublicId,
+    }
     : prevAccount?.backNidImage
       ? {
-          url: prevAccount.backNidImage,
-          publicId: prevAccount.backNidImagePublicId,
-        }
+        url: prevAccount.backNidImage,
+        publicId: prevAccount.backNidImagePublicId,
+      }
       : {
-          url: prevApplicationNidImages?.backNidImage
-            ? prevApplicationNidImages?.backNidImage
-            : prevAccountNidImages?.backNidImage
-              ? prevAccountNidImages.backNidImage
-              : null,
-          publicId: prevApplicationNidImages?.backNidImagePublicId
-            ? prevApplicationNidImages?.backNidImagePublicId
-            : prevAccountNidImages?.backNidImagePublicId
-              ? prevAccountNidImages.backNidImagePublicId
-              : null,
-        };
+        url: prevApplicationNidImages?.backNidImage
+          ? prevApplicationNidImages?.backNidImage
+          : prevAccountNidImages?.backNidImage
+            ? prevAccountNidImages.backNidImage
+            : null,
+        publicId: prevApplicationNidImages?.backNidImagePublicId
+          ? prevApplicationNidImages?.backNidImagePublicId
+          : prevAccountNidImages?.backNidImagePublicId
+            ? prevAccountNidImages.backNidImagePublicId
+            : null,
+      };
 
   // Validate unchanged images.
   if (
@@ -1336,8 +1336,8 @@ async function uploadNidImages(
 
   const fields = changedOcrText
     ? extractFields(changedOcrText, {
-        requireNidNumber: false,
-      })
+      requireNidNumber: false,
+    })
     : null;
 
   // -------------------------------------------------------
@@ -1404,12 +1404,12 @@ async function uploadNidImages(
         },
         ...(accountsWithSameNid.length > 0
           ? [
-              {
-                parentId: {
-                  in: accountsWithSameNid.map((account) => account.id),
-                },
+            {
+              parentId: {
+                in: accountsWithSameNid.map((account) => account.id),
               },
-            ]
+            },
+          ]
           : []),
       ],
     },
@@ -1437,15 +1437,25 @@ async function uploadNidImages(
   // - parentId is populated;
   // - parentAccount exists.
 
-  const resumableApplication = otherApplications.find(
+  const resumableCurrentApplication = prevApplication.stepsCompleted >= 3 && prevApplication.stepsCompleted < 11;
+
+  if (resumableCurrentApplication) {
+    return {
+      applicationId: prevApplication.id,
+      stepsCompleted: prevApplication.stepsCompleted,
+      customCode: CustomCode.RESUME_EXISTING_APPLICATION,
+    };
+  }
+
+  const resumablePreviousApplication = otherApplications.find(
     (application) =>
       application.stepsCompleted >= 3 && application.stepsCompleted < 11,
   );
 
-  if (resumableApplication) {
+  if (resumablePreviousApplication) {
     return {
-      applicationId: resumableApplication.id,
-      stepsCompleted: resumableApplication.stepsCompleted,
+      applicationId: resumablePreviousApplication.id,
+      stepsCompleted: resumablePreviousApplication.stepsCompleted,
       customCode: CustomCode.RESUME_EXISTING_APPLICATION,
     };
   }

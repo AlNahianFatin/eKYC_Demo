@@ -4,9 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 
 export default function Navbar() {
+  const isProduction = process.env.NEXT_PUBLIC_NODE_ENV?.toLowerCase() === "production";
+
   return (
     <header className="fixed top-0 z-50 w-full">
-      <div className="flex-col h-auto items-center justify-center sm:px-5 w-100vw shadow-lg bg-white">
+      <div className="flex-col h-auto items-center justify-center w-100vw shadow-lg bg-white">
         <div className="flex flex-row items-center justify-center">
           <Link className="flex flex-row m-2" href="https://basicbankplc.com">
             <div className="relative w-fit flex">
@@ -41,9 +43,17 @@ export default function Navbar() {
                 loading="eager"
                 alt="Basic Bank Logo"
               />
+
             </div>
           </Link>
         </div>
+        {isProduction && (
+          <div className="bg-emerald-200/50 outline-2 outline-emerald-500 w-full p-1 flex items-center justify-center animate-pulse">
+            <p className="text-center">
+              This is a demo mock eKYC system and does not represent any real bank application!
+            </p>
+          </div>
+        )}
       </div>
     </header>
   );

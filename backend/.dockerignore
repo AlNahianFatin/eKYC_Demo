@@ -1,0 +1,11 @@
+node_modules
+.venv-face
+**/__pycache__
+.env
+.env.*
+dist
+generated
+logs
+*.db
+*.zip
+.git

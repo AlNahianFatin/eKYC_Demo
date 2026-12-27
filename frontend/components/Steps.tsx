@@ -47,8 +47,11 @@ const Steps = ({ stepNumber }: { stepNumber: number }) => {
     //     }
     // };
 
+    const isProduction = process.env.NEXT_PUBLIC_NODE_ENV?.toLowerCase() === "production";
+
     return (
-        <Breadcrumb className="my-4">
+        // <Breadcrumb className="my-4">
+        <Breadcrumb className={`my-4 ${isProduction ? 'mt-14' : ''}`}>
             <BreadcrumbList className="flex flex-wrap items-center gap-1.5">
                 {visibleSteps.map((step, index) => {
                     const previousStep = visibleSteps[index - 1];

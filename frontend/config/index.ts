@@ -8,11 +8,11 @@ export enum NodeEnvTypes {
   PRODUCTION = "production",
 }
 
-const currentNodeEnv = process.env.NODE_ENV?.toUpperCase();
+const currentNodeEnv = process.env.NEXT_PUBLIC_NODE_ENV?.toUpperCase();
 
 export default {
   port: Number(process.env.PORT) || 3000,
-  node_env:
+  next_public_node_env:
     currentNodeEnv === NodeEnvTypes.DEVELOPMENT
       ? NodeEnvTypes.DEVELOPMENT
       : NodeEnvTypes.PRODUCTION,

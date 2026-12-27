@@ -612,9 +612,12 @@ const ContactInformationForm = ({
     };
 
     const validateAddress = (address: AddressState): AddressErrors => ({
-        area: address.area.trim()
-            ? ""
-            : "Please enter your house, road, block or village",
+        area: !address.area.trim()
+            ? "Please enter your house, road, block or village"
+            // : "Please enter your house, road, block or village"
+            : address.area.trim().length < 5
+                ? "Please enter valid permanent address"
+                : "",
 
         division: address.division
             ? ""

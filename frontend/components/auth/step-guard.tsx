@@ -52,7 +52,7 @@ async function StepGuardContent({ children }: StepGuardProps) {
 
   const result = await getMyDataAction(); 
 
-  if (config.node_env === NodeEnvTypes.DEVELOPMENT) {
+  if (config.next_public_node_env === NodeEnvTypes.DEVELOPMENT) {
     console.log("[StepGuard]", {
       pathname,
       requestedStep,
@@ -81,7 +81,7 @@ async function StepGuardContent({ children }: StepGuardProps) {
 
     // No progress information was returned by the backend.
     // Do not pretend that step 1 is necessarily the last completed step.
-    if (config.node_env === NodeEnvTypes.DEVELOPMENT) {
+    if (config.next_public_node_env === NodeEnvTypes.DEVELOPMENT) {
       console.error(
         "[StepGuard] Backend did not return stepsCompleted:",
         result,

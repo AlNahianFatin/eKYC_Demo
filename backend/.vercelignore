@@ -1,0 +1,15 @@
+node_modules
+.venv-face
+.venv
+__pycache__
+.env
+.env.*
+dist
+generated
+logs
+*.db
+*.zip
+.git
+.agents
+.claude
+.windsurf

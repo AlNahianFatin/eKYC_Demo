@@ -27,7 +27,7 @@ function secret(): string {
     if (s)
         return s;
 
-    if (config.node_env === NodeEnvTypes.PRODUCTION) {
+    if (config.next_public_node_env === NodeEnvTypes.PRODUCTION) {
         throw new Error("LIVENESS_SECRET is not set");
     }
     return "dev-only-liveness-secret-change-me";
