@@ -10,7 +10,7 @@ const addNidRecord = catchAsync(async (req: Request, res: Response) => {
   const photo = files?.["photo"] ? files["photo"][0] : null;
 
   if (!photo)
-    throw new Error("Please upload images of both sides of NID first");
+    throw new Error("Please upload citizen's image first!");
 
   const payload = req.body;
 

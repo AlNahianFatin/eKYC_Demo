@@ -1,0 +1,423 @@
+{
+  "info": {
+    "_postman_id": "87a5e18a-5a25-4e2a-85da-ae8663ec881d",
+    "name": "eKYC Demo Copy",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "48953828",
+    "_collection_link": "https://go.postman.co/collection/48953828-87a5e18a-5a25-4e2a-85da-ae8663ec881d?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Government Response - NID Record",
+      "item": [
+        {
+          "name": "Add NID Record",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "nationalId",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "nameEn",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "nameBn",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "fatherName",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "motherName",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "dateOfBirth",
+                  "value": "XXXX-XX-XXT00:00:00.000Z",
+                  "type": "text"
+                },
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "presentHouse",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "presentRoad",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "presentPostOffice",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "presentDistrict",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "permanentHouse",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "permanentRoad",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "permanentPostOffice",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "permanentDistrict",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "country",
+                  "value": "",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "bloodGroup",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "gender",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "birthplace",
+                  "value": "",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/governmentResponse/addNidRecord",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "governmentResponse",
+                "addNidRecord"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get NID Record",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-government-api-key",
+                "value": "h\";hsdww?wDBEw3*96!?aj:;xwq^77dDf%"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/governmentResponse/getNidRecord/:nationalId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "governmentResponse",
+                "getNidRecord",
+                ":nationalId"
+              ],
+              "variable": [
+                {
+                  "key": "nationalId",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update NID Record",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "nationalId",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "nameEn",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "nameBn",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "fatherName",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "motherName",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "dateOfBirth",
+                  "value": "XXXX-XX-XXT00:00:00.000Z",
+                  "type": "text"
+                },
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "presentHouse",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "presentRoad",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "presentPostOffice",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "presentDistrict",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "permanentHouse",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "permanentRoad",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "permanentPostOffice",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "permanentDistrict",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "country",
+                  "value": "",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "bloodGroup",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "gender",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "birthplace",
+                  "value": "",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/governmentResponse/updateNidRecord/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "governmentResponse",
+                "updateNidRecord",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Branch",
+      "item": [
+        {
+          "name": "All Branches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/branch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "branch"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Branch",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"name\": \"\",\r\n    \"contactNumber\": \"\",\r\n    \"house\": \"\",\r\n    \"road\": \"\",\r\n    \"postOffice\": \"\",\r\n    \"district\": \"\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/branch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "branch"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Admin Login",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"\",\r\n    \"password\": \"\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/admin-login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "admin-login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Approve Application",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"email\": \"fatinnahian@gmail.com\",\r\n    \"password\": \"Fatin@123\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/approve-application/:applicationId",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "approve-application",
+                ":applicationId"
+              ],
+              "variable": [
+                {
+                  "key": "applicationId",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
